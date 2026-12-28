@@ -12,7 +12,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `climb`: every statement moves him one stair, check-in comes after five, ten statements plus a high check-in open the vortex, and nothing typed leaves the page
    - `faces`: pictures of his face from Fear to Joy
    - `long`: a 32-stair climb, all rewards, the jump history, the full statement list, and a lower check-in that keeps every stair
-   - `sound`: listens to the real audio output for each statement, and checks that Tab turns it off
+   - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Tab turns it off
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
 3. Read the run result once with `gh api "repos/valentinyeo/gratitude-booster/actions/runs?per_page=1"`.
 4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-booster -D <empty dir>`.

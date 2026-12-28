@@ -18,6 +18,7 @@ async function open(options = {}) {
       if (to === this.context.destination) {
         window.heard = this.context.createAnalyser();
         window.heard.fftSize = 32768;
+        window.heard.smoothingTimeConstant = 0;
         connect.call(this, window.heard);
       }
       return connect.call(this, to, ...rest);
@@ -37,6 +38,11 @@ async function open(options = {}) {
       const wave = new Float32Array(32768);
       window.heard?.getFloatTimeDomainData(wave);
       return wave.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+    }),
+    pitch: () => page.evaluate(() => {
+      const bins = new Float32Array(16384);
+      window.heard.getFloatFrequencyData(bins);
+      return bins.indexOf(Math.max(...bins)) * window.heard.context.sampleRate / 32768;
     }),
     purse: async () => {
       await page.waitForFunction(() => document.getElementById("gold").textContent === document.body.dataset.gold && !document.querySelector("#motes i"), null, { timeout: 60000 });
@@ -146,6 +152,16 @@ const scenes = {
       await g.purse();
       await g.page.waitForTimeout(3500);
     }
+    const heard = [];
+    for (const k of ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown"]) {
+      await g.press(k);
+      const [loud, pitch] = [await g.loud(), await g.pitch()];
+      console.log(`${k} plays at ${loud.toFixed(3)}, ${pitch.toFixed(0)} Hz`);
+      assert.ok(loud > 0.03, "every step on the scale is heard");
+      heard.push(pitch);
+      await g.page.waitForTimeout(3500);
+    }
+    assert.ok(heard[1] > heard[0] && heard[2] < heard[1] && heard[3] < heard[2], "up sounds higher, down sounds lower");
     await g.press("Enter");
     await g.page.waitForTimeout(4000);
     await g.press("Tab");

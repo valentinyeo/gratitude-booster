@@ -158,6 +158,10 @@ function sing(n){
   if(i<CHECK-1){bell(CLIMB[i]+key,0,.32);bell(CLIMB[i+1]+key,.1,.26,1.4);}
   else{tune([0,4,7,12].map(v=>v+key),.09,.28,1.2);[12,16,19].forEach(v=>bell(v+key,.42,.16,2.2));}
 }
+function rung(level,up){
+  const k=N-level,semi=CLIMB[k%5]+12*Math.floor(k/5)-24;
+  if(up){bell(semi,0,.3,1);bell(semi+12,.06,.1,.8);}else bell(semi,0,.22,1.5);
+}
 function mute(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> sound is ${quiet?"off":"on"}`;
@@ -239,6 +243,8 @@ function send(e){
   const was=S;S=step(S,e);if(S===was)return;
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}
   if(S.chain.length>was.chain.length){sing(S.chain.length);const r=REWARDS[S.chain.length];if(r)setTimeout(()=>toast(r),1300);clearTimeout(holdT);holdT=setTimeout(()=>send({type:"held"}),HOLD);}
+  if(e.type==="move"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
+  if(e.type==="move"&&was.phase==="link")tune([0,7],.12,.2);
   if(e.type==="held"){toast("You stayed with it for 17 seconds. That stair is gold");tune([12,19,24],.12,.16,1.6);payout(HELD_PAY);}
   if(e.type==="enter"&&was.phase==="finish")clearTimeout(holdT);
   if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(inside(S)&&!inside(was))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0&&inside(was)===inside(S))toast(`Up ${up}`);}
@@ -310,7 +316,7 @@ function words(){
     const p=world.where(i);el.style.background=c.held?"var(--gold)":"";el.style.color=c.held?"var(--ink)":"";el.style.opacity=k?.75:1;
     el.style.transform=`translate(${clamp(p.x-el.offsetWidth/2,8,w-el.offsetWidth-8)}px,${clamp(p.y+16,8,h-40)}px) scale(${k?.8:.95})`;
   });
-  const want=V.in>.35?S.chain.slice(0,V.n).slice(-12):[];
+  const want=V.in>.35?S.chain.slice(0,V.n).slice(-8):[];
   while(orbit.length<want.length){const el=document.createElement("span");box.append(el);orbit.push(el);}
   orbit.forEach((el,i)=>{
     const c=want[i];el.hidden=!c;if(!c)return;if(el.textContent!==c.t)el.textContent=c.t;
