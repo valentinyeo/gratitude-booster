@@ -10,10 +10,13 @@ description: Exhaustively check the climb rules (check-ins, chain, vortex gate) 
 It proves, within that bound:
 
 - the feeling always stays on the 22-step scale
-- the chain never shrinks during a climb
+- the chain never shrinks during a climb, and no statement is lost when a new climb starts
 - only a confirmed check-in moves you on the scale
-- only a confirmed check-in opens the vortex, with at least 9 links and Optimism or higher
+- only a confirmed check-in opens the vortex, with at least 10 statements and Optimism or higher
+- every fifth statement asks how you feel
 - the vortex can be reached
+
+It then breaks the rules five ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 
