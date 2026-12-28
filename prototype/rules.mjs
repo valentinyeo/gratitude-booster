@@ -8,7 +8,7 @@ const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="
 const LONGEST = 13;
 const events = [
   { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "held" }, { type: "esc" },
-  { type: "move", by: 1, empty: true }, { type: "move", by: -1, empty: true }, { type: "move", by: 1, empty: false },
+  { type: "move", by: 1 }, { type: "move", by: -1 },
 ];
 const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, s.chain.at(-1)?.held].join();
 const said = (s) => s.past.length + s.chain.length;
@@ -24,6 +24,7 @@ function explore(source) {
       opened += inside(s);
       assert.ok(s.level >= 1 && s.level <= 22 && s.sel >= 1 && s.sel <= 22, "feeling stays on the scale");
       assert.ok(!inside(s) || (s.checked >= 10 && s.level <= 5), "vortex needs 10 statements and a high check-in");
+      assert.ok(s.phase !== "checkin" || (s.chain.length && s.chain.length % 5 === 0), "check-ins open only on every fifth statement");
       for (const e of events) {
         const n = step(s, e);
         assert.ok(said(n) >= said(s), "no statement is ever lost");
@@ -54,6 +55,7 @@ const breaks = [
   ["gold:s.gold,", "", /gold dust is never lost/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /only statements and staying/],
   ["||s.chain.at(-1).held", "", /a stair turns gold once/],
+  ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth/],
   ["GATE_LINKS=10", "GATE_LINKS=9", /vortex needs 10/],
   ["CHECK=5", "CHECK=6", /every fifth/],
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],

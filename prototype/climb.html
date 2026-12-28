@@ -84,11 +84,9 @@ function step(s,e){
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
     case "link:enter":{const t=e.text.trim();if(!t)return s;const chain=[...s.chain,{t,level:s.level,held:false}];
       return {...s,chain,gold:s.gold+pay(chain.length),best:Math.max(s.best,chain.length),phase:chain.length%CHECK?"link":"checkin",sel:s.level};}
-    case "link:move":return e.empty&&s.chain.length?{...s,phase:"checkin",sel:s.level}:s;
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
     case "link:held":case "checkin:held":{if(!s.chain.length||s.chain.at(-1).held)return s;const chain=s.chain.slice();chain[chain.length-1]={...chain.at(-1),held:true};return {...s,chain,gold:s.gold+HELD_PAY};}
     case "link:esc":return {...s,phase:"finish"};
-    case "checkin:esc":return {...s,phase:"link"};
     case "finish:esc":return {...s,phase:"link"};
     case "finish:enter":return fresh({past:[...s.past,...s.chain],starts:s.starts,best:s.best,gold:s.gold,sel:s.level,level:s.level,start:s.level});
   }
@@ -96,7 +94,7 @@ function step(s,e){
 }
 const KEY="climb-prototype-2";
 let S=fresh();
-try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);}catch{}
+try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};}catch{}
 
 /* ---------- feelings: colour and face ---------- */
 const ramp=[[0,[52,58,98]],[.22,[72,84,146]],[.42,[45,128,152]],[.6,[72,164,140]],[.75,[240,178,72]],[.9,[250,136,104]],[1,[255,120,150]]];
@@ -218,7 +216,7 @@ function paint(){
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;$("help").innerHTML=`${K("↑")} ${K("↓")} choose honestly&emsp;${K("Enter")} start climbing`+(s.best?`&emsp;Longest chain: ${s.best}`:"");}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;$("help").innerHTML=(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.")+`&emsp;${K("↑")} ${K("↓")} choose&emsp;${K("Enter")} confirm`;}
-  if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];$("help").innerHTML=`${K("Enter")} leap&emsp;`+(n?`${K("↑")} check in&emsp;`:"")+`${K("Esc")} finish`;}
+  if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];$("help").innerHTML=`${K("Enter")} leap&emsp;`+`${K("Esc")} finish`;}
   if(s.phase==="finish"){
     const top=jumps(s).reduce((a,b)=>b.up>(a?.up??0)?b:a,null),total=s.start-s.level,set=Math.round(s.starts.reduce((a,b)=>a+b)/s.starts.length);
     $("ask").textContent=`${n} ${n===1?"statement":"statements"}. ${name(s.start)} to ${name(s.level)}${total>0?`, up ${total}`:""}.`;
@@ -244,7 +242,6 @@ function send(e){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}
   if(S.chain.length>was.chain.length){sing(S.chain.length);const r=REWARDS[S.chain.length];if(r)setTimeout(()=>toast(r),1300);clearTimeout(holdT);holdT=setTimeout(()=>send({type:"held"}),HOLD);}
   if(e.type==="move"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
-  if(e.type==="move"&&was.phase==="link")tune([0,7],.12,.2);
   if(e.type==="held"){toast("You stayed with it for 17 seconds. That stair is gold");tune([12,19,24],.12,.16,1.6);payout(HELD_PAY);}
   if(e.type==="enter"&&was.phase==="finish")clearTimeout(holdT);
   if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(inside(S)&&!inside(was))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0&&inside(was)===inside(S))toast(`Up ${up}`);}
@@ -256,9 +253,9 @@ let lastEnter=0;
 addEventListener("keydown",e=>{
   V.quiet=0;if(e.key!=="Escape")wake();
   if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
-  const typing=S.phase==="link",empty=!$("thought").value;
+  const typing=S.phase==="link";
   if(e.key==="Enter"){e.preventDefault();if(e.repeat||e.timeStamp-lastEnter<220)return;lastEnter=e.timeStamp;const text=$("thought").value;if(typing)$("thought").value="";send({type:"enter",text});}
-  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();send({type:"move",by:e.key==="ArrowUp"?-1:1,empty});}
+  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();$("said").scrollBy(0,(e.key==="PageUp"?-.8:.8)*$("said").clientHeight);}
   else if(e.key==="Tab"){e.preventDefault();if(!e.repeat)mute(true);}

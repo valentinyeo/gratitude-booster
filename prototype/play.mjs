@@ -76,7 +76,11 @@ const scenes = {
       await g.landed();
       assert.equal((await g.d()).step, String(i + 1), "every statement moves him one stair");
       if (i === 0) for (const n of [1, 2, 3]) { await g.shot(`dust-${n}`); await g.page.waitForTimeout(200); }
-      if (i === 3) await g.shot("stairs");
+      if (i === 3) {
+        await g.shot("stairs");
+        await g.press("ArrowUp", 3);
+        assert.deepEqual([(await g.d()).phase, (await g.d()).level], ["link", "16"], "the scale is locked between check-ins");
+      }
     }
     assert.equal((await g.d()).phase, "checkin", "check-in after five");
     assert.equal(await g.purse(), 50, "the first five pay 10 each");
