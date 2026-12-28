@@ -8,7 +8,9 @@ const url = pathToFileURL("prototype/climb.html").href;
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who calls back", "that long walk", "how the air smelled", "having time today", "music in the morning", "learning new things", "everything ahead"];
 
-for (const [i, name] of ["stairs", "pool", "drawn"].entries()) {
+const looks = ["stairs", "pool", "drawn"];
+for (const name of looks.filter((l) => !process.argv[2] || l === process.argv[2])) {
+  const i = looks.indexOf(name);
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   const problems = [], requests = [];
@@ -57,7 +59,7 @@ for (const [i, name] of ["stairs", "pool", "drawn"].entries()) {
   await press("ArrowUp", 8);
   await press("Enter");
   assert.deepEqual([(await d()).level, (await d()).inside], ["4", "true"], "links plus a high check-in open it");
-  await page.waitForTimeout(16000);
+  await page.waitForTimeout(9000);
   await shot("4-vortex");
   assert.equal(requests.length, before, "thoughts are never sent anywhere");
   if (i !== 0) assert.equal(requests.length, loaded);

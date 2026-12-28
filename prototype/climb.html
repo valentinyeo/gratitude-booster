@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Sans+Libre:wght@400;700&display=swap">
 <style>
-:root{--ink:#1c2344;--ink2:#2a3360;--soft:#c3cbee;--paper:#fff7e8;--gold:#ffc94d;--rail:236px;--dock:176px;color-scheme:dark}
+:root{--ink:#1c2344;--ink2:#2a3360;--soft:#c3cbee;--paper:#fff7e8;--gold:#ffc94d;--rail:236px;--dock:192px;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:400 18px/1.4 "Averia Sans Libre",system-ui,sans-serif}
 ::selection{background:var(--gold);color:var(--ink)}
@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #scale li[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:700}
 #scale li[aria-selected=true] em{color:var(--ink)}
 #dock{position:fixed;left:0;right:var(--rail);bottom:0;height:var(--dock);background:var(--ink);padding:16px 28px;display:flex;flex-direction:column;justify-content:center;gap:8px}
-#chain{font-size:16px;color:var(--soft);white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;max-width:100%;width:max-content}
+#chain{flex:none;line-height:1.5;font-size:16px;color:var(--soft);white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;max-width:100%;width:max-content}
 #chain b{color:var(--gold);font-weight:700}
 #ask{margin:0;font-size:25px;line-height:1.2;font-weight:700;text-wrap:balance}
 #thought{width:100%;background:var(--ink2);border:2px solid var(--soft);border-radius:12px;color:var(--paper);font:inherit;font-size:21px;padding:8px 14px;caret-color:var(--gold);outline:none}
@@ -96,8 +96,8 @@ function paint(){
   list.setAttribute("aria-activedescendant",choosing?"s"+s.sel:"");
   const left=Math.max(0,GATE_LINKS-s.chain.length);
   $("gate").textContent=inside(s)?"You are in the vortex":left?`Vortex: ${left} more ${left===1?"link":"links"}`:"Vortex: open from Optimism up";
-  $("chain").replaceChildren();$("chain").hidden=!s.chain.length;
-  s.chain.slice(-4).forEach((c,i)=>{if(i)$("chain").append("\u2003→\u2003");const b=document.createElement(c.held?"b":"span");b.textContent=c.t;$("chain").append(b);});
+  $("chain").replaceChildren();$("chain").hidden=!s.chain.length&&s.phase!=="title";if(s.phase==="title")$("chain").textContent="Chain grateful thoughts, climb the scale, enter the vortex.";
+  if(s.phase!=="title")s.chain.slice(-4).forEach((c,i)=>{if(i)$("chain").append("\u2003→\u2003");const b=document.createElement(c.held?"b":"span");b.textContent=c.t;$("chain").append(b);});
   $("thought").hidden=!typing;
   const name=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${name}`;$("help").innerHTML=`${K("↑")} ${K("↓")} choose honestly&emsp;${K("←")} ${K("→")} look: <strong>${LOOKS[s.look][1]}</strong>&emsp;${K("Enter")} start climbing`+(s.best?`&emsp;Longest chain: ${s.best}`:"");}
@@ -152,7 +152,7 @@ function words(){
   while(wordEls.length<want.length){const el=document.createElement("span");box.append(el);wordEls.push(el);}
   const w=box.clientWidth,h=box.clientHeight;
   wordEls.forEach((el,i)=>{const c=want[i];el.hidden=!c;if(!c)return;if(el.textContent!==c.t)el.textContent=c.t;
-    const a=i*2.4+V.t*.13,k=.62+.38*((i*.37+V.t*.02)%1),x=w/2+Math.cos(a)*w*.36*k,y=h/2+Math.sin(a)*h*.38*k,z=.75+.45*k;
+    const a=i*6.283/want.length+V.t*.08,k=want.length>6&&i%2?1.08:.8,x=w/2+Math.cos(a)*w*.36*k,y=h/2+Math.sin(a)*h*.38*k,z=.95+Math.sin(V.t*.6+i)*.05;
     el.style.background=c.held?"var(--gold)":"";el.style.color=c.held?"var(--ink)":"";
     el.style.transform=`translate(${clamp(x-el.offsetWidth/2,8,w-el.offsetWidth-8)}px,${clamp(y,8,h-50)}px) scale(${z.toFixed(3)})`;el.style.opacity=clamp((V.in-.35)*2,0,1);});
 }
@@ -177,7 +177,7 @@ function drawn(){
     const from=at(V.p,R);
     V.links.slice(-40).reverse().forEach((l,i)=>{const p=V.p-.55-i*.32;const[x,y]=p>0?at(p,R):[at(0,R)[0]+p*R*.05,at(0,R)[1]+R*.04];const[x2,y2]=at(Math.max(.1,p+.1),R);g.save();g.translate(x,y);g.rotate(Math.atan2(y2-y,x2-x)+(p>0?0:.4));g.beginPath();g.ellipse(0,0,R*.032,i%2?R*.009:R*.02,0,0,7);g.lineWidth=R*.017;g.strokeStyle=ink;g.stroke();g.lineWidth=R*.009;g.strokeStyle=l.held?"#ffc94d":paper;g.stroke();g.restore();});
     const x=from[0]*(1-V.in),y=from[1]*(1-V.in),b=R*(.062+.008*V.stage)/(1+V.in*.9);
-    g.save();g.translate(x,y-b*.7-V.hop*b*1.8+Math.sin(V.t*2)*b*.06);
+    g.save();g.translate(x,y);if(!still.matches)g.rotate(-V.in*V.t*.05);g.translate(0,-b*.7*(1-V.in)-V.hop*b*1.8+Math.sin(V.t*2)*b*.06);
     g.strokeStyle=ink;g.lineWidth=b*.12;
     if(V.stage>=2){g.fillStyle=paper;for(const q of[-1,1]){g.save();g.scale(q,1);g.rotate(-.35+Math.sin(V.t*5)*.15);g.beginPath();g.ellipse(b*1.35,-b*.2,b*.7,b*.38,0,0,7);g.fill();g.stroke();g.restore();}}
     g.beginPath();g.moveTo(-b*.4,b*.8);g.lineTo(-b*.45,b*1.15);g.moveTo(b*.4,b*.8);g.lineTo(b*.45,b*1.15);g.stroke();
@@ -210,7 +210,7 @@ function creature(){
   const crown=new THREE.Group();body.add(crown);add(new THREE.CylinderGeometry(.3,.26,.16,20,1,true),mat("#ffc94d",{side:2,metalness:.3}),0,1.4,0,crown);for(let i=0;i<5;i++)add(new THREE.ConeGeometry(.08,.22,8),mat("#ffc94d"),Math.cos(i*1.257)*.28,1.56,Math.sin(i*1.257)*.28,crown);
   const halo=add(new THREE.TorusGeometry(.36,.045,10,36),mat("#ffc94d",{emissive:"#ffc94d",emissiveIntensity:.8}),0,1.85,0);halo.rotation.x=1.35;
   return{g,frame(){const n=V.stage;leaf.visible=n>=1&&n<4;wings.forEach((w,i)=>{w.visible=n>=2;w.rotation.z=(i?1:-1)*(.25+Math.sin(V.t*6)*.22);});stars.visible=n>=3;stars.rotation.y=V.t*.9;crown.visible=n>=4;halo.visible=V.halo;
-    eyes.forEach(e=>e.scale.y=V.t%4<.12?.2:1.5);body.position.y=V.hop*1.3+Math.sin(V.t*2)*.04;body.scale.setScalar(1+n*.07);}};
+    mouth.scale.y=.25+V.p/(N-1);eyes.forEach(e=>e.scale.y=V.t%4<.12?.2:1.5);body.position.y=V.hop*1.3+Math.sin(V.t*2)*.04;body.scale.setScalar(1+n*.07);}};
 }
 function chainMesh(scene,max=60){
   const m=new THREE.InstancedMesh(new THREE.TorusGeometry(.2,.06,10,20),mat("#ffffff",{roughness:.35}),max);m.frustumCulled=false;scene.add(m);
@@ -240,14 +240,15 @@ function stairs(){
   for(let i=0;i<26;i++){const g=new THREE.Group(),a=i*2.4,r=11+(i*7%9);g.position.set(Math.sin(a)*r,i*1.25-3,Math.cos(a)*r);for(let j=0;j<4;j++){const p=new THREE.Mesh(puff,cloudM);p.position.set((j-1.5)*1.05,Math.sin(j*2+i)*.3,Math.cos(j*3+i)*.4);p.scale.setScalar(.75+.45*Math.abs(Math.sin(j*1.7+i)));g.add(p);}clouds.add(g);}
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(1,1,TOP+30,32,1,true),new THREE.MeshBasicMaterial({color:"#fff1c4",transparent:true,opacity:.3,side:2,depthWrite:false,fog:false}));beam.position.y=TOP/2-12;scene.add(beam);
   const vort=swirl(5200,.5,9,"r*.75","#ffffff","#ffc94d");vort.position.y=TOP;scene.add(vort);
+  const updraft=swirl(2600,.5,2.6,"s*46.-8.","#ffffff","#ffe08a");scene.add(updraft);
   const hero=creature();scene.add(hero.g);const chain=chainMesh(scene),sky=new THREE.Color(),look=new THREE.Vector3(),pos=new THREE.Vector3(),tmp=new THREE.Vector3();
   return{scene,cam,frame(){
     const k=V.p/(N-1),[r,g,b]=tone(k);sky.setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace).lerp(new THREE.Color("#ffffff"),.18+V.in*.1);scene.background=sky;scene.fog.color.copy(sky);scene.fog.near=16+V.in*30;scene.fog.far=52+V.in*60;
     cloudM.color.set("#8f9cc4").lerp(new THREE.Color("#ffffff"),clamp(k*1.4,0,1));clouds.rotation.y=V.t*.012;
     beam.scale.set(.25+V.power*.75,1,.25+V.power*.75);beam.material.opacity=.14+.3*V.power;beam.visible=V.in<.9;
-    vort.material.uniforms.t.value=V.t;vort.material.uniforms.power.value=.25+.75*Math.max(V.power,V.in);
+    vort.material.uniforms.t.value=V.t;vort.material.uniforms.power.value=.25+.75*Math.max(V.power,V.in);updraft.material.uniforms.t.value=V.t;updraft.material.uniforms.power.value=.15+.85*V.power;updraft.visible=V.in<.8;
     const e=V.in*V.in*(3-2*V.in);pos.copy(at(V.p)).lerp(tmp.set(0,TOP+1.6,0),e);pos.y+=Math.sin(e*Math.PI)*3;hero.g.position.copy(pos);hero.g.rotation.y=V.p*TURN+.35*(1-e)+e*V.t*.25;hero.frame();
-    chain(i=>{const q=V.p-.42-i*.2,A=q>-.4?at(q,RAD+.95,.35):at(-.4,RAD+.95+Math.sin((q+.4)*3)*.8,.35+(q+.4)*2);if(e<.01)return A;const a=i*.5+V.t*.35;return A.lerp(tmp.clone().set(Math.cos(a)*(1.9+i*.07),TOP+1.7+i*.07,Math.sin(a)*(1.9+i*.07)),e);});
+    chain(i=>{const q=V.p-.4-i*.2,A=q>-.4?at(q,RAD+1.75,.75):at(-.4,RAD+1.75+Math.sin((q+.4)*3)*.8,.75+(q+.4)*2);if(e<.01)return A;const a=i*.5+V.t*.35;return A.lerp(tmp.clone().set(Math.cos(a)*(1.9+i*.07),TOP+1.7+i*.07,Math.sin(a)*(1.9+i*.07)),e);});
     const ca=V.p*TURN+.42;cam.position.set(Math.sin(ca)*14.5,V.p*RISE+3.6,Math.cos(ca)*14.5).lerp(tmp.set(Math.sin(V.t*.05)*7.5,TOP+9.5,Math.cos(V.t*.05)*7.5),e);
     look.set(pos.x*.62,pos.y+1.5*(1-e)+.6*e,pos.z*.62);cam.lookAt(look);
   }};
@@ -264,7 +265,7 @@ function pool(){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.24,14,36),mat("#fff7e8"));ring.rotation.x=Math.PI/2;
   const hero=creature();scene.add(hero.g);hero.g.add(ring);ring.position.y=.2;const chain=chainMesh(scene),sky=new THREE.Color(),tmp=new THREE.Vector3(),pos=new THREE.Vector3();
   return{scene,cam,frame(){
-    const k=V.p/(N-1),[r,g,b]=tone(k);sky.setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace);scene.background=sky;waterM.color.copy(sky).multiplyScalar(.5).lerp(new THREE.Color("#0f6f86"),.55);
+    const k=V.p/(N-1),[r,g,b]=tone(k);sky.setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace);scene.background=sky;waterM.color.copy(sky).multiplyScalar(.5).lerp(new THREE.Color("#0f6f86"),.85).lerp(new THREE.Color("#d9486b"),V.in);
     foam.material.uniforms.t.value=V.t;foam.material.uniforms.power.value=.35+.65*Math.max(V.power,V.in);core.scale.setScalar(.5+V.power*.9+V.in*1.2+Math.sin(V.t*2)*.04);
     const e=V.in*V.in*(3-2*V.in);pos.copy(at(V.p,.1)).lerp(tmp.set(0,-3.2,0),e);hero.g.position.copy(pos);hero.g.position.y+=Math.sin(V.t*1.6)*.07;hero.g.rotation.y=.25+e*Math.sin(V.t*.4)*.5+(1-e)*(k*Math.PI*3.6)*0;hero.g.scale.setScalar(1.25);hero.frame();
     chain(i=>{const q=V.p-.55-i*.24,A=q>0?at(q,.22):at(0,.22).add(tmp.clone().set(-q*.5,0,Math.sin(q)*.4));if(e<.01)return A;const a=i*.42+V.t*.4;return A.lerp(tmp.clone().set(Math.cos(a)*(2+i*.08),-2.6+i*.05,Math.sin(a)*(2+i*.08)),e);});

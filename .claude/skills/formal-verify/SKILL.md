@@ -1,0 +1,23 @@
+---
+name: formal-verify
+description: Exhaustively check the climb rules (check-ins, chain, vortex gate) over every reachable state. Use after any change to the rules in the page.
+---
+
+# Check the rules
+
+`prototype/rules.mjs` takes the real `step` function out of `prototype/climb.html` and explores every state reachable from five starting feelings, with chains of up to 13 links.
+
+It proves, within that bound:
+
+- the feeling always stays on the 22-step scale
+- the chain never shrinks during a climb
+- only a confirmed check-in moves you on the scale
+- only a confirmed check-in opens the vortex, with at least 9 links and Optimism or higher
+- the vortex can be reached
+
+It does not cover drawing, timing or saved progress. The verify skill covers those.
+
+1. Change the rules in `prototype/climb.html`.
+2. Update the assertions if the intended rules changed.
+3. Push. The `rules` job in `.github/workflows/play.yml` runs the check.
+4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
