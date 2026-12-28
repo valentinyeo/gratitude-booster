@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Climb to the vortex</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Sans+Libre:wght@400;700&display=swap">
@@ -46,6 +47,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #said li.new{animation:arrive .7s cubic-bezier(.2,.9,.3,1)}
 #said li.head{padding-top:16px;color:var(--soft);font-size:15px}
 @keyframes arrive{from{transform:translateX(-30px);background:var(--gold);color:var(--ink)}}
+#deck{flex:none;margin:8px 6px 0 0;height:200px;border-radius:10px;overflow:hidden;background:#000}
+#deck iframe{display:block;width:100%;height:100%;border:0}
+#mute{padding-top:8px!important;line-height:1.55}
 #more{padding-top:8px!important;font-size:15px!important}
 #pips{display:flex;align-items:center;gap:9px;font-size:16px;color:var(--soft);line-height:1.4}
 #pips i{width:15px;height:15px;border-radius:50%;border:2px solid var(--soft)}
@@ -63,7 +67,7 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 </head>
 <body>
 <div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="toast" role="status"></div></div>
-<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><p id="mute"></p></aside>
+<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck" hidden><div id="tube"></div></div><p id="mute"></p></aside>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
 <main id="dock"><div id="pips"></div><p id="ask" aria-live="polite"></p><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" aria-labelledby="ask" placeholder="I appreciate…"><p id="help"></p></main>
@@ -160,9 +164,33 @@ function rung(level,up){
   const k=N-level,semi=[0,2,4,5,7,9,11][k%7]+12*Math.floor(k/7)-24;
   if(up){bell(semi,0,.3,1);bell(semi+12,.06,.1,.8);}else bell(semi,0,.22,1.5);
 }
-function mute(flip){
+function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
-  $("mute").innerHTML=`<kbd>Tab</kbd> sound is ${quiet?"off":"on"}`;
+  $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(playing()?`<br><kbd>→</kbd> next song`:"");
+}
+
+/* ---------- music: his YouTube playlist, in YouTube's own player ---------- */
+const LIST="PLY6_a7ky7pKU";
+let songs=true,tube=null,cued=false,misses=0;try{songs=localStorage.getItem("climb-music")!=="0";}catch{}
+const playing=()=>songs&&cued;
+function spin(){
+  const at=()=>{try{return+localStorage.getItem("climb-song")||0;}catch{return 0;}};
+  tube="loading";
+  window.onYouTubeIframeAPIReady=()=>{
+    $("deck").hidden=!songs;fit();
+    tube=new YT.Player("tube",{width:"100%",height:"200",playerVars:{autoplay:1,disablekb:1,playsinline:1,rel:0},events:{
+      onReady:()=>{tube.setVolume(35);cued=true;if(songs)tube.loadPlaylist({list:LIST,listType:"playlist",index:at()});effects();},
+      onStateChange:e=>{if(e.data!==1)return;misses=0;if(!songs)tube.pauseVideo();else tube.setLoop(true);try{localStorage.setItem("climb-song",tube.getPlaylistIndex());}catch{}},
+      onError:()=>{if(++misses<6)tube.nextVideo();},
+    }});
+  };
+  const js=document.createElement("script");js.src="https://www.youtube.com/iframe_api";js.onerror=()=>{tube="failed";effects();};document.head.append(js);
+}
+function music(){
+  songs=!songs;try{localStorage.setItem("climb-music",songs?"1":"0");}catch{}
+  if(songs&&!tube)spin();
+  if(cued){if(!songs)tube.pauseVideo();else if(tube.getPlaylist()?.length)tube.playVideo();else tube.loadPlaylist({list:LIST,listType:"playlist"});}
+  $("deck").hidden=!songs||!tube||typeof tube==="string";effects();fit();
 }
 
 /* ---------- gold dust ---------- */
@@ -251,17 +279,18 @@ function send(e){
 }
 let lastEnter=0;
 addEventListener("keydown",e=>{
-  V.quiet=0;if(e.key!=="Escape")wake();
+  V.quiet=0;if(e.key!=="Escape"){wake();if(songs&&!tube&&e.key!=="Tab")spin();}
   if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const typing=S.phase==="link";
   if(e.key==="Enter"){e.preventDefault();if(e.repeat||e.timeStamp-lastEnter<220)return;lastEnter=e.timeStamp;const text=$("thought").value;if(typing)$("thought").value="";send({type:"enter",text});}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();$("said").scrollBy(0,(e.key==="PageUp"?-.8:.8)*$("said").clientHeight);}
-  else if(e.key==="Tab"){e.preventDefault();if(!e.repeat)mute(true);}
+  else if(e.key==="Tab"){e.preventDefault();if(!e.repeat){if(e.shiftKey)effects(true);else music();}}
+  else if(e.key==="ArrowRight"&&playing()&&!$("thought").value){e.preventDefault();if(!e.repeat)tube.nextVideo();}
 });
 $("thought").addEventListener("input",()=>{V.tap=1;});
-addEventListener("focus",focus);addEventListener("pointerup",()=>setTimeout(focus));addEventListener("resize",()=>{trip(S);fit();});
+addEventListener("focus",focus);addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME"){window.focus();focus();}},150));addEventListener("pointerup",()=>setTimeout(focus));addEventListener("resize",()=>{trip(S);fit();});
 
 /* ---------- motion: one leap per statement ---------- */
 const V={t:0,p:prog(S.sel),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,birth:new Map(),face:{...FACES[S.sel-1]}};
@@ -422,7 +451,7 @@ function sky(){
   };
 }
 if(T)world=sky();else toast("The 3D world couldn't load. Check your connection and reload");
-paint();settle();mute();document.fonts.ready.then(()=>{trip(S);fit();});document.body.dataset.ready=!!world;
+paint();settle();effects();document.fonts.ready.then(()=>{trip(S);fit();});document.body.dataset.ready=!!world;
 let then=performance.now();
 function frame(now){const dt=clamp((now-then)/1000,0,.05);then=now;advance(dt);if(world){world.frame(dt);words();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

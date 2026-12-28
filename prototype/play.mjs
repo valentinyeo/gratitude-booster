@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
@@ -8,9 +9,18 @@ const url = pathToFileURL("prototype/climb.html").href;
 const key = "climb-prototype-2";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who calls back", "that long walk", "how the air smelled", "having time today", "music in the morning", "learning new things", "a good night's sleep", "everything ahead", "this very moment"];
+const stub = `window.YT = { Player: class {
+  constructor(id, o) { this.log = []; window.deck = this; this.o = o; this.i = 0; setTimeout(() => o.events.onReady({ target: this }), 50); }
+  note(t) { this.log.push(t); }
+  now(s) { setTimeout(() => this.o.events.onStateChange({ data: s, target: this })); }
+  setVolume(v) { this.note("volume " + v); } setLoop() {} getPlaylist() { return this.list; } getPlaylistIndex() { return this.i; }
+  loadPlaylist(p) { this.list = [1, 2, 3]; this.i = p.index ?? 0; this.note("load " + p.list + " from " + this.i); this.now(1); }
+  playVideo() { this.note("play"); this.now(1); } pauseVideo() { this.note("pause"); this.now(2); }
+  nextVideo() { this.i++; this.note("next"); this.now(1); }
+} }; window.onYouTubeIframeAPIReady();`;
 const problems = [], requests = [];
 
-async function open(options = {}) {
+async function open({ youtube = false, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
   await page.addInitScript(() => {
     const connect = AudioNode.prototype.connect;
@@ -24,6 +34,7 @@ async function open(options = {}) {
       return connect.call(this, to, ...rest);
     };
   });
+  if (!youtube) await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   page.on("pageerror", (e) => problems.push(String(e)));
   page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message/.test(m.text()) && problems.push(m.text()));
   page.on("request", (r) => requests.push(r.url()));
@@ -168,14 +179,65 @@ const scenes = {
     assert.ok(heard[1] > heard[0] && heard[2] < heard[1] && heard[3] < heard[2], "up sounds higher, down sounds lower");
     await g.press("Enter");
     await g.page.waitForTimeout(4000);
-    await g.press("Tab");
+    await g.press("Shift+Tab");
     await g.page.waitForTimeout(1500);
     await g.say(thoughts[5]);
-    assert.ok(await g.loud() < 0.001, "Tab turns the sound off");
+    assert.ok(await g.loud() < 0.001, "Shift Tab turns the effects off");
     await g.landed();
     await g.page.reload();
     await g.ready();
-    assert.match(await g.page.locator("#mute").textContent(), /off/, "and it stays off");
+    assert.match(await g.page.locator("#mute").textContent(), /music is on.*effects are off/, "effects stay off, and music is separate");
+  },
+  async music() {
+    const g = await open();
+    const log = () => g.page.evaluate(() => window.deck?.log ?? null);
+    const label = () => g.page.locator("#mute").textContent();
+    await g.page.waitForTimeout(800);
+    assert.equal(await log(), null, "nothing loads before the first key");
+    await g.press("ArrowDown");
+    await g.press("Enter");
+    assert.deepEqual(await log(), ["volume 35", "load PLY6_a7ky7pKU from 0"], "the first key starts the playlist");
+    await g.press("Tab");
+    assert.match(await label(), /music is off.*effects are on/);
+    assert.equal((await log()).at(-1), "pause");
+    await g.say(thoughts[0]);
+    assert.ok(await g.loud() > 0.03, "effects still play while the music is off");
+    await g.press("ArrowRight");
+    assert.equal((await log()).at(-1), "pause", "no skipping while it is off");
+    await g.press("Tab");
+    assert.equal((await log()).at(-1), "play");
+    await g.press("ArrowRight");
+    assert.equal((await log()).at(-1), "next");
+    await g.page.keyboard.type("half a thought");
+    await g.press("ArrowRight");
+    assert.equal((await log()).filter((t) => t === "next").length, 1, "the arrow moves the cursor while typing");
+    await g.page.reload();
+    await g.ready();
+    await g.press("Enter");
+    assert.deepEqual(await log(), ["volume 35", "load PLY6_a7ky7pKU from 1"], "it picks up at the same song");
+    await g.press("Tab");
+    await g.page.reload();
+    await g.ready();
+    await g.press("Enter");
+    assert.equal(await log(), null, "music that is off loads nothing at all");
+    assert.match(await label(), /music is off/);
+  },
+  async youtube() {
+    const server = createServer((_, r) => { r.setHeader("content-type", "text/html"); r.end(readFileSync("prototype/climb.html")); }).listen(8123);
+    const g = await open({ youtube: true });
+    await g.page.goto("http://localhost:8123/");
+    await g.ready();
+    await g.press("ArrowDown");
+    await g.press("Enter");
+    await g.page.waitForSelector("#deck iframe", { timeout: 20000 });
+    await g.page.waitForTimeout(12000);
+    await g.page.keyboard.type("typing still works");
+    assert.equal(await g.page.locator("#thought").inputValue(), "typing still works", "the player does not take the keyboard");
+    await g.shot("youtube");
+    const text = await g.page.frameLocator("#deck iframe").locator("body").innerText().catch((e) => String(e));
+    console.log("player says:", text.replace(/\s+/g, " ").slice(0, 300));
+    problems.length = 0;
+    server.close();
   },
   async moving() {
     const g = await open({ reducedMotion: "reduce" });

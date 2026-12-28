@@ -7,12 +7,14 @@ description: Play the gratitude game by keyboard in a real browser on GitHub Act
 
 Never run the browser on the shared server. GitHub Actions runs it.
 
-1. Commit and push to `main`. `.github/workflows/play.yml` runs five scenes from `prototype/play.mjs` at the same time.
+1. Commit and push to `main`. `.github/workflows/play.yml` runs seven scenes from `prototype/play.mjs` at the same time.
 2. The scenes use only the keyboard:
    - `climb`: every statement moves him one stair, check-in comes after five, ten statements plus a high check-in open the vortex, and nothing typed leaves the page
    - `faces`: pictures of his face from Fear to Joy
    - `long`: a 32-stair climb, all rewards, the jump history, the full statement list, and a lower check-in that keeps every stair
-   - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Tab turns it off
+   - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Shift Tab turns it off
+   - `music`: with a stand-in player, the playlist starts on the first key, Tab and Shift Tab switch music and effects separately, and the choice survives a reload
+   - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
 3. Read the run result once with `gh api "repos/valentinyeo/gratitude-booster/actions/runs?per_page=1"`.
 4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-booster -D <empty dir>`.
