@@ -41,8 +41,10 @@ for (const name of looks.filter((l) => !process.argv[2] || l === process.argv[2]
   await press("Enter");
   assert.equal((await d()).level, "10");
   await page.waitForTimeout(4000);
+  for (const t of thoughts.slice(3, 5)) await say(t);
+  await page.waitForTimeout(2500);
   await shot("3-climbing");
-  for (const t of thoughts.slice(3, 6)) await say(t);
+  await say(thoughts[5]);
   await press("ArrowDown", 2);
   await press("Enter");
   assert.deepEqual([(await d()).level, (await d()).links], ["12", "6"], "going down keeps the chain");
@@ -66,6 +68,14 @@ for (const name of looks.filter((l) => !process.argv[2] || l === process.argv[2]
   await press("Escape");
   await shot("5-finish");
   assert.equal((await d()).phase, "finish");
+  await page.evaluate(([look, words]) => localStorage.setItem("climb-prototype-1", JSON.stringify({
+    phase: "link", look, sel: 8, level: 8, start: 4, starts: [4, 4], best: 30, checked: 30, trail: [4, 8],
+    chain: Array.from({ length: 30 }, (_, n) => ({ t: words[n % words.length], held: n > 25 })),
+  })), [i, thoughts]);
+  await page.reload();
+  await page.waitForFunction((n) => document.body.dataset.ready === n, name, { timeout: 60000 });
+  await page.waitForTimeout(3000);
+  await shot("6-long-chain");
   assert.deepEqual(problems.filter((p) => !/GPU stall|GL Driver Message/.test(p)), []);
   console.log(`ok ${name}`);
   await context.close();

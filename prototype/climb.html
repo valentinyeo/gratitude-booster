@@ -90,9 +90,9 @@ const K=k=>`<kbd>${k}</kbd>`;
 function paint(){
   const s=S,choosing=s.phase==="title"||s.phase==="checkin",typing=s.phase==="link";
   document.body.dataset.phase=s.phase;document.body.dataset.inside=inside(s);document.body.dataset.level=s.level;document.body.dataset.links=s.chain.length;document.body.dataset.look=LOOKS[s.look][0];
-  const setPoint=s.starts.length>1?Math.round(s.starts.reduce((a,b)=>a+b)/s.starts.length):0;
+  const setPoint=s.starts.length?Math.round(s.starts.reduce((a,b)=>a+b)/s.starts.length):s.level;
   [...list.children].forEach((li,i)=>{const n=i+1;li.classList.toggle("here",n===s.level&&s.phase!=="title");li.setAttribute("aria-selected",choosing&&n===s.sel);
-    const tags=[];if(s.phase!=="title"&&n===s.start)tags.push("start");if(n===setPoint)tags.push("set point");li.lastChild.textContent=tags.join(", ");});
+    const tags=[];if(s.phase!=="title"&&n===s.start)tags.push("start");if(s.starts.length>1&&n===setPoint)tags.push("set point");li.lastChild.textContent=tags.join(", ");});
   list.setAttribute("aria-activedescendant",choosing?"s"+s.sel:"");
   const left=Math.max(0,GATE_LINKS-s.chain.length);
   $("gate").textContent=inside(s)?"You are in the vortex":left?`Vortex: ${left} more ${left===1?"link":"links"}`:"Vortex: open from Optimism up";
@@ -103,9 +103,9 @@ function paint(){
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${name}`;$("help").innerHTML=`${K("↑")} ${K("↓")} choose honestly&emsp;${K("←")} ${K("→")} look: <strong>${LOOKS[s.look][1]}</strong>&emsp;${K("Enter")} start climbing`+(s.best?`&emsp;Longest chain: ${s.best}`:"");}
   if(s.phase==="checkin"){$("ask").textContent=`Check in. How do you feel now? ${name}`;$("help").innerHTML=(s.sel===s.level?"Same place is fine.":s.sel<s.level?"Relief counts. Up you go.":"Lower is fine too. Your chain stays whole.")+`&emsp;${K("↑")} ${K("↓")} choose&emsp;${K("Enter")} confirm&emsp;${K("←")} ${K("→")} look: ${LOOKS[s.look][1]}`;}
   if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];const q=set[s.chain.length%set.length];const last=s.chain.at(-1);
-    $("ask").textContent=last&&s.chain.length%2?`What do you love about that?`:q;
+    $("ask").textContent=last&&s.chain.length%2?s.level>=8?"What feels okay about that?":"What do you love about that?":q;
     $("help").innerHTML=`${K("Enter")} add the link&emsp;stay with it 17 seconds to turn it gold&emsp;`+(s.chain.length?`${K("↑")} check in&emsp;`:"")+`${K("Esc")} finish`;}
-  if(s.phase==="finish"){$("ask").textContent=`${s.chain.length} ${s.chain.length===1?"link":"links"}. ${SCALE[s.start-1][0]} to ${SCALE[s.level-1][0]}.`;$("help").innerHTML=`Your check-ins: ${s.trail.map(l=>SCALE[l-1][0]).join(" → ")}<br>${K("Enter")} new climb&emsp;${K("Esc")} keep going`;}
+  if(s.phase==="finish"){$("ask").textContent=`${s.chain.length} ${s.chain.length===1?"link":"links"}. ${SCALE[s.start-1][0]} to ${SCALE[s.level-1][0]}.`;$("help").innerHTML=`Your check-ins: ${s.trail.map(l=>SCALE[l-1][0]).join(" → ")}. Set point so far: ${SCALE[setPoint-1][0]}, where you usually start.<br>${K("Enter")} new climb&emsp;${K("Esc")} keep going`;}
   focus();
 }
 function focus(){const t=S.phase==="link"?$("thought"):list;if(document.activeElement!==t)t.focus({preventScroll:true});}
@@ -137,9 +137,8 @@ let hop=0;
 const V={p:0,power:0,in:0,t:0,links:[],stage:0,halo:false,hop:0,near:0};
 function look(dt){
   const s=S,live=s.phase!=="title",shown=(s.phase==="checkin"||!live)?s.sel:s.level;
-  const lift=s.phase==="link"&&!inside(s)?(s.chain.length-s.checked)*.22:0;
   const e=still.matches?1:1-Math.exp(-dt*3.2),slow=still.matches?1:1-Math.exp(-dt*1.1);
-  V.p+=(clamp(N-shown+lift,0,N-1)-V.p)*e;
+  V.p+=(N-shown-V.p)*e;
   V.power+=((live?Math.min(1,s.chain.length/GATE_LINKS):0)-V.power)*e;
   V.in+=((live&&inside(s)?1:0)-V.in)*slow;
   hop=Math.max(0,hop-dt*1.5);V.hop=still.matches?0:Math.sin(Math.PI*hop)*(hop>0?1:0);
