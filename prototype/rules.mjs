@@ -56,7 +56,7 @@ const breaks = [
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /only statements and staying/],
   ["||s.chain.at(-1).held", "", /a stair turns gold once/],
   ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth/],
-  ["GATE_LINKS=10", "GATE_LINKS=9", /vortex needs 10/],
+  ["GATE_LINKS=10", "GATE_LINKS=5", /vortex needs 10/],
   ["CHECK=5", "CHECK=6", /every fifth/],
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],
   ["{...s,chain,gold:s.gold+pay(", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+pay(", /only a check-in moves you/],
