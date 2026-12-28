@@ -12,6 +12,17 @@ const problems = [], requests = [];
 
 async function open(options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to === this.context.destination) {
+        window.heard = this.context.createAnalyser();
+        window.heard.fftSize = 32768;
+        connect.call(this, window.heard);
+      }
+      return connect.call(this, to, ...rest);
+    };
+  });
   page.on("pageerror", (e) => problems.push(String(e)));
   page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message/.test(m.text()) && problems.push(m.text()));
   page.on("request", (r) => requests.push(r.url()));
@@ -21,7 +32,17 @@ async function open(options = {}) {
   const d = () => page.evaluate(() => ({ ...document.body.dataset }));
   const press = async (k, n = 1) => { for (let i = 0; i < n; i++) await page.keyboard.press(k); await page.waitForTimeout(260); };
   return {
-    page, d, press,
+    page, d, press, ready,
+    loud: () => page.evaluate(() => {
+      const wave = new Float32Array(32768);
+      window.heard?.getFloatTimeDomainData(wave);
+      return wave.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+    }),
+    purse: async () => {
+      await page.waitForFunction(() => document.getElementById("gold").textContent === document.body.dataset.gold && !document.querySelector("#motes i"), null, { timeout: 60000 });
+      const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+      return s.gold - 10 * s.chain.filter((c) => c.held).length;
+    },
     shot: (name) => page.screenshot({ path: `shots/${name}.png` }),
     say: async (t) => { await page.keyboard.type(t); await press("Enter"); },
     landed: () => page.waitForFunction(() => document.body.dataset.step === document.body.dataset.links && document.body.dataset.busy === "false", null, { timeout: 60000 }),
@@ -48,9 +69,11 @@ const scenes = {
       if (i === 1) for (const n of [1, 2, 3, 4]) { await g.shot(`leap-${n}`); await g.page.waitForTimeout(150); }
       await g.landed();
       assert.equal((await g.d()).step, String(i + 1), "every statement moves him one stair");
+      if (i === 0) for (const n of [1, 2, 3]) { await g.shot(`dust-${n}`); await g.page.waitForTimeout(200); }
       if (i === 3) await g.shot("stairs");
     }
     assert.equal((await g.d()).phase, "checkin", "check-in after five");
+    assert.equal(await g.purse(), 50, "the first five pay 10 each");
     await g.press("ArrowUp", 6);
     await g.page.waitForTimeout(2500);
     await g.shot("checkin");
@@ -58,8 +81,10 @@ const scenes = {
     for (const t of thoughts.slice(5, 10)) await g.say(t);
     await g.landed();
     assert.deepEqual([(await g.d()).inside, (await g.d()).step], ["false", "10"], "statements alone do not open the vortex");
+    assert.equal(await g.purse(), 125, "the next five pay 15 each");
     await g.press("ArrowUp", 6);
     await g.press("Enter");
+    assert.equal(await g.purse(), 125, "a better feeling pays nothing");
     assert.equal((await g.d()).inside, "true", "ten statements and a high check-in open it");
     await g.page.waitForTimeout(8000);
     await g.say(thoughts[10]);
@@ -100,8 +125,37 @@ const scenes = {
     await g.shot("long-finish");
     await g.press("Enter");
     assert.equal((await g.d()).phase, "title");
+    const kept = (await g.d()).gold;
+    assert.ok(Number(kept) >= 380 + 3 * 40, "old statements were paid too, and a new climb keeps the dust");
     await g.page.reload();
+    await g.ready();
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 41, "a new climb and a reload lose nothing");
+    assert.equal(await g.page.locator("#gold").textContent(), kept, "the purse survives a reload");
+  },
+  async sound() {
+    const g = await open();
+    await g.press("Enter");
+    await g.page.waitForTimeout(3000);
+    assert.ok(await g.loud() < 0.001, "silent before the first statement");
+    for (const [i, t] of thoughts.slice(0, 5).entries()) {
+      await g.say(t);
+      const loud = await g.loud();
+      console.log(`statement ${i + 1} plays at ${loud.toFixed(3)}`);
+      assert.ok(loud > 0.03 && loud < 1, "every statement is heard, without distortion");
+      await g.landed();
+      await g.purse();
+      await g.page.waitForTimeout(3500);
+    }
+    await g.press("Enter");
+    await g.page.waitForTimeout(4000);
+    await g.press("Tab");
+    await g.page.waitForTimeout(1500);
+    await g.say(thoughts[5]);
+    assert.ok(await g.loud() < 0.001, "Tab turns the sound off");
+    await g.landed();
+    await g.page.reload();
+    await g.ready();
+    assert.match(await g.page.locator("#mute").textContent(), /off/, "and it stays off");
   },
   async moving() {
     const g = await open({ reducedMotion: "reduce" });

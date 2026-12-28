@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [climb, faces, long, moving]
+        scene: [climb, faces, long, sound, moving]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

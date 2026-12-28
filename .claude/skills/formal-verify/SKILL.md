@@ -14,9 +14,10 @@ It proves, within that bound:
 - only a confirmed check-in moves you on the scale
 - only a confirmed check-in opens the vortex, with at least 10 statements and Optimism or higher
 - every fifth statement asks how you feel
+- gold dust is never lost, every statement pays, a stair turns gold once, and a check-in never pays
 - the vortex can be reached
 
-It then breaks the rules five ways on purpose and confirms each break is caught.
+It then breaks the rules eight ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 

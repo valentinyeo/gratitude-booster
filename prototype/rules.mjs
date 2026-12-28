@@ -10,7 +10,7 @@ const events = [
   { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "held" }, { type: "esc" },
   { type: "move", by: 1, empty: true }, { type: "move", by: -1, empty: true }, { type: "move", by: 1, empty: false },
 ];
-const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked].join();
+const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, s.chain.at(-1)?.held].join();
 const said = (s) => s.past.length + s.chain.length;
 
 function explore(source) {
@@ -27,6 +27,10 @@ function explore(source) {
       for (const e of events) {
         const n = step(s, e);
         assert.ok(said(n) >= said(s), "no statement is ever lost");
+        assert.ok(n.gold >= s.gold, "gold dust is never lost");
+        if (n.chain.length > s.chain.length) assert.ok(n.gold >= s.gold + 10, "every statement pays");
+        else assert.equal(n.gold - s.gold, e.type === "held" && n !== s ? 10 : 0, "only statements and staying with one pay");
+        if (e.type === "held" && s.chain.at(-1)?.held) assert.equal(n, s, "a stair turns gold once");
         if (n.phase === "title") { assert.equal(s.phase, "finish", "only finishing ends a climb"); continue; }
         assert.ok(n.chain.length >= s.chain.length, "the chain never shrinks during a climb");
         if (n.chain.length > s.chain.length) assert.equal(n.phase === "checkin", n.chain.length % 5 === 0, "every fifth statement asks how you feel");
@@ -47,6 +51,9 @@ console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
 
 const breaks = [
   ["past:[...s.past,...s.chain],", "", /no statement is ever lost/],
+  ["gold:s.gold,", "", /gold dust is never lost/],
+  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /only statements and staying/],
+  ["||s.chain.at(-1).held", "", /a stair turns gold once/],
   ["GATE_LINKS=10", "GATE_LINKS=9", /vortex needs 10/],
   ["CHECK=5", "CHECK=6", /every fifth/],
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],
