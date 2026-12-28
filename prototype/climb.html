@@ -149,7 +149,7 @@ function wake(){
 }
 function bell(semi,wait=0,loud=.3,ring=1.1){
   if(!ear||quiet)return;const at=ear.currentTime+wait,f=523.25*2**(semi/12);
-  [[1,1,1],[2,.35,.6],[3.01,.16,.35],[5.4,.06,.15]].forEach(([k,v,r])=>{const o=ear.createOscillator(),g=ear.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(loud*v,at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+ring*r);o.connect(g).connect(bus);o.start(at);o.stop(at+ring*r+.05);});
+  [[1,1,1],[2,.35,.6],[3.01,.16,.35],[5.4,.06,.15]].filter(([k])=>f*k<12000).forEach(([k,v,r])=>{const o=ear.createOscillator(),g=ear.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(loud*v,at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+ring*r);o.connect(g).connect(bus);o.start(at);o.stop(at+ring*r+.05);});
 }
 const tune=(notes,gap,loud,ring)=>notes.forEach((n,i)=>bell(n,i*gap,loud,ring));
 const CLIMB=[0,2,4,7,9];
@@ -159,7 +159,7 @@ function sing(n){
   else{tune([0,4,7,12].map(v=>v+key),.09,.28,1.2);[12,16,19].forEach(v=>bell(v+key,.42,.16,2.2));}
 }
 function rung(level,up){
-  const k=N-level,semi=CLIMB[k%5]+12*Math.floor(k/5)-24;
+  const k=N-level,semi=[0,2,4,5,7,9,11][k%7]+12*Math.floor(k/7)-24;
   if(up){bell(semi,0,.3,1);bell(semi+12,.06,.1,.8);}else bell(semi,0,.22,1.5);
 }
 function mute(flip){

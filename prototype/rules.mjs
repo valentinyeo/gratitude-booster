@@ -57,7 +57,7 @@ const breaks = [
   ["GATE_LINKS=10", "GATE_LINKS=9", /vortex needs 10/],
   ["CHECK=5", "CHECK=6", /every fifth/],
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],
-  ["{...s,chain,best:", "{...s,chain,level:Math.max(1,s.level-1),best:", /only a check-in moves you/],
+  ["{...s,chain,gold:s.gold+pay(", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+pay(", /only a check-in moves you/],
 ];
 for (const [from, to, broken] of breaks) {
   assert.equal(source.split(from).length, 2, `cannot break "${from}"`);
