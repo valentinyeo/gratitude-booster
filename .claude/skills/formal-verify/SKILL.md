@@ -23,7 +23,7 @@ It proves, within that bound:
 - when two devices play on from the same save, combining them keeps every statement (also one taken back on the other device), wheel, spoke and outfit, and counts dust, the day gift, a shared outfit, a shared wheel and a shared placemat thing once (every pair of up to four moves against a seventh of the others, from three saves)
 - a doctored save can only bring in numbers, known words and plain lists
 
-It then breaks the rules thirty-six ways on purpose and confirms each break is caught.
+It then breaks the rules thirty-seven ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 
