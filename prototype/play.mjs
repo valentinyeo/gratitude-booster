@@ -918,10 +918,20 @@ const scenes = {
   async wireframe() {
     const page = await browser.newPage({ viewport: { width: 360, height: 416 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     page.on("pageerror", (e) => problems.push(String(e)));
+    await page.addInitScript(() => { window.webkitSpeechRecognition = window.SpeechRecognition = class { start() { window.ear1 = this; } stop() { this.onend(); } abort() {} }; });
     const shot = async (name) => { await page.waitForTimeout(400); await page.screenshot({ path: `shots/wire-${name}.png` }); };
     await page.goto(new URL("floating.html", import.meta.url).href);
     await page.waitForTimeout(1500);
     await shot("mat-keys");
+    await page.locator("#mic").tap();
+    await shot("mat-listening");
+    const heard = (t) => page.evaluate((x) => window.ear1.onresult({ results: [[{ transcript: x }]] }), t);
+    await heard("a holiday");
+    await heard("a holiday by the sea");
+    assert.equal(await page.locator("#text").inputValue(), "A holiday by the sea", "his words appear while he talks, once");
+    await page.evaluate(() => window.ear1.stop());
+    await shot("mat-heard");
+    assert.deepEqual([await page.locator("#mic").isVisible(), await page.locator("#me").isVisible()], [false, true], "then he decides who gets it");
     await page.locator("#text").fill("Find me the perfect flat in the sun");
     await page.locator("#go").tap();
     await page.waitForTimeout(430);
