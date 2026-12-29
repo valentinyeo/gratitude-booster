@@ -107,6 +107,9 @@ body[data-phase=home] #games :is([data-n="3"],[data-n="4"]) span{display:none}
 #mat button[aria-pressed=true]{background:var(--gold);font-weight:700}
 #mat .did{text-decoration:line-through;text-decoration-color:var(--gold);text-decoration-thickness:3px}
 #mat .none{color:var(--ink2)}
+body[data-pick=true] #map{border-radius:12px;animation:choose 1s ease-in-out infinite alternate}
+body[data-pick=true] #scale li{color:var(--paper)}
+@keyframes choose{from{box-shadow:0 0 0 2px var(--gold)}to{box-shadow:0 0 0 4px var(--gold),0 0 26px #ffc94d99}}
 body[data-scale=off]{--rail:0px}
 body[data-scale=off] #rail{display:none}
 @media (min-width:1001px){body:is([data-game=wheel],[data-game=mat]) #toast{left:24px;translate:none;max-width:min(300px,30%)}}
@@ -282,6 +285,7 @@ function step(s,e){
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+5)%5};
     case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
+    case "home:new":return s.w?.no?{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}:s;
     case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
@@ -337,7 +341,8 @@ function merge(base,mine,theirs){
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
   const over=theirsFull&&mine.w?.no===base.w?.no,changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
   const lost=left?extra(left.w.spokes,base.w?.spokes??[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
-  const twice=mineFull&&theirsFull,had=new Set(twice?base.w.spokes.map(c=>c.t).filter(t=>mine.past.some(c=>c.t===t&&c.want===mineFull.want)):[]),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===theirsFull?.want&&had.delete(c.t)));
+  /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once */
+  const twice=mineFull&&theirsFull,wish=f=>f?f.want:base.w?.want,mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&c.want===wish(mineFull)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===wish(theirsFull)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
@@ -598,6 +603,8 @@ const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.inc
 const writes=s=>["link","no","want","spoke","mat"].includes(s.phase),chooses=s=>["title","checkin","feel","after"].includes(s.phase),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
 /* the feeling to show on his face and in the sky; on the wheel it lifts with every statement */
 const mood=s=>ph(s)==="mat"?Math.max(1,s.level-handed(s)):ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
+/* the wheel asks how it feels right after a line he typed, so Enter alone never answers. He picks first */
+let picked="";const unpicked=s=>["feel","after"].includes(s.phase)&&picked!==s.phase;
 const SAY="Enter your positive statement";
 const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 /* name, what it is now, how to change it */
@@ -650,15 +657,16 @@ function layout(changed){
   const now=JSON.stringify([free,h,document.body.clientWidth]);if(changed||now!==fitted){fitted=now;notes(S);}
 }
 /* what each screen of the wheel asks */
+const PICK=()=>phone.matches?document.body.dataset.tiny==="true"?"Pick it with the arrows":"Tap it on the scale":"Pick it on the scale on the right with ↑ and ↓";
 const WHEEL_ASK={
   no:s=>["What is bothering you? Say what you don't want",""],
-  feel:(s,full)=>[`How does that feel right now? ${full}`,`About: ${s.w.no}`,[["↑","↓"],"choose honestly"],[["Enter"],"that's it"]],
+  feel:(s,full)=>[unpicked(s)?`How does that feel right now? ${PICK()}`:`How does that feel right now? ${full}`,`About: ${s.w.no}`,[["↑","↓"],unpicked(s)?"pick a feeling":"choose honestly"],...(unpicked(s)?[]:[[["Enter"],"that's it"]])],
   want:s=>["So what do you want instead? It goes in the middle",`Not this: ${s.w.no}`],
   spoke:s=>[SAY,phone.matches?`In the middle: ${s.w.want}`:"",[["↓"],s.w.spokes.length?"that one didn't stick":"change the middle"]],
-  after:(s,full)=>{const up=s.w.from-s.sel;return[`The wheel is full. How does it feel now? ${full}`,up>0?`Up ${up} from ${name(s.w.from)}.`:up?"Lower is fine too. The wheel still counts.":"Same place is fine. The wheel still counts.",[["↑","↓"],"choose"],[["Enter"],"stack it"]];},
+  after:(s,full)=>{const up=s.w.from-s.sel;if(unpicked(s))return[`The wheel is full. How does it feel now? ${PICK()}`,`You started at ${name(s.w.from)}.`,[["↑","↓"],"pick a feeling"]];return[`The wheel is full. How does it feel now? ${full}`,up>0?`Up ${up} from ${name(s.w.from)}.`:up?"Lower is fine too. The wheel still counts.":"Same place is fine. The wheel still counts.",[["↑","↓"],"choose"],[["Enter"],"stack it"]];},
   stacked:s=>{const w=s.wheels.at(-1),up=w.from-w.to;return[`${name(w.from)} to ${name(w.to)}${up>0?`, up ${up}`:""}. ${times(s.wheels.length,"wheel","wheels")} in your tower`,w.want,[["Enter"],"another wheel"]];},
 };
-const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"],"Shift Enter":["","keep"]};
+const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"],"Shift Enter":["","keep"],N:["","new"]};
 /* keys to press on a computer, buttons to tap on a phone */
 const plain=t=>{const el=document.createElement("i");el.textContent=t;return el.innerHTML;};
 function hints(note,...keys){
@@ -675,10 +683,11 @@ function week(s){
 const dayName=day=>!day?"Earlier":day===S.day?"Earlier today":day===before(S.day)?"Yesterday":new Date(day+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const recap=l=>`${dayName(l.day)}: ${l.n} ${l.n===1?"statement":"statements"}, ${name(l.from)} to ${name(l.to)}. All saved. Today starts fresh`;
 function paint(){
+  if(picked&&picked!==S.phase)picked="";
   const s=S,choosing=chooses(s),typing=writes(s),turn=wheeling(s),n=s.chain.length,d=document.body.dataset;
-  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.game=rolling(s)?"wheel":matting(s)?"mat":"climb";d.handed=handed(s);d.typing=typing;d.scale=ph(s)==="home"||ph(s)==="mat"||turn&&!choosing?"off":"on";placemat(s);const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=matting(s)?delivered(s)?`The Universe did ${times(delivered(s),"thing","things")} for you`:"Everything you hand over pays gold dust":rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
-  [...list.children].forEach((li,i)=>{li.classList.toggle("here",turn?s.phase==="after"&&i+1===s.w.from:i+1===s.level&&ph(s)!=="title");li.setAttribute("aria-selected",choosing&&i+1===s.sel);});
-  list.setAttribute("aria-activedescendant",choosing?"s"+s.sel:"");
+  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.game=rolling(s)?"wheel":matting(s)?"mat":"climb";d.handed=handed(s);d.typing=typing;d.pick=unpicked(s);d.scale=ph(s)==="home"||ph(s)==="mat"||turn&&!choosing?"off":"on";placemat(s);const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=matting(s)?delivered(s)?`The Universe did ${times(delivered(s),"thing","things")} for you`:"Everything you hand over pays gold dust":rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
+  [...list.children].forEach((li,i)=>{li.classList.toggle("here",turn?s.phase==="after"&&i+1===s.w.from:i+1===s.level&&ph(s)!=="title");li.setAttribute("aria-selected",choosing&&!unpicked(s)&&i+1===s.sel);});
+  list.setAttribute("aria-activedescendant",choosing&&!unpicked(s)?"s"+s.sel:"");
   const deep=depth(s);
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
@@ -692,7 +701,7 @@ function paint(){
     hints(can?"":locked?`You are on day ${streak(s)}`:`${short} more dust to go`,[["←","→"],"browse"],...(can?[[["Enter"],can]]:[]),[["Esc"],"back"]);
   }
   const idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"Ask the Universe"}[s.phase]??"":"";
-  if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>2?"open":"play"]]));}
+  if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";const going=!!s.w?.no;hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>2?"open":going&&s.menu===1?"carry on with this wheel":"play"]]),...(going&&(phone.matches||s.menu===1)?[[["N"],"start a new wheel"]]:[]));}
   if(s.phase==="settings"){games(s);$("ask").textContent="Settings";hints(plain(account()),[["←","→"],"choose"],[["Enter"],"change"],[["Esc"],"back"]);}
   if(WHEEL_ASK[s.phase]){const[ask,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;
     hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,[["Esc"],"games"]);}
@@ -733,6 +742,8 @@ function said(s){
 }
 function fit(){$("more").hidden=$("said").scrollHeight<=$("said").clientHeight+1;}
 function send(e){
+  /* the first arrow only shows where he is, the next ones move */
+  if(e.type==="move"&&unpicked(S)){picked=S.phase;rung(S.sel,true);return paint();}
   const was=S;S=step(S,e);
   if(S===was){if(S.phase==="shop"&&e.type==="enter"){bell(-5,0,.2);const it=WARDROBE[S.pick];toast(it.days?`Play ${it.days} days in a row and it's his`:`${it.price-S.gold} more dust and it's his`);}return;}
   if(S.played!==was.played&&S.played===S.day){const g=gift(S.days),won=WARDROBE.find(w=>w.days&&S.owned.includes(w.id)&&!was.owned.includes(w.id));setTimeout(()=>{toast(`Day ${S.days} in a row! ${g} dust for you${won?`, and a ${won.name.toLowerCase()}`:""}`,5000);payout(g);tune([0,4,7,12,16,19,24],.1,.2,2);world?.pop(V.n,120);},1900);}
@@ -827,10 +838,12 @@ async function brighten(said,phase){
 /* an idea belongs to the statement he just made, so it goes when that statement does */
 const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain).at(-1)?.t===idea.said?idea:null;
 function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);tools();return true;}
+const anewWheel=()=>{const n=S.w?.spokes.length;send({type:"new"});if(n)toast(`A fresh wheel. Your ${times(n,"statement is","statements are")} kept`);};
 let lastEnter=0,lastKey=Date.now();
 function enter(type="enter"){const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;
   if(mic){if(!mic.writing||!text.trim())return void(mic.writing||dictate());deaf();}
   if(phone.matches&&S.phase==="mat"&&!text.trim())return $("thought").focus();
+  if(unpicked(S)){bell(-5,0,.2);toast(phone.matches?"Pick how it feels first":"Pick how it feels first, with ↑ and ↓");return;}
   if(writes(S))$("thought").value="";send({type,text});tools();}
 /* ---------- dictation: he taps, speaks and taps again. The game's own server has the words written down, and he still sends them himself ---------- */
 const LONGEST=30e3,UNHEARD="I didn't hear anything. Tap the microphone and try again",MUTE="Dictation isn't working right now. Please type it";
@@ -871,7 +884,7 @@ const turn=(open,side="said")=>{
   if(open){$("thought").blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
   trip(S);fit();
 };
-const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
+const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),new:()=>anewWheel(),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
   shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
@@ -880,7 +893,7 @@ $("sheet").addEventListener("click",e=>{const b=e.currentTarget.getBoundingClien
 addEventListener("click",e=>{const on=e.target.closest("[data-do]"),act=on?.dataset.do;if(!act)return;if(act!=="music")rouse();else wake();TAP[act](on);});
 $("say").addEventListener("submit",e=>{e.preventDefault();rouse();enter();});
 const opened=()=>document.body.classList.contains("open");
-const pick=e=>{if(opened()||!chooses(S)||!e.buttons)return;const b=list.getBoundingClientRect(),by=clamp(Math.floor((e.clientY-b.top)/b.height*N)+1,1,N)-S.sel;if(by)send({type:"move",by});};
+const pick=e=>{if(opened()||!chooses(S)||!e.buttons)return;const b=list.getBoundingClientRect(),by=clamp(Math.floor((e.clientY-b.top)/b.height*N)+1,1,N)-S.sel;if(unpicked(S)){picked=S.phase;paint();if(!by)rung(S.sel,true);}if(by)send({type:"move",by});};
 list.addEventListener("pointerdown",e=>{list.setPointerCapture(e.pointerId);rouse();pick(e);});list.addEventListener("pointermove",pick);
 function room(){const v=visualViewport,css=document.documentElement.style;if(!v||v.scale>1.01)return;css.setProperty("--vt",v.offsetTop+"px");css.setProperty("--kb",Math.max(0,innerHeight-v.offsetTop-v.height)+"px");}
 visualViewport?.addEventListener("resize",room);visualViewport?.addEventListener("scroll",room);room();
@@ -897,6 +910,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Enter"){e.preventDefault();if(!e.repeat)enter(e.shiftKey&&S.phase==="mat"?"keep":"enter");}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value)||S.phase==="mat"&&$("thought").value)return;send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
+  else if(S.phase==="home"&&S.w?.no&&!e.repeat&&e.key.toLowerCase()==="n"){e.preventDefault();anewWheel();}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();$("said").scrollBy(0,(e.key==="PageUp"?-.8:.8)*$("said").clientHeight);}
   else if(e.key==="Tab"){e.preventDefault();if(!e.repeat){if(e.shiftKey)effects(true);else music();}}
   else if(["shop","home","settings"].includes(S.phase)&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();send({type:"move",by:e.key==="ArrowLeft"?-1:1});}

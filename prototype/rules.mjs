@@ -41,7 +41,7 @@ function month(source) {
 // Every state of the focus wheel, up to two finished wheels, from the first screen
 function wheel(source) {
   const { fresh, step } = new Function(`${source};return{fresh,step}`)();
-  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }];
+  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "new" }];
   const name = (s) => [s.phase, s.phase === "shop" && s.back, s.menu, s.sel, s.wheels.length, s.played === s.day, s.w && [s.w.no, s.w.from, s.w.want, s.w.spokes.length, s.w.peak]].join();
   const kept = (s) => s.past.length + (s.w?.spokes.length ?? 0);
   const start = fresh({ day: "2026-01-01", sel: 3, wear: {}, pick: 0 });
@@ -68,6 +68,7 @@ function wheel(source) {
         const count = s.w.spokes.length + 1, first = s.played === s.day ? 0 : 100;
         assert.equal(n.gold - s.gold, first + (count > s.w.peak ? 10 + 5 * Math.floor((count - 1) / 3) : 0), "each spot on the wheel pays once");
       } else assert.equal(n.gold, s.gold, "nothing else on the wheel pays");
+      if (at === "home:new" && s.w?.no) assert.ok(n.phase === "no" && !n.w.no && !n.w.spokes.length && kept(n) === kept(s), "starting over gives an empty wheel and keeps every statement");
       if (s.w && !n.w) assert.equal(at, "after:enter", "an unfinished wheel is never lost");
       if (n.wheels.length > 2 || seen.has(name(n))) continue;
       seen.add(name(n));
@@ -180,6 +181,12 @@ function devices(source) {
   assert.deepEqual([shared.wheels.length, shared.past.length, shared.gold], [1, 13, 25 + 25 + 200], "the same wheel is finished once");
   for (const [m, t] of [[done, open], [open, done]]) { const o = merge(late, m, t); assert.deepEqual([o.wheels.length, o.past.length, o.w, o.gold], [1, 13, null, 250], "a wheel finished on one device is finished on both"); assert.ok(!["spoke", "after"].includes(o.phase), "and he is not asked about it again"); }
   assert.equal(step({ ...early, played: "2026-01-03", days: 7 }, x).days, 7, "a device that is a day behind keeps the days in a row");
+  // starting the wheel over on one device or on both
+  const idle = bases[2], over = step(idle, { type: "new" }), more = step(step(idle, x), { type: "enter", text: "n0" });
+  assert.deepEqual([over.phase, over.past.length, over.gold], ["no", 3, 100], "starting over keeps the statements and the dust");
+  assert.equal(merge(idle, over, { ...over, gold: 110 }).past.length, 3, "started over on both, the statements are kept once");
+  const mixed = merge(idle, over, more);
+  assert.deepEqual([mixed.w.spokes.length, mixed.past.map((c) => c.t).sort()], [0, ["n0", "s0", "s1", "s2"]], "started over here and played on there keeps everything");
   // nothing but numbers, known words and plain lists gets out of a doctored save
   const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
@@ -273,6 +280,8 @@ const breaks = [
   ["s=daily(s);return {...s,phase:\"stacked\"", "return {...s,phase:\"stacked\"", /counts as playing today/],
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
+  ["{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
+  ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
