@@ -106,6 +106,7 @@ function placemat(source) {
       assert.ok(n.mat.length >= s.mat.length && s.mat.every((m, i) => n.mat[i].t === m.t), "nothing ever falls off the placemat");
       assert.ok(s.mat.every((m, i) => (!m.done || n.mat[i].done) && (m.by === "me" || n.mat[i].by === "universe")), "what the Universe has, it keeps");
       assert.equal(n.gold - s.gold, giving ? first + 10 + 5 * Math.floor(today / 5) : it ? first + 50 : 0, "handing over pays, a thing that is done pays once more, and nothing else pays");
+      if (it) assert.ok(!it.done, "a thing is done only once");
       if (giving || it) assert.ok(n.played === n.day, "handing over counts as playing today");
       assert.ok(n.spot >= 0 && n.spot <= onMat(n).length, "he can only pick what is there");
       for (const m of n.mat) if (m.by === "universe" && !m.done) assert.ok(onMat(n).some((o) => o.t === m.t), "an open thing stays on the placemat every day");
@@ -244,7 +245,7 @@ console.log(`ok two devices: ${devices(source)} pairs`);
 const breaks = [
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
   ["gold:daily(s).gold+DELIVERED", "gold:daily(s).gold", /done pays once more/],
-  ["filter(m=>!m.done&&(", "filter(m=>(", /done pays once more|it keeps/],
+  ["filter(m=>!m.done&&(", "filter(m=>(", /done only once|it keeps/],
   ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices/],
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
   ["+refund-doubled", "-doubled", /outfit is paid once/],

@@ -651,7 +651,10 @@ const scenes = {
     const before = online.doc().state.gold;
     await pc.say("first tab");
     await until("the first tab's save", () => words(online.doc().state).includes("first tab"));
-    for (const k of ["Escape", "s", "e", "c", "o", "n", "d", "Enter", "Escape"]) { await tab.keyboard.press(k); await tab.waitForTimeout(260); }
+    if (await tab.evaluate(() => document.body.dataset.phase) === "finish") await tab.keyboard.press("Escape");
+    await tab.waitForTimeout(260);
+    await tab.keyboard.type("second");
+    for (const k of ["Enter", "Escape"]) { await tab.keyboard.press(k); await tab.waitForTimeout(260); }
     await until("the second tab's save", () => words(online.doc().state).includes("second"));
     assert.ok(words(online.doc().state).includes("first tab"), "a second tab wipes nothing");
     assert.equal(online.doc().state.gold, before + 20, "both tabs are paid once");
