@@ -89,7 +89,7 @@ const breaks = [
   ["past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],", "", /keeps dust and statements/],
   ["if(!own&&(it.days||s.gold<it.price))return s;", "", /never goes below zero/],
   ["owned:s.owned,", "", /day gift comes/],
-  ["gold:s.gold,", "", /keeps dust and statements/],
+  ["gold:s.gold,", "", /no second day gift/],
   ["s.played!==s.day,days", "true,days", /pays once/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
@@ -102,8 +102,12 @@ const breaks = [
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
 ];
+const wrong = [];
 for (const [from, to, broken] of breaks) {
   assert.equal(source.split(from).length, 2, `cannot break "${from}"`);
-  assert.throws(() => explore(source.replace(from, to)), broken);
+  let caught = "nothing";
+  try { explore(source.replace(from, to)); } catch (e) { caught = e.message.split("\n")[0]; }
+  if (!broken.test(caught)) wrong.push(`${from} -> ${to}: caught by "${caught}", expected ${broken}`);
 }
+assert.deepEqual(wrong, []);
 console.log(`ok all ${breaks.length} deliberate breaks are caught`);

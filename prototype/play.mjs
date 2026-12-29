@@ -222,8 +222,11 @@ const scenes = {
     await g.page.waitForTimeout(2600);
     await g.shot("daily-gift");
     assert.deepEqual([(await g.d()).days, (await g.d()).gold], ["2", "710"], "day two pays 200");
+    const kept = () => g.page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); return JSON.stringify({ now: new Date().toLocaleDateString("sv"), day: s.day, played: s.played, phase: s.phase, chain: s.chain.length, past: s.past.length, gold: s.gold, last: s.last }); }, key);
+    console.log("before the reload", await kept());
     await g.page.reload();
     await g.ready();
+    console.log("after the reload", await kept());
     assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "a reload the same day keeps the session");
     await g.press("Escape");
     await g.shot("daily-finish");
