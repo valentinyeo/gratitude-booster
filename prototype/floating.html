@@ -62,7 +62,7 @@ button:active{transform:scale(.95)}
 #sheet .pickgame[aria-pressed=true]{background:var(--gold)}
 #toast{position:absolute;left:50%;top:66px;translate:-50% 0;z-index:7;background:var(--gold);color:var(--ink);font-weight:700;padding:6px 14px;border-radius:18px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;width:max-content;max-width:86%}
 #toast.on{opacity:1}
-#scale{position:absolute;right:10px;top:62px;bottom:76px;width:166px;z-index:5;list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;border-radius:18px}
+#scale{position:absolute;right:10px;top:62px;bottom:102px;width:166px;z-index:5;list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;border-radius:18px}
 #scale button{flex:1;min-height:0;border:0;background:none;text-align:left;padding:0 10px;border-radius:9px;font-size:clamp(10px,1.75vh,14px);line-height:1}
 #scale button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
 #word{position:absolute;left:50%;top:calc(50% - 90px);translate:-50% 0;background:var(--ink);font-weight:700;border-radius:16px;padding:4px 12px;opacity:0;max-width:80%;pointer-events:none}
@@ -147,7 +147,7 @@ function fly(t,by){
   const move=([x,y],k)=>`translate(${x-f.offsetWidth/2}px,${y-f.offsetHeight/2}px) scale(${k})`,[hx,hy]=at($("hero")),end=$(by).getBoundingClientRect();
   return f.animate([{transform:move(at($("text")),1)},{transform:move([hx,hy-62],1.1),offset:.45},{transform:move([hx,hy-62],1.1),offset:.6},{transform:move([end.left-g.left+end.width/2,end.top-g.top+50],1)}],{duration:950,easing:"ease-in-out"}).finished.then(()=>f.remove());
 }
-async function hand(by){const t=$("text").value.trim();if(!t){$("text").focus();return;}$("text").value="";joy();await fly(t,by);items=[{t,by},...items];if(by==="theirs")pay(10);draw();}
+async function hand(by){const t=$("text").value.trim();if(!t){$("text").focus();return;}$("text").value="";$("me").hidden=true;joy();await fly(t,by);items=[{t,by},...items];if(by==="theirs")pay(10);draw();}
 function say(){
   const t=$("text").value.trim();if(!t)return;$("text").value="";joy();$("word").textContent=t;$("word").animate([{opacity:0,translate:"-50% 40px"},{opacity:1,translate:"-50% 0",offset:.25},{opacity:1,offset:.8},{opacity:0,translate:"-50% -20px"}],{duration:2200});
   pay(10);if(kind==="wheel")spokes=spokes>11?1:spokes+1;else if(++links%5===0){shown="check";$("text").blur();}draw();
