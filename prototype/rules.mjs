@@ -130,9 +130,9 @@ function devices(source) {
 }
 
 function explore(source) {
-  devices(source);
   month(source);
   wheel(source);
+  devices(source);
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {

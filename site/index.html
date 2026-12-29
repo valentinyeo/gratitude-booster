@@ -260,21 +260,27 @@ function meet({rev,doc}){
   if(doc){const theirs={...fresh(),...doc.state};S=step(merge(sync.base??fresh(),S,theirs),{type:"day",today:today()});sync={...sync,base:theirs,marks:doc.marks};}
   sync={...sync,rev,sent:null};save();keepSync();
 }
+function catchUp(r){const was=S;meet(r);if(S!==was&&document.body.dataset.ready)redraw();}
 async function push(){
   clearTimeout(cloud.timer);
   if(cloud.busy){cloud.again=true;return;}
   if(cloud.is==="off"||settled())return;
-  cloud.busy=true;const state=S,n=sync.n+1,marks={...sync.marks,[sync.me]:n};sync={...sync,n,sent:{n,state}};keepSync();
+  cloud.busy=true;
   try{
-    const r=await call(JSON.stringify({rev:sync.rev,doc:{state,marks}}));
-    if(r?.status===409){meet(r);redraw();cloud.again=true;}else if(r){sync={...sync,rev:r.rev,marks,base:state,sent:null};keepSync();}
+    /* the last answer never came, so first ask whether that save arrived */
+    if(sync.sent){const r=await call();if(r)catchUp(r);}
+    if(!sync.sent&&!settled()){
+      const state=S,n=sync.n+1,marks={...sync.marks,[sync.me]:n};sync={...sync,n,sent:{n,state}};keepSync();
+      const r=await call(JSON.stringify({rev:sync.rev,doc:{state,marks}}));
+      if(r?.status===409){catchUp(r);cloud.again=true;}else if(r){sync={...sync,rev:r.rev,marks,base:state,sent:null};keepSync();}
+    }
   }catch{cloud.is="waiting";}
   cloud.busy=false;told();if(cloud.again){cloud.again=false;later();}
 }
 function later(){clearTimeout(cloud.timer);cloud.timer=setTimeout(push,1200);}
 async function pull(){
   if(cloud.busy)return;cloud.busy=true;
-  try{const r=await call();if(r&&(r.rev!==sync.rev||sync.sent)){const was=S;meet(r);if(S!==was&&document.body.dataset.ready)redraw();}}catch{cloud.is="waiting";}
+  try{const r=await call();if(r&&(r.rev!==sync.rev||sync.sent))catchUp(r);}catch{cloud.is="waiting";}
   cloud.busy=false;told();if(cloud.is==="on"&&!settled())later();
 }
 let warned=false;
