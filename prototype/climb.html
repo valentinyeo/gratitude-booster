@@ -403,8 +403,8 @@ vec3 paint(int i,vec2 p){
   if(f[o+1]>0.){float m1=abs(fract(p.x*.5+.17)-.5)*2.,m2=abs(fract(p.x*.83+.6)-.5)*2.,y2=H+.05+.3*m2,y1=H+.02+.52*m1+.03*abs(fract(p.x*3.1)-.5);
     col=mix(col,mix(g2,low,.45),cut(p.y-y2));col=mix(col,mix(g2,top*.8,fract(p.x*.5+.17)>.5?.1:.35),cut(p.y-y1));col=mix(col,vec3(1.),cut(p.y-y1)*cut(H+.36+.03*sin(p.x*40.)-p.y));}
   if(f[o]>0.){float D=max(0.,H-p.y);vec3 w=mix(mix(g1,low,.5),g1,smoothstep(0.,.5,D));
-    w+=.09*smoothstep(.5,1.,sin(p.y*80./(1.+D*4.)+sin(p.x*5.+t*.8)*1.6+t*1.4));
-    w=mix(w,vec3(1.,.95,.75),.7*exp(-pow((p.x-sp.x)/(.12+D*.45),2.))*smoothstep(.1,.9,sin(p.y*70./(1.+D*4.)+sin(p.x*21.+t*1.8)*1.5)));col=mix(col,w,cut(p.y-H));
+    w+=.09*smoothstep(.5,1.,sin(log(1.+D*9.)*24.+sin(p.x*4.+t*.6)*.7-t*1.1));
+    w=mix(w,vec3(1.,.95,.75),.7*exp(-pow((p.x-sp.x)/(.12+D*.45),2.))*smoothstep(.1,.9,sin(log(1.+D*9.)*30.+sin(p.x*13.+t*1.4)*.9-t*1.3)));col=mix(col,w,cut(p.y-H));
     if(f[o]>.9){float y=-.6+.08*sin(p.x*1.6+.6)+.04*sin(t*.7);col=mix(col,vec3(1.),.85*cut(p.y-y-.045-.012*sin(p.x*17.+t)));col=mix(col,mix(g2*.88,g2,smoothstep(0.,.16,y-p.y)),cut(p.y-y));}}
   else for(int j=0;j<3;j++){float n=float(j),y=H+.1-n*.25+(.07+.03*n)*sin(p.x*(1.5+.45*n)+n*2.1+.5);col=mix(col,mix(mix(g2,low,.3),g1,n*.5)*(1.+.14*smoothstep(.25,0.,y-p.y)),cut(p.y-y));front=y;}
   if(f[o+7]>0.&&p.y<front+.26){vec2 q=p*8.;q.x+=.12*sin(t*1.2+p.x*4.)*(.5+p.y);vec2 g=floor(q);float r=h1(g);vec2 z=fract(q)-.5-.25*vec2(r-.5,h1(g+7.)-.5);float l=length(z),k=.17+.05*cos(atan(z.y,z.x)*5.+r*6.);
