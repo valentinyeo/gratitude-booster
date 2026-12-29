@@ -5,7 +5,7 @@ description: Exhaustively check the climb rules (check-ins, chain, vortex gate) 
 
 # Check the rules
 
-`prototype/rules.mjs` takes the real `step` function out of `prototype/climb.html` and explores every state reachable from five starting feelings, with chains of up to 13 links.
+`prototype/rules.mjs` takes the real `step` function out of `prototype/climb.html` and explores every state reachable from five starting feelings, with chains of up to 11 links and a two-outfit wardrobe.
 
 It proves, within that bound:
 
@@ -15,9 +15,10 @@ It proves, within that bound:
 - only a confirmed check-in opens the vortex, with at least 5 statements and Optimism or higher
 - every fifth statement asks how you feel, and a check-in can never open at any other time
 - gold dust is never lost, every statement pays by chain length and vortex depth (Contentment and up), a stair turns gold once, a 17 second beat turns every waiting stair gold however fast they came, and a check-in never pays
+- an outfit costs its price, is kept forever, and dust never goes below zero
 - the vortex can be reached
 
-It then breaks the rules eleven ways on purpose and confirms each break is caught.
+It then breaks the rules thirteen ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 

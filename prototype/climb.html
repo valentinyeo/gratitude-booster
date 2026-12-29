@@ -38,6 +38,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #motes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 #motes i{position:absolute;left:0;top:0;width:11px;height:11px;margin:-5px;border-radius:50%;background:radial-gradient(circle,#fffbe6 15%,#ffc94d 50%,#ffc94d00 72%);box-shadow:0 0 12px 3px #ffc94d99;opacity:0}
 #motes b{position:absolute;left:0;top:0;color:var(--gold);font-size:30px;text-shadow:0 2px 0 var(--ink),0 0 10px var(--ink)}
+#power{padding-bottom:8px!important}
 #log h2{margin:0;padding:2px 6px 8px;font-size:17px;font-weight:700;color:var(--gold)}
 #log p{margin:0;padding:0 6px;font-size:16px;color:var(--soft)}
 #said{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--soft) transparent;margin:0;padding:0 6px 0 0;list-style:none}
@@ -72,19 +73,20 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 </head>
 <body>
 <div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="toast" role="status"></div></div>
-<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p></aside>
+<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p></aside>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
 <main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" aria-labelledby="ask" placeholder="I appreciate…"><p id="help"></p></main>
 <script type="module">
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
 const N=22,CHECK=5,EDGE=7,FLY=3,HOLD=17;
-const REWARDS={5:"5 statements. He sprouted a leaf",10:"10 statements. Wings",20:"20 statements. Stars of his own",30:"30 statements. A crown"};
+const POWERS=[[5,"a leaf"],[10,"wings"],[15,"a rainbow trail"],[20,"his own stars"],[25,"butterflies"],[30,"a crown"],[40,"a rainbow halo"],[50,"sunshine"]];
+const WARDROBE=[["strawberry","Strawberry","body",150],["flowers","Flower crown","head",200],["scarf","Cosy scarf","neck",300],["straw","Straw hat","head",400],["melon","Watermelon","body",500],["shades","Sunglasses","eyes",600],["bee","Honey bee","body",800],["balloon","Red balloon","hand",1000],["cape","Hero cape","back",1400],["wizard","Wizard hat","head",1800],["candy","Cotton candy galaxy","body",2500],["gold","Solid gold","body",3500],["rainbow","Rainbow","body",5000]].map(([id,name,slot,price])=>({id,name,slot,price}));
 const PROMPTS=[[16,["What feels even a tiny bit kinder to think about?","Who or what has been gentle with you, even once?","What is one small thing that isn't wrong right now?","What feels okay about that?"]],[8,["What went right lately, however small?","What do you have now that you once wanted?","What is working without you having to try?","What feels good about that?"]],[4,["What are you looking forward to?","Who makes life easier for you?","What turned out better than you expected?","What do you love about that?"]],[1,["What do you love so much it makes you grin?","What feels wonderful about being you today?","What could you talk about all night?","What else? Keep going!"]]];
 
 /* ---------- rules: (state, event) -> state ---------- */
-const fresh=(keep={})=>({phase:"title",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,...keep});
-const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep),HELD_PAY=10,WAVE=4,WAVE_PAY=40;
+const fresh=(keep={})=>({phase:"title",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",...keep});
+const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep)+(n%10?0:10*n),HELD_PAY=10,WAVE=4,WAVE_PAY=40;
 const depth=s=>s.checked&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>depth(s)>=FLY;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function step(s,e){
@@ -96,9 +98,14 @@ function step(s,e){
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
     case "link:beat":{const due=s.chain.filter(c=>!c.held).length;if(!due)return s;const beats=s.beats+1;
       return {...s,beats,chain:s.chain.map(c=>c.held?c:{...c,held:true}),gold:s.gold+HELD_PAY*due+(beats%WAVE?0:WAVE_PAY)};}
+    case "title:shop":case "link:shop":case "finish:shop":return {...s,phase:"shop",back:s.phase};
+    case "shop:move":return {...s,pick:(s.pick+e.by+WARDROBE.length)%WARDROBE.length};
+    case "shop:esc":return {...s,phase:s.back};
+    case "shop:enter":{const it=WARDROBE[s.pick],own=s.owned.includes(it.id);if(!own&&s.gold<it.price)return s;
+      const on=own&&s.wear[it.slot]===it.id,wear={...s.wear,[it.slot]:on?null:it.id};return own?{...s,wear}:{...s,wear,owned:[...s.owned,it.id],gold:s.gold-it.price};}
     case "link:esc":return {...s,phase:"finish"};
     case "finish:esc":return {...s,phase:"link"};
-    case "finish:enter":return fresh({past:[...s.past,...s.chain],starts:s.starts,best:s.best,gold:s.gold,sel:s.level,level:s.level,start:s.level});
+    case "finish:enter":return fresh({past:[...s.past,...s.chain],starts:s.starts,best:s.best,owned:s.owned,wear:s.wear,pick:s.pick,gold:s.gold,sel:s.level,level:s.level,start:s.level});
   }
   return s;
 }
@@ -173,7 +180,7 @@ function rung(level,up){
 }
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
-  $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"");
+  $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
   $("deck").hidden=!songs||tube==="failed";fit();
 }
 
@@ -230,7 +237,7 @@ const K=k=>`<kbd>${k}</kbd>`,name=l=>SCALE[l-1][0];
 const jumps=s=>s.trail.slice(1).map((c,i)=>({from:s.trail[i].level,to:c.level,up:s.trail[i].level-c.level}));
 function trip(s){
   const svg=$("trip"),row=svg.clientHeight/N,y=l=>(l-.5)*row;
-  let pts=s.phase==="title"?[]:s.trail.map(c=>c.level);if(s.phase==="checkin")pts=[...pts,s.sel];
+  let pts=ph(s)==="title"?[]:s.trail.map(c=>c.level);if(s.phase==="checkin")pts=[...pts,s.sel];
   pts=pts.slice(-6);const gap=Math.min(30,118/Math.max(1,pts.length-1)),x=i=>136-(pts.length-1-i)*gap;let out="";
   pts.forEach((l,i)=>{if(!i)return;const p=pts[i-1],up=p-l,guess=i===pts.length-1&&s.phase==="checkin",col=up>=0?"#ffc94d":"#c3cbee";
     out+=`<path d="M${x(i-1)} ${y(p)}Q${x(i-1)+gap*.1} ${y(l)} ${x(i)} ${y(l)}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"${guess?' stroke-dasharray="3 6"':""}/>`;
@@ -238,17 +245,23 @@ function trip(s){
   pts.forEach((l,i)=>out+=`<circle cx="${x(i)}" cy="${y(l)}" r="${i===pts.length-1?7:5}" fill="${css(prog(l),.2)}" stroke="#fff7e8" stroke-width="2"/>`);
   svg.innerHTML=out;
 }
+const ph=s=>s.phase==="shop"?s.back:s.phase;
 function paint(){
   const s=S,choosing=s.phase==="title"||s.phase==="checkin",typing=s.phase==="link",n=s.chain.length,d=document.body.dataset;
-  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;
-  [...list.children].forEach((li,i)=>{li.classList.toggle("here",i+1===s.level&&s.phase!=="title");li.setAttribute("aria-selected",choosing&&i+1===s.sel);});
+  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
+  [...list.children].forEach((li,i)=>{li.classList.toggle("here",i+1===s.level&&ph(s)!=="title");li.setAttribute("aria-selected",choosing&&i+1===s.sel);});
   list.setAttribute("aria-activedescendant",choosing?"s"+s.sel:"");
   const deep=depth(s);
-  $("gate").textContent=deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&s.phase!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
+  $("gate").textContent=deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
-  $("pips").innerHTML=s.phase==="title"?"Every grateful statement is a leap. Climb into the vortex.":Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
+  $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"?"Every grateful statement is a leap. Climb into the vortex.":Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
   $("thought").hidden=!typing;
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
+  if(s.phase==="shop"){
+    const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=it.price-s.gold;
+    $("ask").textContent=own?`${it.name}. ${on?"He's wearing it":"It's yours"}`:`${it.name}, ${it.price} dust`;
+    $("help").innerHTML=`${K("←")} ${K("→")} browse&emsp;`+(own?`${K("Enter")} ${on?"take off":"wear"}`:short>0?`${short} more dust to go`:`${K("Enter")} buy`)+`&emsp;${K("Esc")} back`;
+  }
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;$("help").innerHTML=`${K("↑")} ${K("↓")} choose honestly&emsp;${K("Enter")} start climbing`+(s.best?`&emsp;Longest chain: ${s.best}`:"");}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;$("help").innerHTML=(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.")+`&emsp;${K("↑")} ${K("↓")} choose&emsp;${K("Enter")} confirm`;}
   if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];$("help").innerHTML=`${K("Enter")} leap&emsp;`+`${K("Esc")} finish`;}
@@ -272,10 +285,15 @@ function said(s){
 }
 function fit(){$("more").hidden=$("said").scrollHeight<=$("said").clientHeight+1;}
 function send(e){
-  const was=S;S=step(S,e);if(S===was)return;
+  const was=S;S=step(S,e);
+  if(S===was){if(S.phase==="shop"&&e.type==="enter"){bell(-5,0,.2);toast(`${WARDROBE[S.pick].price-S.gold} more dust and it's his`);}return;}
+  if(S.owned.length>was.owned.length){settle();toast(`${WARDROBE[S.pick].name} is his forever`);tune([0,4,7,12,16,19],.08,.24,1.8);V.joy=1;V.gust=1.4;world?.pop(V.n,160);}
+  else if(was.phase==="shop"&&S.phase==="shop")bell(e.type==="enter"?12:CLIMB[S.pick%5]+5,0,.2,.8);
+  const can=s=>WARDROBE.filter(w=>w.price<=s.gold&&!s.owned.includes(w.id)).at(-1);
+  if(S.gold>was.gold&&can(S)&&can(S)!==can(was)){const it=can(S);setTimeout(()=>toast(`You can afford the ${it.name.toLowerCase()}. Press ← with an empty box`),5200);}
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}
-  if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),r=REWARDS[S.chain.length]??(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);}
-  if(e.type==="move"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
+  if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),power=POWERS.find(([at])=>at===S.chain.length),gift=S.chain.length%10?"":`, and ${S.chain.length*10} extra dust`,r=power?`${S.chain.length} statements. He gets ${power[1]}${gift}`:gift?`${S.chain.length} statements${gift}`:(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);}
+  if(e.type==="move"&&was.phase!=="shop"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
   if(e.type==="beat"){
     const due=was.chain.filter(c=>!c.held).length,k=S.beats%WAVE,made=`${due} ${due===1?"stair":"stairs"} turned gold`;
     toast(k?`${k*HOLD} seconds of momentum. ${made}`:`68 seconds of pure momentum! ${made}, +${WAVE_PAY} dust`);
@@ -297,6 +315,8 @@ addEventListener("keydown",e=>{
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();$("said").scrollBy(0,(e.key==="PageUp"?-.8:.8)*$("said").clientHeight);}
   else if(e.key==="Tab"){e.preventDefault();if(!e.repeat){if(e.shiftKey)effects(true);else music();}}
+  else if(S.phase==="shop"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();send({type:"move",by:e.key==="ArrowLeft"?-1:1});}
+  else if(e.key==="ArrowLeft"&&!e.repeat&&S.phase!=="checkin"&&!(typing&&$("thought").value)){e.preventDefault();send({type:"shop"});}
   else if(e.key==="ArrowRight"&&playing()&&!$("thought").value){e.preventDefault();if(!e.repeat)tube.nextVideo();}
 });
 $("thought").addEventListener("input",()=>{V.tap=1;});
@@ -307,7 +327,7 @@ const V={t:0,p:prog(S.sel),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:
 const MOVES=["leap","spin","flip","bounce","wheel"];
 const ease=(a,b,dt,r)=>a+(b-a)*(1-Math.exp(-dt*r));
 function advance(dt){
-  const s=S,live=s.phase!=="title",shown=s.phase==="checkin"||!live?s.sel:s.level,want=s.chain.length;
+  const s=S,live=ph(s)!=="title",shown=s.phase==="checkin"||!live?s.sel:s.level,want=s.chain.length;
   V.t+=dt;V.land+=dt;V.quiet+=dt;V.tap=Math.max(0,V.tap-dt*5);V.joy=Math.max(0,V.joy-dt*.6);V.gust=Math.max(0,V.gust-dt*.9);
   if(want<V.n){V.n=want;V.act=null;V.birth.clear();settle();}
   if(!V.act&&V.n<want){const i=V.n+1,flying=inside(s);V.act={i,t:0,d:want-V.n>1?.7:1.45,kind:MOVES[i%5],flying,born:false};V.quiet=0;launch(s.chain[i-1].t,i,flying);}
@@ -318,8 +338,8 @@ function advance(dt){
     if(a.t>=1){if(!a.cheer)V.n=a.i;V.act=null;if(!a.cheer)payout(S.chain[a.i-1]?.paid??10);V.land=0;V.joy=1;const deep=a.cheer?0:S.chain[a.i-1]?.deep??0;V.gust=(a.kind==="leap"?1:.45)+deep*.12;world?.pop(V.n,(a.kind==="leap"?90:34)+deep*14);}
   }
   V.p=ease(V.p,prog(shown),dt,2.6);const deep=live?depth(s):0;V.pull=ease(V.pull,deep/EDGE,dt,1.6);V.edge=ease(V.edge,deep&&!inside(s)?1:0,dt,1.4);V.spin+=dt*(1+V.pull*1.6+V.gust*(deep?1.5:0));V.power=ease(V.power,live?Math.max(Math.min(1,want/10)*.5,deep?.6+.4*deep/EDGE:0):0,dt,2);V.in=ease(V.in,live&&inside(s)&&!(V.act&&!V.act.flying)?1:0,dt,1.1);
-  V.cam=ease(V.cam,V.n+(V.act&&!V.act.cheer?.6:0),dt,2.4);V.zoom=ease(V.zoom,(s.phase==="checkin"||!live)&&!V.act?1:0,dt,2.4);
-  const target=FACES[shown-1],lift=s.phase==="link"||V.act?Math.max(V.act&&V.act.t>.4?.75:0,V.joy*.55):0;
+  V.cam=ease(V.cam,V.n+(V.act&&!V.act.cheer?.6:0),dt,2.4);V.zoom=ease(V.zoom,(s.phase==="checkin"||s.phase==="shop"||!live)&&!V.act?1:0,dt,2.4);
+  const target=FACES[shown-1],lift=s.phase==="shop"?.8:s.phase==="link"||V.act?Math.max(V.act&&V.act.t>.4?.75:0,V.joy*.55):0;
   for(const k of PARTS)V.face[k]=ease(V.face[k],target[k]+(FACES[2][k]-target[k])*lift,dt,9);
   const d=document.body.dataset;if(d.step!==String(V.n)||d.busy!==String(!!V.act)){d.step=V.n;d.busy=!!V.act;}
 }
@@ -420,7 +440,7 @@ void main(){
 }`;
 const view={a:0,b:0,m:0,clock:0,show:0};
 function scenery(dt){
-  const deep=S.phase==="title"?0:depth(S),from=Math.floor((deep-1)*5/6);view.show=ease(view.show,deep?.7+.3*deep/EDGE:0,dt,1.2);view.clock+=dt;
+  const deep=ph(S)==="title"?0:depth(S),from=Math.floor((deep-1)*5/6);view.show=ease(view.show,deep?.7+.3*deep/EDGE:0,dt,1.2);view.clock+=dt;
   if(deep&&view.show<.05&&!view.m){view.a=view.b=from;view.clock=0;}
   else if(deep&&!view.m&&(view.a<from||view.a>from+2||view.clock>HOLD)){view.b=view.a<from||view.a>=from+2?from:view.a+1;view.m=.001;view.clock=0;}
   if(view.m){view.m=Math.min(1,view.m+dt/4);if(view.m===1){view.a=view.b;view.m=0;}}
@@ -434,7 +454,7 @@ const vec=(x,y,z)=>new T.Vector3(x,y,z),mat=(color,o={})=>new T.MeshStandardMate
 function hero(){
   const g=new T.Group(),pivot=new T.Group(),body=new T.Group();pivot.position.y=.7;body.position.y=-.7;g.add(pivot);pivot.add(body);
   const add=(geo,m,x,y,z,p=body)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o;},ball=r=>new T.SphereGeometry(r,28,20);
-  const skin=mat("#ff7d5c"),dark=mat("#d95a3d"),goal=new T.Color();add(ball(.62),skin,0,.72,0);
+  const skin=mat("#ff7d5c"),dark=mat("#d95a3d"),coat=mat("#ffffff"),goal=new T.Color(),belly=add(new T.SphereGeometry(.62,40,28),skin,0,.72,0);
   const c=document.createElement("canvas");c.width=c.height=256;const ctx=c.getContext("2d"),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
   add(new T.SphereGeometry(.633,36,28,Math.PI/2-1,2,Math.PI/2-1,2),new T.MeshBasicMaterial({map:tex,transparent:true,fog:false}),0,.72,0);
   const feet=[-1,1].map(q=>{const f=add(ball(.16),dark,q*.26,.11,.08);f.scale.y=.7;return f;});
@@ -443,11 +463,44 @@ function hero(){
   const wings=[-1,1].map(q=>{const w=new T.Group();w.position.set(q*.42,.95,-.32);add(ball(.45),mat("#fff7e8"),q*.42,.1,0,w).scale.set(1,.6,.16);body.add(w);return w;});
   const stars=new T.Group();g.add(stars);for(let i=0;i<5;i++)add(new T.OctahedronGeometry(.12),mat("#ffc94d",{emissive:"#ffc94d",emissiveIntensity:.6}),Math.cos(i*1.257)*1.25,.8,Math.sin(i*1.257)*1.25,stars);
   const crown=new T.Group();body.add(crown);add(new T.CylinderGeometry(.3,.26,.16,20,1,true),mat("#ffc94d",{side:2,metalness:.3}),0,1.4,0,crown);for(let i=0;i<5;i++)add(new T.ConeGeometry(.08,.22,8),mat("#ffc94d"),Math.cos(i*1.257)*.28,1.56,Math.sin(i*1.257)*.28,crown);
+  const COATS={strawberry:["#f2566b","#c22f49"],melon:["#8fd16a","#3f8f4a"],bee:["#ffd34d","#3a3040"],candy:["#d9c2ff","#ff9fd0"],gold:["#ffcf4a","#e0a020"],rainbow:["#ffb3a8","#8fb8ff"]},maps={};
+  const coatMap=id=>maps[id]??=(()=>{
+    const c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d"),dot=(x,y,a,b,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill();},rnd=n=>{const v=Math.sin(n*91.7)*43758.5;return v-Math.floor(v);};
+    g.fillStyle=COATS[id][0];g.fillRect(0,0,512,256);
+    if(id==="strawberry"){for(let y=0;y<8;y++)for(let x=0;x<16;x++)dot(x*32+(y%2)*16+8,62+y*24,3,5,"#ffe59a");g.fillStyle="#58b05a";g.beginPath();g.moveTo(0,0);for(let x=0;x<=16;x++)g.lineTo(x*32,x%2?22:52);g.lineTo(512,0);g.fill();}
+    if(id==="melon"){g.strokeStyle="#4a9c50";g.lineWidth=17;for(let i=0;i<12;i++){g.beginPath();for(let y=0;y<=256;y+=8)g.lineTo(i*42.7+Math.sin(y*.12+i)*7,y);g.stroke();}}
+    if(id==="bee"){g.fillStyle="#3a3040";for(const[y,h]of[[28,22],[186,20],[222,20]])g.fillRect(0,y,512,h);}
+    if(id==="candy"){for(let i=0;i<26;i++){const x=rnd(i)*512,y=rnd(i+50)*256,r=30+rnd(i+90)*40,f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,["#ffb3dc","#b3d4ff","#fff0fa"][i%3]);f.addColorStop(1,"#d9c2ff00");g.fillStyle=f;g.fillRect(0,0,512,256);}for(let i=0;i<70;i++)dot(rnd(i+7)*512,rnd(i+31)*256,1.5+rnd(i)*2,1.5+rnd(i)*2,"#ffffff");}
+    if(id==="gold")for(let i=0;i<60;i++)dot(rnd(i)*512,rnd(i+20)*256,2+rnd(i+5)*4,2+rnd(i+5)*4,"#fff0b0");
+    if(id==="rainbow")["#ff9d94","#ffc48a","#ffe98a","#a6e6a0","#94d8f2","#a9b8ff","#e0b0ff"].forEach((f,i)=>{g.fillStyle=f;g.fillRect(0,20+i*31,512,32);});
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+  })();
+  const gear={},put=(id,p=body)=>{const o=new T.Group();o.visible=false;p.add(o);return gear[id]=o;};
+  {const o=put("flowers");for(let i=0;i<9;i++){const a=i*.698,x=Math.cos(a)*.4,z=Math.sin(a)*.4,f=mat(["#ff8fb0","#fff7e8","#ffd35e"][i%3]);for(let k=0;k<5;k++)add(ball(.055),f,x+Math.cos(k*1.257)*.07,1.25+Math.sin(k*1.257)*.07,z,o);add(ball(.045),mat("#ffb020"),x*1.12,1.25,z*1.12,o);}}
+  {const o=put("scarf"),m=mat("#4d8fe0"),r=add(new T.TorusGeometry(.53,.1,12,32),m,0,.38,0,o);r.rotation.x=Math.PI/2;add(new T.BoxGeometry(.17,.4,.07),m,.24,.2,.53,o).rotation.z=.15;}
+  {const o=put("straw"),m=mat("#f0cf7a",{side:2});add(new T.CylinderGeometry(.74,.78,.04,32),m,0,1.18,0,o);add(new T.CylinderGeometry(.34,.42,.3,24),m,0,1.33,0,o);add(new T.CylinderGeometry(.425,.43,.09,24),mat("#e2574c"),0,1.24,0,o);o.rotation.x=-.12;}
+  {const o=put("shades"),m=mat("#1c2344",{roughness:.2});for(const q of[-1,1]){const l=add(ball(.17),m,q*.21,.8,.56,o);l.scale.z=.35;l.rotation.y=q*.35;}add(new T.BoxGeometry(.16,.04,.04),m,0,.83,.63,o);}
+  {const o=put("balloon",arms[1]);add(ball(.34),mat("#ff5a5a",{roughness:.3}),.02,-1.75,.1,o).scale.y=1.15;add(new T.CylinderGeometry(.008,.008,1,5),mat("#fff7e8"),0,-.88,.05,o);}
+  {const o=put("cape"),m=mat("#d8344f",{side:2});const k=add(new T.CylinderGeometry(.5,.86,1.02,24,1,true,Math.PI*.62,Math.PI*.76),m,0,.56,-.06,o);k.rotation.x=.08;}
+  {const o=put("wizard"),m=mat("#6a4fc4",{side:2});add(new T.CylinderGeometry(.68,.72,.04,32),m,0,1.2,0,o);add(new T.ConeGeometry(.42,.95,28),m,0,1.67,0,o);for(let i=0;i<6;i++)add(new T.OctahedronGeometry(.06),mat("#ffd35e",{emissive:"#ffb020",emissiveIntensity:.5}),Math.cos(i*1.05)*(.36-i*.035),1.36+i*.09,Math.sin(i*1.05)*(.36-i*.035),o);o.rotation.z=-.1;}
+  const flock=Array.from({length:5},(_,i)=>{const b=new T.Group(),m=new T.MeshBasicMaterial({color:["#ff8fc0","#8fd0ff","#ffd35e","#b79bff","#8fe0a0"][i],side:2,fog:false}),w=[-1,1].map(q=>{const p=new T.Group();add(new T.CircleGeometry(.11,14),m,q*.1,.03,0,p);add(new T.CircleGeometry(.075,12),m,q*.075,-.09,0,p);b.add(p);return p;});g.add(b);return{b,w};});
+  const halo=Array.from({length:6},(_,i)=>{const r=new T.Mesh(new T.TorusGeometry(.98+i*.055,.028,8,48),new T.MeshBasicMaterial({color:["#ff7a7a","#ffb45e","#ffe66a","#7fe08a","#6cc8ff","#b08cff"][5-i],fog:false}));r.position.set(0,.8,-.45);g.add(r);return r;});
+  const rays=new T.Group();rays.position.set(0,.8,-.55);g.add(rays);for(let i=0;i<14;i++){const a=i*.4488,r=new T.Mesh(new T.ConeGeometry(.12,.62,4),new T.MeshBasicMaterial({color:i%2?"#ffd35e":"#fff0a8",fog:false}));r.position.set(Math.cos(a)*1.62,Math.sin(a)*1.62,0);r.rotation.z=a-Math.PI/2;r.scale.z=.2;rays.add(r);}
+  let worn="?";
+  const dress=()=>{
+    const it=WARDROBE[S.pick],look=S.phase==="shop"?{...S.wear,[it.slot]:it.id}:S.wear,key=JSON.stringify(look);if(key===worn)return look;worn=key;
+    for(const id in gear)gear[id].visible=Object.values(look).includes(id);
+    if(look.body){coat.map=coatMap(look.body);coat.emissive.set(look.body==="gold"?"#7a4a00":"#000000");coat.needsUpdate=true;belly.material=coat;}else belly.material=skin;
+    dark.color.set(look.body?COATS[look.body][1]:"#d95a3d");return look;
+  };
   const steam=Array.from({length:6},()=>add(ball(.11),new T.MeshBasicMaterial({color:"#ffffff",transparent:true,fog:false}),0,0,0,g));
   return{g,frame(q,dt){
-    const n=V.n,air=q.lift>.3,f=V.face;leaf.visible=n>=5&&n<30;stars.visible=n>=20;stars.rotation.y=V.t*1.3;stars.position.y=Math.sin(V.t*2)*.1;crown.visible=n>=30;
+    const n=V.n,air=q.lift>.3,f=V.face;const look=dress(),hat=look.head;leaf.visible=n>=5&&n<30&&!hat;crown.position.y=hat==='wizard'?.86:hat?.3:0;halo.forEach(r=>r.visible=n>=40);rays.visible=n>=50;rays.rotation.z=V.t*.25;
+    flock.forEach((f,i)=>{f.b.visible=n>=25;const A=V.t*.9+i*1.257;f.b.position.set(Math.cos(A)*1.45,1.1+Math.sin(V.t*1.7+i*2)*.45,Math.sin(A)*1.45);f.b.rotation.y=-A;f.w.forEach((w,q)=>{w.rotation.y=(q?1:-1)*(.3+Math.abs(Math.sin(V.t*11+i))*1.1);});});
+    stars.visible=n>=20;stars.rotation.y=V.t*1.3;stars.position.y=Math.sin(V.t*2)*.1;crown.visible=n>=30;
     wings.forEach((w,i)=>{w.visible=n>=10;w.rotation.y=(i?1:-1)*-.35;w.rotation.z=(i?1:-1)*(.25+Math.sin(V.t*(air?26:5))*(air?.6:.2));});
-    skin.color.lerp(goal.set(TINT(S.phase==="link"||S.phase==="finish"?S.level:S.sel)),1-Math.exp(-dt*4));
+    coat.color.lerp(goal.set(['link','finish'].includes(ph(S))||S.phase==='shop'||S.sel<17?'#ffffff':'#ffc9c0'),1-Math.exp(-dt*4));
+    skin.color.lerp(goal.set(look.body?COATS[look.body][0]:TINT(["link","finish"].includes(ph(S))?S.level:S.sel)),1-Math.exp(-dt*4));
     const shiver=f.steam>.8||f.tear>.8?Math.sin(V.t*55)*.012:0,wide=1/Math.sqrt(q.squash);pivot.rotation.set(q.flip,q.yaw,q.roll);pivot.position.set(shiver,.7*q.squash,0);pivot.scale.set(wide,q.squash,wide);
     arms.forEach((a,i)=>{a.rotation.z=(i?1:-1)*(.35+q.arms*2.2+(air?Math.sin(V.t*30)*.25:0));});
     feet.forEach((p,i)=>{p.position.z=.08+(air?Math.sin(V.t*22+i*Math.PI)*.2:0);});
@@ -481,7 +534,8 @@ function sky(){
   const swirl=points(4600,"float g=pow(r.x,.7);float q=.4+7.4*g;float a=floor(r.y*5.)*1.2566+g*5.5+(r.z-.5)*.8+t*(1.9/(q*.45+.6));p=vec3(cos(a)*q,q*.62+sin(t*1.7+a*5.)*.07,sin(a)*q);A=.35+.65*k;s=(.09+.2*r.w)*(.6+.7*k);",
     dot+"gl_FragColor=vec4(mix(vec3(1.),vec3(1.,.76,.28),clamp(R.x*1.2,0.,1.)),A*(.4+.6*R.w)*smoothstep(.5,.2,d));");scene.add(swirl);
   const beam=new T.Mesh(new T.CylinderGeometry(1,1,60,32,1,true),new T.MeshBasicMaterial({color:"#fff1c4",transparent:true,opacity:.2,side:2,depthWrite:false,fog:false}));scene.add(beam);
-  const MAX=420,bits=Array.from({length:MAX},()=>({x:0,y:0,z:0,life:0,max:1})),bitM=new T.InstancedMesh(new T.OctahedronGeometry(.075),new T.MeshBasicMaterial({color:"#ffd35e",fog:false}),MAX);bitM.frustumCulled=false;scene.add(bitM);let bit=0;
+  const GOLD=new T.Color("#ffd35e"),SEVEN=["#ff6b6b","#ffb04d","#ffe35e","#7fe08a","#6cc8ff","#8f9bff","#d08cff"].map(c=>new T.Color(c));let trailN=0;
+  const MAX=420,bits=Array.from({length:MAX},()=>({x:0,y:0,z:0,life:0,max:1,c:GOLD})),bitM=new T.InstancedMesh(new T.OctahedronGeometry(.075),new T.MeshBasicMaterial({color:"#ffffff",fog:false}),MAX);bitM.frustumCulled=false;scene.add(bitM);let bit=0;
   const rings=new T.InstancedMesh(new T.TorusGeometry(.24,.065,10,20),mat("#ffffff",{roughness:.35}),60);rings.frustumCulled=false;scene.add(rings);
   const shade=new T.Mesh(new T.CircleGeometry(.55,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:"#1c2344",transparent:true,depthWrite:false}));scene.add(shade);
   const h=hero();scene.add(h.g);
@@ -496,7 +550,7 @@ function sky(){
   return{
     pop(i,n){
       const c=V.in>.5?h.g.position.clone():at(i,.1),big=n>50;
-      for(let j=0;j<n;j++){const b=bits[bit++%MAX],a=Math.random()*6.283,v=1.5+Math.random()*(big?6:3.5);b.x=c.x;b.y=c.y;b.z=c.z;b.vx=Math.cos(a)*v*.7;b.vz=Math.sin(a)*v*.7;b.vy=2+Math.random()*(big?7:4);b.life=b.max=.7+Math.random()*.9;}
+      for(let j=0;j<n;j++){const b=bits[bit++%MAX],a=Math.random()*6.283,v=1.5+Math.random()*(big?6:3.5);b.c=GOLD;b.x=c.x;b.y=c.y;b.z=c.z;b.vx=Math.cos(a)*v*.7;b.vz=Math.sin(a)*v*.7;b.vy=2+Math.random()*(big?7:4);b.life=b.max=.7+Math.random()*.9;}
     },
     where(i,flying){const c=$("c3");tmp.copy(flying?h.g.position:at(i)).project(cam);return{x:(tmp.x+1)/2*c.clientWidth,y:(1-tmp.y)/2*c.clientHeight};},
     frame(dt){
@@ -519,8 +573,9 @@ function sky(){
       const set=(p,k)=>{const u=p.material.uniforms;u.t.value=V.t;u.k.value=k;u.y.value=base;};
       set(dust,.3+.7*V.power+V.gust*.5);set(rain,clamp((.36-V.p)*4,0,1)*(1-V.in));rain.visible=V.p<.36;set(swirl,.35+.65*Math.max(V.power,V.in)+V.gust*.2);swirl.material.uniforms.t.value=V.spin;swirl.position.y=top;
       beam.position.y=base+4;beam.scale.set(.15+V.power*.6,1,.15+V.power*.6);beam.material.opacity=(.1+.18*V.power+Math.sin(V.t*2)*.03)*(1-e);
-      bits.forEach((p,i)=>{if(p.life>0){p.life-=dt;p.vy-=dt*7;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;}o.position.set(p.x,p.y,p.z);o.rotation.set(V.t*5+i,V.t*7,0);o.scale.setScalar(p.life>0?Math.min(1.5,p.life/p.max*2.2):0);o.updateMatrix();bitM.setMatrixAt(i,o.matrix);});bitM.instanceMatrix.needsUpdate=true;
+      bits.forEach((p,i)=>{if(p.life>0){p.life-=dt;p.vy-=dt*7;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;}o.position.set(p.x,p.y,p.z);o.rotation.set(V.t*5+i,V.t*7,0);o.scale.setScalar(p.life>0?Math.min(1.5,p.life/p.max*2.2):0);o.updateMatrix();bitM.setMatrixAt(i,o.matrix);bitM.setColorAt(i,p.c);});bitM.instanceMatrix.needsUpdate=true;bitM.instanceColor.needsUpdate=true;
       pos.copy(at(go));pos.y+=q.lift;pos.lerp(tmp.set(0,top+2.2+q.lift*.7+Math.sin(V.t*1.6)*.25,0),e);pos.y+=Math.sin(e*Math.PI)*2.5;h.g.position.copy(pos);
+      if(V.n>=15&&a&&a.t>.34)for(let j=0;j<7;j++){const b=bits[bit++%MAX];b.c=SEVEN[j];b.x=pos.x;b.y=pos.y+.25+j*.14;b.z=pos.z;b.vx=b.vz=0;b.vy=1.2;b.life=b.max=.75;}
       const ca=V.cam*TURN+.3-V.zoom*.22,sideways=moving?Math.sin(q.go*Math.PI)*.9:0;h.g.rotation.y=(go*TURN+.22+sideways)*(1-e)+e*V.t*.09;h.frame(q,dt);
       shade.visible=e<.05;shade.position.copy(at(moving&&q.go>.5?a.i:V.n,.04));shade.material.opacity=.32/(1+q.lift*1.4);
       const halo=Math.max(e,V.edge*.62),flow=Math.min(12,S.chain.slice(0,V.n).filter(c=>c.deep).length),ringN=e>.02?Math.min(60,V.n):V.edge>.02?flow:0;rings.count=ringN;

@@ -118,16 +118,16 @@ const scenes = {
     for (const t of thoughts.slice(5, 10)) await g.say(t);
     await g.landed();
     assert.deepEqual([(await g.d()).inside, (await g.d()).step], ["false", "10"], "statements alone do not open the vortex");
-    assert.equal(await g.purse(), 125, "the next five pay 15 each");
+    assert.equal(await g.purse(), 225, "the next five pay 15 each, and the tenth brings a gift of 100");
     await g.press("ArrowUp", 6);
     await g.press("Enter");
-    assert.equal(await g.purse(), 125, "a better feeling pays nothing");
+    assert.equal(await g.purse(), 225, "a better feeling pays nothing");
     assert.equal((await g.d()).inside, "true", "a high check-in opens it");
     await g.page.waitForTimeout(8000);
     await g.say(thoughts[10]);
     await g.landed();
     await g.shot("vortex");
-    assert.equal(await g.purse(), 225, "a statement at Positive expectation pays five times as much");
+    assert.equal(await g.purse(), 325, "a statement at Positive expectation pays five times as much");
     assert.equal(requests.length, before, "statements are never sent anywhere");
     await g.press("Escape");
     await g.shot("finish");
@@ -139,12 +139,12 @@ const scenes = {
     await g.shot("outside");
     await g.say(thoughts[9]);
     await g.landed();
-    assert.equal(await g.purse(), 125, "Boredom pays the plain amount");
+    assert.equal(await g.purse(), 225, "Boredom pays the plain amount, plus the gift for ten");
     await g.press("ArrowUp");
     await g.press("Enter");
     assert.deepEqual([(await g.d()).depth, (await g.d()).inside], ["1", "false"], "the vortex starts at Contentment");
     for (const t of thoughts.slice(0, 4)) { await g.say(t); await g.landed(); }
-    assert.equal(await g.purse(), 285, "double dust at Contentment");
+    assert.equal(await g.purse(), 385, "double dust at Contentment");
     await g.page.waitForTimeout(3000);
     await g.shot("edge-contentment");
     await g.say(thoughts[4]);
@@ -171,6 +171,44 @@ const scenes = {
     await g.page.waitForTimeout(500);
     await g.shot("momentum-68");
     assert.equal((await saved()).gold, 140, "the fourth beat adds the 68 second bonus");
+  },
+  async wardrobe() {
+    const g = await open();
+    const items = ["strawberry", "flowers", "scarf", "straw", "melon", "shades", "bee", "balloon", "cape", "wizard", "candy", "gold", "rainbow"];
+    await g.seed({ phase: "link", sel: 6, level: 6, start: 12, starts: [12], best: 4, checked: 0, gold: 400, trail: [{ level: 6, at: 0 }], chain: thoughts.slice(0, 4).map((t) => ({ t, level: 6, held: true })) });
+    await g.page.keyboard.type("ab");
+    await g.press("ArrowLeft");
+    assert.equal((await g.d()).phase, "link", "the arrow moves the cursor while typing");
+    await g.press("End");
+    await g.press("Backspace", 2);
+    await g.press("ArrowLeft");
+    assert.equal((await g.d()).phase, "shop");
+    await g.page.waitForTimeout(2000);
+    for (const id of items) { await g.page.waitForTimeout(350); await g.shot(`look-${id}`); await g.press("ArrowRight"); }
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).gold, (await g.d()).owned], ["250", "1"], "the strawberry costs 150");
+    await g.press("ArrowLeft");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).gold, (await g.d()).owned], ["250", "1"], "the rainbow is too expensive");
+    await g.press("ArrowRight", 2);
+    await g.press("Enter");
+    await g.press("Escape");
+    assert.equal((await g.d()).phase, "link", "back where he was");
+    await g.page.waitForTimeout(2500);
+    await g.shot("dressed");
+    await g.page.reload();
+    await g.ready();
+    const s = await g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    assert.deepEqual([s.owned, s.wear], [["strawberry", "flowers"], { body: "strawberry", head: "flowers" }], "outfits survive a reload");
+  },
+  async powers() {
+    const g = await open();
+    const chain = (n) => Array.from({ length: n }, (_, i) => ({ t: thoughts[i % 11], level: 9, held: true }));
+    for (const n of [16, 25, 41, 50]) {
+      await g.seed({ phase: "link", sel: 9, level: 9, start: 12, starts: [12], best: n, checked: n - n % 5, gold: 0, trail: [{ level: 12, at: 0 }, { level: 9, at: 5 }], chain: chain(n) });
+      await g.shot(`power-${n}`);
+      if (n === 16) { await g.say("one more"); for (const k of [1, 2, 3]) { await g.page.waitForTimeout(250); await g.shot(`trail-${k}`); } }
+    }
   },
   async faces() {
     const g = await open();
