@@ -18,12 +18,12 @@ const said = (s) => s.past.length + s.chain.length;
 function month(source) {
   const { fresh, step } = new Function(`${source};return{fresh,step}`)();
   const day = (n) => new Date(Date.UTC(2026, 0, 28 + n, 12)).toISOString().slice(0, 10);
-  const play = (s) => [{ type: "enter", text: "" }, { type: "enter", text: "x" }, { type: "enter", text: "y" }].reduce(step, s);
+  const play = (s) => [{ type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "x" }, { type: "enter", text: "y" }].reduce(step, s);
   let s = fresh();
   for (let n = 1; n <= 40; n++) {
     const old = s;
     s = step(s, { type: "day", today: day(n) });
-    assert.deepEqual([s.phase, s.chain.length, s.gold, said(s)], ["title", 0, old.gold, said(old)], "a new day starts fresh and keeps dust and statements");
+    assert.deepEqual([s.phase, s.chain.length, s.gold, said(s)], ["home", 0, old.gold, said(old)], "a new day starts fresh and keeps dust and statements");
     assert.equal(step(s, { type: "day", today: day(n) }), s, "a day begins once");
     assert.equal(step(s, { type: "day", today: day(n - 1) }), s, "a clock set back changes nothing");
     const p = play(s);
@@ -35,15 +35,65 @@ function month(source) {
   const missed = play(step(s, { type: "day", today: day(42) }));
   assert.deepEqual([missed.days, missed.gold - s.gold, missed.owned], [1, 120, s.owned], "missing a day starts the row again and takes nothing away");
   const legacy = step({ ...fresh(), phase: "link", chain: [{ t: "x" }], gold: 5 }, { type: "day", today: day(5) });
-  assert.deepEqual([legacy.phase, legacy.gold, legacy.past[0].day, play(legacy).days], ["title", 5, day(4), 2], "a session from before days counts as yesterday");
+  assert.deepEqual([legacy.phase, legacy.gold, legacy.past[0].day, play(legacy).days], ["home", 5, day(4), 2], "a session from before days counts as yesterday");
+}
+
+// Every state of the focus wheel, up to two finished wheels, from the first screen
+function wheel(source) {
+  const { fresh, step } = new Function(`${source};return{fresh,step}`)();
+  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }];
+  const name = (s) => [s.phase, s.phase === "shop" && s.back, s.menu, s.sel, s.wheels.length, s.played === s.day, s.w && [s.w.no, s.w.from, s.w.want, s.w.spokes.length, s.w.peak]].join();
+  const kept = (s) => s.past.length + (s.w?.spokes.length ?? 0);
+  const start = fresh({ day: "2026-01-01", sel: 3, wear: {}, pick: 0 });
+  const seen = new Set([name(start)]), queue = [start];
+  let states = 0, stacked = 0;
+  for (const s of queue) {
+    states++;
+    if (s.w) assert.deepEqual(step(s, { type: "day", today: "2026-01-02" }).w, s.w, "an unfinished wheel waits for the next day");
+    for (const e of moves) {
+      if (s.phase === "shop" && e.type === "enter") continue; // buying is explored with the climb
+      const n = step(s, e), at = `${s.phase}:${e.type}`;
+      if (n.phase === "link") continue; // the climb is explored on its own
+      assert.ok(n.sel >= 1 && n.sel <= 22, "feeling stays on the scale");
+      assert.ok(n.gold >= s.gold, "a wheel never costs dust");
+      assert.ok(s.wheels.every((w, i) => n.wheels[i] === w), "a finished wheel stays in the tower forever");
+      const took = at === "spoke:move" && e.by > 0 && s.w.spokes.length ? 1 : 0;
+      assert.ok(kept(n) >= kept(s) - took, "only taking a statement back removes it");
+      if (n.wheels.length > s.wheels.length) {
+        stacked++;
+        assert.ok(at === "after:enter" && s.w.spokes.length === 12 && s.w.want && s.w.from, "only a full wheel is stacked, after saying how it feels");
+        assert.equal(n.gold - s.gold, 200 * Math.min(n.wheels.length, 5), "each wheel of the day pays more than the last");
+        assert.equal(n.past.length - s.past.length, 12, "its twelve statements are kept");
+      } else if (at === "spoke:enter" && e.text.trim()) {
+        const count = s.w.spokes.length + 1, first = s.played === s.day ? 0 : 100;
+        assert.equal(n.gold - s.gold, first + (count > s.w.peak ? 10 + 5 * Math.floor((count - 1) / 3) : 0), "each spot on the wheel pays once");
+      } else assert.equal(n.gold, s.gold, "nothing else on the wheel pays");
+      if (s.w && !n.w) assert.equal(at, "after:enter", "an unfinished wheel is never lost");
+      if (n.wheels.length > 2 || seen.has(name(n))) continue;
+      seen.add(name(n));
+      queue.push(n);
+    }
+  }
+  assert.ok(stacked > 0, "a wheel can be finished");
+  // both games share one day gift, and a new round or a new day keeps the tower
+  const x = { type: "enter", text: "x" };
+  const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01", sel: 3 }));
+  const climbed = [{ type: "esc" }, { type: "move", by: -1 }, { type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
+  assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 10, 1], "one day gift across both games");
+  const round = step(step({ ...climbed, wheels: [{ day: "2026-01-01" }] }, { type: "esc" }), { type: "enter" });
+  assert.deepEqual([round.wheels.length, round.w.spokes.length], [1, s.w.spokes.length], "a new round keeps the tower and the open wheel");
+  const morning = step(round, { type: "day", today: "2026-01-02" });
+  assert.deepEqual([morning.phase, morning.wheels.length, morning.gold], ["home", 1, round.gold], "a new day keeps the tower");
+  return states;
 }
 
 function explore(source) {
   month(source);
+  wheel(source);
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
-    const first = step(fresh({ sel: start, day: "2026-01-01" }), { type: "enter", text: "" });
+    const first = step(fresh({ phase: "title", sel: start, day: "2026-01-01" }), { type: "enter", text: "" });
     const seen = new Set([id(first)]), queue = [first];
     for (const s of queue) {
       states++;
@@ -91,7 +141,12 @@ const breaks = [
   ["if(!own&&(it.days||s.gold<it.price))return s;", "", /never goes below zero/],
   ["owned:s.owned,", "", /day gift comes/],
   ["gold:s.gold,", "", /no second day gift/],
-  ["s.played!==s.day,days", "true,days", /pays once/],
+  ["if(s.played===s.day)return s;", "", /pays once/],
+  ["w:s.w,wheels:s.wheels,", "", /waits for the next day|stays in the tower/],
+  ["n>s.w.peak?lap(n):0", "lap(n)", /each spot on the wheel pays once/],
+  ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
+  ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
+  ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
   ["if(!due)return s;", "", /a stair turns gold once/],

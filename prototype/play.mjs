@@ -25,7 +25,7 @@ async function open({ youtube = false, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
   await page.addInitScript((k) => {
     const day = new Date().toLocaleDateString("sv");
-    if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ phase: "title", chain: [], gold: 0, day, played: day, days: 1 }));
+    if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ phase: "title", wheels: [], chain: [], gold: 0, day, played: day, days: 1 }));
   }, key);
   await page.addInitScript(() => {
     const connect = AudioNode.prototype.connect;
@@ -71,7 +71,7 @@ async function open({ youtube = false, ...options } = {}) {
     seed: async (state) => {
       await page.evaluate(([k, s]) => {
         const day = new Date().toLocaleDateString("sv");
-        localStorage.setItem(k, JSON.stringify({ day, played: day, days: 1, ...s }));
+        localStorage.setItem(k, JSON.stringify({ day, played: day, days: 1, wheels: [], ...s }));
       }, [key, state]);
       await page.reload();
       await ready();
@@ -91,6 +91,26 @@ const places = async (level, names) => {
   await g.page.waitForFunction(() => document.body.dataset.place === "", null, { timeout: 40000 });
   await g.page.waitForTimeout(1500);
   await g.shot(`changing-${level}`);
+};
+
+const fits = async (g, name) => {
+  await g.shot(name);
+  const bad = await g.page.evaluate(() => {
+    const out = [], w = innerWidth, h = innerHeight;
+    if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
+    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse")) {
+      const b = el.getBoundingClientRect(), c = getComputedStyle(el);
+      if (!b.width || c.visibility === "hidden") continue;
+      const label = el.id || el.textContent;
+      if (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1) out.push(`${label} is off the screen`);
+      if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
+      if (el.tagName === "BUTTON" && b.height < 44) out.push(`${label} is too small to tap`);
+    }
+    const stage = document.getElementById("stage").getBoundingClientRect();
+    if (stage.height < 90) out.push(`only ${stage.height} left for the world`);
+    return out;
+  });
+  assert.deepEqual(bad, [], name);
 };
 
 const scenes = {
@@ -214,10 +234,11 @@ const scenes = {
     const ago = (n) => g.page.evaluate((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv"), n);
     const old = { phase: "link", sel: 6, level: 6, start: 14, starts: [14], best: 4, checked: 0, gold: 500, trail: [{ level: 14, at: 0 }], chain: thoughts.slice(0, 4).map((t) => ({ t, level: 6, held: true })) };
     await g.seed({ ...old, day: undefined, played: undefined, days: undefined });
-    assert.deepEqual([(await g.d()).phase, (await g.d()).links, (await g.d()).gold], ["title", "0", "500"], "yesterday is wrapped up and the dust stays");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).links, (await g.d()).gold], ["home", "0", "500"], "yesterday is wrapped up and the dust stays");
     assert.equal(await g.page.locator("#said li.head").textContent(), "Yesterday");
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 4);
     await g.shot("daily-morning");
+    await g.press("Enter");
     await g.press("Enter");
     await g.say(thoughts[5]);
     await g.page.waitForTimeout(2600);
@@ -235,11 +256,13 @@ const scenes = {
     assert.equal((await g.d()).gold, "720", "the day gift comes once a day");
     await g.seed({ ...old, day: await ago(1), played: await ago(1), days: 6 });
     await g.press("Enter");
+    await g.press("Enter");
     await g.say(thoughts[7]);
     await g.page.waitForTimeout(2600);
     await g.shot("daily-seven");
     assert.deepEqual([(await g.d()).days, (await g.d()).gold, (await g.d()).owned], ["7", "1210", "1"], "day seven pays 700 and a party hat");
     await g.seed({ ...old, day: await ago(3), played: await ago(3), days: 6 });
+    await g.press("Enter");
     await g.press("Enter");
     await g.say(thoughts[8]);
     assert.equal((await g.d()).days, "1", "after a missed day the row starts again");
@@ -373,32 +396,111 @@ const scenes = {
     console.log("player says:", text.replace(/\s+/g, " ").slice(0, 300));
     problems.length = 0;
   },
+  async wheel() {
+    const g = await open();
+    const said = ["some days are calm", "I have managed worse", "money comes and goes", "last spring it worked out", "I know who to ask", "my brother helps", "I plan better now", "it is moving", "it could be fun", "a free weekend", "it feels lighter", "I can do this"];
+    const saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    await g.press("Escape");
+    assert.equal((await g.d()).phase, "home", "Esc on the first screen shows both games");
+    await g.shot("wheel-games");
+    await g.press("ArrowRight");
+    await g.page.waitForTimeout(1500);
+    await g.shot("wheel-games-2");
+    await g.press("Enter");
+    await g.shot("wheel-no");
+    await g.say("I don't want to worry about money");
+    assert.equal((await g.d()).phase, "feel");
+    await g.page.waitForTimeout(1200);
+    await g.shot("wheel-feel");
+    await g.press("Enter");
+    await g.say("I want to feel safe and free");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).gold], ["spoke", "0"], "setting up the wheel is guidance, not a statement");
+    await g.page.waitForTimeout(1200);
+    await g.shot("wheel-empty");
+    await g.say(said[0]);
+    assert.deepEqual([(await g.d()).spokes, (await g.d()).gold], ["1", "10"]);
+    for (const n of [1, 2, 3]) { await g.shot(`wheel-hop-${n}`); await g.page.waitForTimeout(200); }
+    await g.press("ArrowDown");
+    for (const n of [1, 2, 3, 4]) { await g.shot(`wheel-fall-${n}`); await g.page.waitForTimeout(250); }
+    assert.equal((await g.d()).spokes, "0", "a statement that does not stick comes off");
+    await g.say(said[0]);
+    assert.equal((await g.d()).gold, "10", "the same spot pays once");
+    for (const t of said.slice(1, 5)) await g.say(t);
+    await g.page.reload();
+    await g.ready();
+    assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "5"], "a reload keeps the wheel");
+    await g.page.waitForTimeout(2500);
+    await g.shot("wheel-five");
+    await g.press("Escape");
+    assert.match(await g.page.locator("#games").textContent(), /Carry on: 5 of 12/);
+    await g.press("ArrowLeft");
+    await g.press("Enter");
+    await g.press("Enter");
+    await g.say(thoughts[0]);
+    assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "the other game in between");
+    for (const k of ["Escape", "Enter", "Escape", "ArrowRight", "Enter"]) await g.press(k);
+    assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "5"], "back on the same wheel");
+    for (const t of said.slice(5, 11)) await g.say(t);
+    await g.page.waitForTimeout(2500);
+    await g.shot("wheel-eleven");
+    await g.say(said[11]);
+    assert.equal((await g.d()).phase, "after", "a full wheel asks how it feels now");
+    await g.press("ArrowUp", 6);
+    await g.page.waitForTimeout(1500);
+    await g.shot("wheel-after");
+    const before = Number((await g.d()).gold);
+    await g.press("Enter");
+    for (const n of [1, 2, 3, 4]) { await g.shot(`wheel-lands-${n}`); await g.page.waitForTimeout(400); }
+    await g.page.waitForTimeout(4000);
+    await g.shot("wheel-stacked");
+    assert.deepEqual([(await g.d()).wheels, Number((await g.d()).gold) - before], ["1", 200]);
+    assert.equal(await g.page.locator("#said li:not(.head)").count(), 13, "all statements are kept, from both games");
+    await g.page.waitForFunction(() => document.getElementById("gold").textContent === document.body.dataset.gold, null, { timeout: 30000 });
+    await g.press("Enter");
+    assert.equal((await g.d()).phase, "no", "straight on to the next wheel");
+    const s = await saved();
+    await g.seed({ ...s, phase: "stacked", w: null, wheels: Array.from({ length: 9 }, (_, i) => ({ no: "a", want: "to enjoy my work", from: 14, to: 1 + i * 2, day: "2026-01-01" })) });
+    await g.shot("wheel-tower");
+  },
+  async wheelphone() {
+    const g = await open({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const tap = async (what) => { await g.page.locator(what).tap(); await g.page.waitForTimeout(450); };
+    const typing = () => g.page.evaluate(() => document.activeElement.id === "thought");
+    const say = async (t) => { await g.page.keyboard.type(t); await tap("#leap"); };
+    await tap("#keys [data-do=esc]");
+    await fits(g, "wheelphone-games");
+    await tap("#games [data-n='1']");
+    assert.ok((await g.d()).phase === "no" && await typing(), "one tap starts the wheel and opens the keyboard");
+    await fits(g, "wheelphone-no");
+    await say("I don't want to be late");
+    await g.page.locator("#s14").tap();
+    await fits(g, "wheelphone-feel");
+    await tap("#keys [data-do=enter]");
+    await g.page.setViewportSize({ width: 412, height: 480 });
+    await say("I want an easy morning");
+    for (let i = 1; i <= 4; i++) { await say(`true thing number ${i}`); assert.ok(await typing(), "the keyboard stays open"); }
+    await g.page.waitForTimeout(1200);
+    await fits(g, "wheelphone-keyboard");
+    await g.page.setViewportSize({ width: 412, height: 839 });
+    await g.page.waitForTimeout(700);
+    await fits(g, "wheelphone-spoke");
+    await tap("#keys [data-do=down]");
+    assert.equal((await g.d()).spokes, "3", "one can be taken back by touch");
+    for (let i = 4; i <= 12; i++) await say(`true thing number ${i}`);
+    await fits(g, "wheelphone-after");
+    await tap("#keys [data-do=enter]");
+    await g.page.waitForTimeout(4000);
+    await fits(g, "wheelphone-stacked");
+    assert.equal((await g.d()).wheels, "1");
+    for (const [width, height] of [[320, 568], [839, 412]]) { await g.page.setViewportSize({ width, height }); await tap("#keys [data-do=esc]"); await g.page.waitForTimeout(500); await fits(g, `wheelphone-games-${width}`); await tap("#games [data-n='1']"); await fits(g, `wheelphone-no-${width}`); await g.page.keyboard.press("Escape"); await tap("#games [data-n='0']"); }
+  },
   async phone() {
     const g = await open({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const tap = async (what) => { await g.page.locator(what).tap(); await g.page.waitForTimeout(450); };
-    const fits = async (name) => {
-      await g.shot(name);
-      const bad = await g.page.evaluate(() => {
-        const out = [], w = innerWidth, h = innerHeight;
-        if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
-        for (const el of document.querySelectorAll("button,#ask,#help,#pips,#thought,#gate,#purse")) {
-          const b = el.getBoundingClientRect(), c = getComputedStyle(el);
-          if (!b.width || c.visibility === "hidden") continue;
-          const label = el.id || el.textContent;
-          if (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1) out.push(`${label} is off the screen`);
-          if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
-          if (el.tagName === "BUTTON" && b.height < 44) out.push(`${label} is too small to tap`);
-        }
-        const stage = document.getElementById("stage").getBoundingClientRect();
-        if (stage.height < 90) out.push(`only ${stage.height} left for the world`);
-        return out;
-      });
-      assert.deepEqual(bad, [], name);
-    };
     const typing = () => g.page.evaluate(() => document.activeElement.id === "thought");
     const row = async (level) => { await g.page.locator(`#s${level}`).tap(); await g.page.waitForTimeout(400); };
     await g.page.waitForTimeout(1500);
-    await fits("phone-start");
+    await fits(g, "phone-start");
     await row(12);
     await tap("#keys [data-do=down]");
     await tap("#keys [data-do=up]");
@@ -406,7 +508,7 @@ const scenes = {
     assert.deepEqual([(await g.d()).phase, (await g.d()).level], ["link", "12"], "tap a feeling, then Start climbing");
     assert.ok(await typing(), "starting opens the keyboard");
     assert.ok(await g.page.evaluate(() => window.deck?.log.includes("volume 35")), "the first tap starts the music");
-    await fits("phone-climb");
+    await fits(g, "phone-climb");
     await g.page.setViewportSize({ width: 412, height: 480 });
     for (const [i, t] of thoughts.slice(0, 5).entries()) {
       await g.page.keyboard.type(t);
@@ -414,18 +516,18 @@ const scenes = {
       await g.page.waitForTimeout(300);
       assert.equal((await g.d()).links, String(i + 1), "Leap and the keyboard's own Enter both work");
       if (i < 4) assert.ok(await typing(), "the keyboard stays open between statements");
-      if (i === 1) { await g.page.waitForTimeout(700); await fits("phone-keyboard"); }
+      if (i === 1) { await g.page.waitForTimeout(700); await fits(g, "phone-keyboard"); }
     }
     await g.page.setViewportSize({ width: 412, height: 839 });
     await g.landed();
     await row(3);
-    await fits("phone-checkin");
+    await fits(g, "phone-checkin");
     await tap("#keys [data-do=enter]");
     assert.deepEqual([(await g.d()).level, (await g.d()).inside], ["3", "true"]);
     await g.page.waitForTimeout(5000);
-    await fits("phone-vortex");
+    await fits(g, "phone-vortex");
     await tap("#bar [data-do=panel]");
-    await fits("phone-list");
+    await fits(g, "phone-list");
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 5);
     await tap("#switches [data-do=music]");
     assert.equal(await g.page.evaluate(() => window.deck.log.at(-1)), "pause", "music can be switched off by touch");
@@ -435,20 +537,20 @@ const scenes = {
     assert.equal(await g.page.evaluate(() => document.body.classList.contains("open")), false);
     await tap("#bar [data-do=shop]");
     await tap("#keys [data-do=right]");
-    await fits("phone-wardrobe");
+    await fits(g, "phone-wardrobe");
     await tap("#keys [data-do=esc]");
     assert.equal((await g.d()).phase, "link", "Back returns to the climb");
     await tap("#keys [data-do=esc]");
-    await fits("phone-finish");
+    await fits(g, "phone-finish");
     await tap("#keys [data-do=enter]");
     assert.equal((await g.d()).phase, "title", "a new round");
     for (const [width, height] of [[360, 640], [320, 568], [839, 412]]) {
       await g.page.setViewportSize({ width, height });
       await g.page.waitForTimeout(700);
-      await fits(`phone-${width}x${height}`);
+      await fits(g, `phone-${width}x${height}`);
     }
     await tap("#keys [data-do=enter]");
-    await fits("phone-wide-climb");
+    await fits(g, "phone-wide-climb");
   },
   async moving() {
     const g = await open({ reducedMotion: "reduce" });

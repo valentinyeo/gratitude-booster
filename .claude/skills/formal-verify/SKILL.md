@@ -18,8 +18,9 @@ It proves, within that bound:
 - over 40 days in a row each day pays once, a new day keeps dust and statements, and a missed day takes nothing away
 - an outfit costs its price, is kept forever, and dust never goes below zero
 - the vortex can be reached
+- on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
 
-It then breaks the rules fifteen ways on purpose and confirms each break is caught.
+It then breaks the rules twenty ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 

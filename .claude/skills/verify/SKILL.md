@@ -7,8 +7,8 @@ description: Play the gratitude game by keyboard and by touch in a real browser 
 
 Never run the browser on the shared server. GitHub Actions runs it.
 
-1. Commit and push to `main`. `.github/workflows/play.yml` runs sixteen scenes from `prototype/play.mjs` at the same time.
-2. The scenes use only the keyboard, except `phone`. They open the page over http, because a file:// page loses its saved state on some reloads:
+1. Commit and push to `main`. `.github/workflows/play.yml` runs eighteen scenes from `prototype/play.mjs` at the same time.
+2. The scenes use only the keyboard, except `phone` and `wheelphone`. They open the page over http, because a file:// page loses its saved state on some reloads:
    - `climb`: every statement moves him one stair, check-in comes after five, a high check-in opens the vortex, and nothing typed leaves the page
    - `edge`: the vortex starts at Contentment, shows itself on the stairs, and pays more
    - `momentum`: quick statements all turn gold together after 17 seconds, and 68 seconds pays a bonus
@@ -23,6 +23,8 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
    - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, and every button is at least 44 px high
+   - `wheel`: the focus wheel from the choice of games to a finished wheel on the tower, with a statement taken back, a reload and the other game in between
+   - `wheelphone`: the focus wheel by touch, with the same screen and button checks as `phone`
 3. Read the run result once with `gh api "repos/valentinyeo/gratitude-booster/actions/runs?per_page=1"`.
 4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-booster -D <empty dir>`.
 5. Open every picture. Check that the creature, stairs, jump history, statement list and vortex are visible, and that no text is clipped or overlapping.
