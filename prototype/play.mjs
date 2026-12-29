@@ -6,9 +6,9 @@ import { account } from "./account.mjs";
 
 mkdirSync("shots", { recursive: true });
 // A page opened as a file:// loses localStorage on about 4 reloads in 10 here, a served one on none. Always serve it.
-const online = process.argv[2] === "save" ? await account() : null;
+const online = ["save", "hear"].includes(process.argv[2]) ? await account() : null;
 const server = createServer(async (q, r) => {
-  if (online && q.url === "/api/save") return online.answer(q, r);
+  if (online && q.url.startsWith("/api/")) return online.answer(q, r);
   const file = { "/app.webmanifest": "application/manifest+json", "/icon-192.png": "image/png", "/icon-512.png": "image/png" }[q.url];
   if (file) return r.writeHead(200, { "content-type": file }).end(readFileSync(`site${q.url}`));
   r.setHeader("content-type", "text/html");
@@ -17,7 +17,7 @@ const server = createServer(async (q, r) => {
 }).listen(8123);
 const url = "http://localhost:8123/";
 const key = "climb-prototype-2";
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream"] });
 const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who calls back", "that long walk", "how the air smelled", "having time today", "music in the morning", "learning new things", "a good night's sleep", "everything ahead", "this very moment"];
 const stub = `window.YT = { Player: class {
   constructor(id, o) { this.log = []; window.deck = this; this.o = o; this.i = 0; setTimeout(() => o.events.onReady({ target: this }), 50); }
@@ -120,26 +120,33 @@ const places = async (level, names) => {
 };
 
 const fits = async (g, name) => {
+  await g.page.waitForTimeout(250); // the bar and what stands on it settle first
   await g.shot(name);
   const bad = await g.page.evaluate(() => {
-    const out = [], w = innerWidth, h = innerHeight;
+    const out = [], w = innerWidth, h = innerHeight, box = (el) => el.getBoundingClientRect(), touch = matchMedia("(pointer:coarse)").matches;
+    const seen = (el) => { const b = box(el), c = getComputedStyle(el); return b.width > 1 && c.visibility !== "hidden" && c.display !== "none"; };
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
     for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse")) {
-      const b = el.getBoundingClientRect(), c = getComputedStyle(el);
-      if (!b.width || c.visibility === "hidden") continue;
-      const label = el.id || el.textContent;
-      const listed = el.closest("#mat"); // the placemat scrolls, and a mouse can hit a smaller line
-      if (!listed && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
+      const b = box(el), label = el.id || el.textContent || el.dataset.do;
+      if (!seen(el)) continue;
+      const listed = !touch && el.closest("#mat"); // on a computer the placemat scrolls, and a mouse can hit a smaller line
+      if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
-      if (el.tagName === "BUTTON" && b.height < 44 && !(listed && matchMedia("(pointer:fine)").matches)) out.push(`${label} is too small to tap`);
+      // a small looking button still has to answer a thumb that lands a little above or below it
+      const hit = (dy) => document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy)?.closest("button") === el;
+      if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
     }
-    const stage = document.getElementById("stage").getBoundingClientRect();
-    if (stage.height < 90) out.push(`only ${stage.height} left for the world`);
+    if (touch && !document.body.classList.contains("open") && !document.getElementById("sheet").open) {
+      const parts = [...document.querySelectorAll("#back,#purse,#bar button,#gate,#map,#dock>:not(#beat),#mat h2,#mat .note,#mat .more,#card")].filter(seen);
+      const covers = (a, b) => { const p = box(a), q = box(b); return Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2; };
+      parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (covers(a, b) && ![a, b].some((x) => x.id === "card")) out.push(`${a.id || a.textContent} lies on ${b.id || b.textContent}`); }));
+      const room = box(document.getElementById("dock")).top - box(document.getElementById("log")).bottom;
+      if (room < 90) out.push(`only ${room} left for the world`);
+    } else if (box(document.getElementById("stage")).height < 90) out.push("no room left for the world");
     return out;
   });
   assert.deepEqual(bad, [], name);
 };
-
 const scenes = {
   places7: () => places(7, ["morning meadow", "mountain lake", "sunny beach"]),
   places4: () => places(4, ["sunny beach", "after the rain", "blossom hills"]),
@@ -570,24 +577,139 @@ const scenes = {
   async matphone() {
     const g = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
     const tap = async (q) => { await g.page.locator(q).first().tap(); await g.page.waitForTimeout(300); };
+    const gold = async () => (await g.d()).gold, mine = "#mat section:nth-child(1)", theirs = "#mat section:nth-child(2)";
     await tap("#back");
     await fits(g, "matphone-games");
     await tap("#games [data-n='2']");
     if ((await g.d()).phase === "home") await tap("#games [data-n='2']");
     assert.equal((await g.d()).phase, "mat");
+    await fits(g, "matphone-empty");
+    assert.equal(await g.page.locator("#me").isVisible(), false, "I'll do it only comes with words");
+    await tap("#leap");
+    assert.equal(await g.page.evaluate(() => document.activeElement.id), "thought", "an empty box only asks for words");
     const type = async (t, how) => { await g.page.locator("#thought").fill(t); await tap(how); };
-    await type("find a great dentist", "#leap");
-    await type("answer the one email", "#keys [data-do=keep]");
+    await g.page.locator("#thought").fill("find a great dentist");
+    await fits(g, "matphone-words");
+    await tap("#leap");
+    await g.shot("matphone-flying");
+    await type("answer the one email", "#me");
     await type("the parking spot", "#leap");
-    assert.equal((await g.d()).gold, "20");
+    assert.equal(await gold(), "20");
     await g.page.waitForTimeout(1800);
     await fits(g, "matphone-three");
-    await tap("#mat button[data-k='1']");
+    assert.deepEqual([await g.page.locator(`${mine} .note`).allTextContents(), await g.page.locator(`${theirs} .note`).allTextContents()], [["answer the one email"], ["the parking spot", "find a great dentist"]], "mine on the left, the Universe's on the right");
+    await tap(`${theirs} .note`);
     await fits(g, "matphone-pick");
+    await tap("#card .shut");
+    assert.deepEqual([await g.page.locator("#card").isVisible(), (await g.d()).phase], [false, "mat"], "the card closes and he stays");
+    await tap(`${theirs} .note`);
     await tap("#leap");
-    assert.equal((await g.d()).gold, "70", "tapping a thing and saying it's done pays 50");
+    assert.equal(await gold(), "20", "Hand over with an empty box never marks the open card done");
+    await tap("#card [data-do=act]");
+    assert.equal(await gold(), "70", "tapping a thing and saying it's done pays 50");
+    await tap(`${mine} .note`);
+    await g.page.locator("#thought").fill("half a thought");
+    await tap("#card [data-do=act]");
+    assert.deepEqual([await gold(), await g.page.locator("#thought").inputValue(), await g.page.locator(`${mine} .note`).count()], ["80", "half a thought", 0], "handing my own thing over later leaves what he is typing alone");
+    await g.page.locator("#thought").fill("");
     await g.purse();
-    for (const [width, height] of [[320, 568], [360, 420], [839, 412]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(700); await fits(g, `matphone-${width}`); }
+    const many = ["a quiet flat with a big window for all of the plants and a long table", "good news from the bank", "a lift to the airport", "the right words for the talk", "a calm Monday", "new running shoes", "a surprise", "the missing key", "a good tomato season", "sleep"];
+    for (const [i, t] of many.entries()) await type(t, i % 4 ? "#leap" : "#me");
+    await g.page.waitForTimeout(1500);
+    for (const [width, height] of [[412, 839], [360, 780], [360, 416], [320, 568], [839, 412]]) {
+      await g.page.setViewportSize({ width, height });
+      await g.page.waitForTimeout(700);
+      await fits(g, `matphone-${width}x${height}`);
+      const total = await g.page.evaluate(() => [...document.querySelectorAll("#mat section")].map((e) => e.querySelectorAll(".note").length + (parseInt(e.querySelector(".more:not([hidden])")?.textContent.slice(1)) || 0)));
+      assert.deepEqual(total, [3, 10], "every note is shown or counted");
+    }
+    await g.page.setViewportSize({ width: 360, height: 416 });
+    await g.page.waitForTimeout(500);
+    await tap(`${theirs} .more`);
+    await fits(g, "matphone-list");
+    assert.equal(await g.page.locator("#sheet li").count(), 13);
+    await g.page.keyboard.press("Escape");
+    await g.page.waitForTimeout(300);
+    assert.deepEqual([await g.page.evaluate(() => document.getElementById("sheet").open), (await g.d()).phase], [false, "mat"], "Escape only closes the list");
+    await tap(`${theirs} h2 button`);
+    await tap("#sheet li button");
+    assert.deepEqual([await g.page.evaluate(() => document.getElementById("sheet").open), await g.page.locator("#card").isVisible()], [false, true], "a thing in the list opens as a card");
+    await fits(g, "matphone-card-keyboard");
+    await tap("#back");
+    assert.equal((await g.d()).phase, "mat", "the arrow closes the card first");
+    await tap("#back");
+    assert.equal((await g.d()).phase, "home");
+  },
+  // Dictation with the test browser's own beeping microphone, the real server code and a stand-in for Cohere
+  async hear() {
+    await online.hears();
+    const context = await browser.newContext({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true, permissions: ["microphone"] }), page = await context.newPage();
+    page.on("pageerror", (e) => problems.push(String(e)));
+    await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
+    await page.addInitScript((k) => { const day = new Date().toLocaleDateString("sv"); if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ phase: "mat", wheels: [], chain: [], gold: 0, day, played: day, days: 1 })); localStorage.setItem("climb-moved", "1");
+      const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.lines = []; navigator.mediaDevices.getUserMedia = async (o) => { if (window.refuse) throw new DOMException("no", "NotAllowedError"); const s = await get(o); window.lines.push(...s.getTracks()); return s; }; }, key);
+    await page.goto(url);
+    await page.waitForFunction(() => document.body?.dataset.ready === "true");
+    const g = { page, shot: (name) => page.screenshot({ path: `shots/${name}.png` }) };
+    const tap = async (q) => { await page.locator(q).tap(); await page.waitForTimeout(300); };
+    const box = () => page.locator("#thought").inputValue(), hint = () => page.locator("#thought").getAttribute("placeholder"), log = () => page.evaluate(() => window.deck.log.at(-1)), toast = () => page.locator("#toast").textContent();
+    const quiet = () => page.evaluate(() => window.lines.every((t) => t.readyState === "ended"));
+    const back = () => page.waitForFunction(() => document.getElementById("mic").getAttribute("aria-label") === "Dictate", null, { timeout: 15000 });
+    await tap("#mat h2 button"); // the first tap starts the music
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(700);
+    await fits(g, "hear-ready");
+    await tap("#mic");
+    await page.waitForTimeout(900);
+    assert.deepEqual([await hint(), await log()], ["Listening...", "pause"], "the music waits while he speaks");
+    await fits(g, "hear-listening");
+    online.words = "  Find a great dentist close to home. ";
+    await tap("#mic");
+    await back();
+    assert.deepEqual([await box(), await log(), await quiet()], ["Find a great dentist close to home", "play", true], "his words are in the box, the music goes on, the microphone is off");
+    assert.equal(await page.evaluate(() => document.body.dataset.handed), "0", "nothing is sent until he taps");
+    const got = online.sound;
+    assert.deepEqual([got.subarray(0, 4).toString(), got.readUInt32LE(24), got.readUInt16LE(22), got.readUInt32LE(40) === got.length - 44 && got.length > 20000], ["RIFF", 16000, 1, true], "a 16 kHz recording with one channel");
+    await page.waitForTimeout(400);
+    await fits(g, "hear-written");
+    await tap("#leap");
+    assert.equal(await page.evaluate(() => document.body.dataset.handed), "1");
+    const speak = async () => { await tap("#mic"); await page.waitForTimeout(700); await tap("#mic"); await back(); };
+    online.words = "word ".repeat(40);
+    await speak();
+    assert.ok((await box()).length <= 90 && (await box()).endsWith("word"), "a long one is cut between words");
+    await page.locator("#thought").fill("");
+    for (const [status, says] of [[401, /isn't working/], [429, /Too many/], [500, /isn't working/]]) {
+      online.cohere = status;
+      await speak();
+      assert.match(await toast(), says, `Cohere says ${status}`);
+      assert.deepEqual([await box(), await quiet()], ["", true]);
+    }
+    online.cohere = 200;
+    online.words = "";
+    await speak();
+    assert.match(await toast(), /didn't hear anything/);
+    online.out = true;
+    await speak();
+    assert.match(await toast(), /signed out/);
+    online.out = false;
+    online.words = "too late";
+    await tap("#mic");
+    await page.waitForTimeout(500);
+    await tap("#back");
+    await page.waitForTimeout(1000);
+    assert.deepEqual([await page.evaluate(() => document.body.dataset.phase), await box(), await quiet(), await log()], ["home", "", true, "play"], "leaving stops the microphone and throws the words away");
+    await tap("#games [data-n='2']");
+    await tap("#mic");
+    await page.waitForTimeout(500);
+    await tap("#bar [data-do=panel]");
+    assert.equal(await quiet(), true, "so does the menu");
+    await tap("#tabs [data-do=panel]");
+    await page.evaluate(() => { window.refuse = true; });
+    await tap("#mic");
+    assert.match(await toast(), /Allow the microphone/);
+    await fits(g, "hear-refused");
+    await context.close();
   },
   async save() {
     const old = "https://yeoux.net/wireframes/865ae042-climb.html", moved = readFileSync("prototype/climb.html", "utf8").replaceAll("https://gratitude-booster.pages.dev/", url);
@@ -885,6 +1007,9 @@ const scenes = {
     }
     await tap("#keys [data-do=enter]");
     await fits(g, "phone-wide-climb");
+    await g.page.setViewportSize({ width: 360, height: 416 });
+    await g.page.waitForTimeout(700);
+    await fits(g, "phone-360x416");
     // a rich player on small and sideways screens, through every view of the menu
     for (const [width, height] of [[320, 568], [360, 640], [412, 839], [839, 412], [740, 360]]) {
       await g.page.setViewportSize({ width, height });

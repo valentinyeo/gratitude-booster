@@ -1,5 +1,5 @@
 // Serves the game and keeps each player's save. Cloudflare Access does the sign-in, this checks its signature on every call.
-const LIMIT = 1_500_000;
+const LIMIT = 1_500_000, SOUND = 1_200_000; // about 37 seconds of 16 kHz speech
 let certs = { at: 0, keys: [] };
 
 const bytes = (s) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
@@ -55,15 +55,36 @@ async function store(request, env, email) {
   return meta.changes ? reply(200, { rev: rev + 1, who: email }) : reply(409, await latest(env, email));
 }
 
+// Turns one spoken statement into text. The key stays here, and nothing he says is kept or logged
+async function hear(request, env) {
+  if (!env.COHERE_API_KEY) return reply(503, { error: "no dictation" });
+  if (+request.headers.get("content-length") > SOUND) return reply(413, { error: "too long" });
+  const sound = await request.arrayBuffer();
+  if (sound.byteLength > SOUND) return reply(413, { error: "too long" });
+  if (sound.byteLength < 44 || new TextDecoder().decode(sound.slice(0, 4)) !== "RIFF") return reply(400, { error: "not a recording" });
+  const form = new FormData();
+  form.set("model", "cohere-transcribe-2.0");
+  form.set("language", "auto");
+  form.set("file", new File([sound], "dictation.wav", { type: "audio/wav" }));
+  try {
+    const r = await fetch("https://api.cohere.com/v2/audio/transcriptions", { method: "POST", headers: { authorization: `Bearer ${env.COHERE_API_KEY}` }, body: form, signal: AbortSignal.timeout(30_000) });
+    // Never his sign-in's fault, so never a 401
+    if (!r.ok) return reply(r.status === 429 ? 429 : 502, { error: `dictation ${r.status}` });
+    const { text } = await r.json();
+    return reply(200, { text: typeof text === "string" ? text.trim() : "" });
+  } catch { return reply(502, { error: "dictation did not answer" }); }
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    if (pathname !== "/api/save") return reply(404, { error: "not found" });
+    if (pathname !== "/api/save" && pathname !== "/api/hear") return reply(404, { error: "not found" });
     const email = await player(request, env);
     if (!email) return reply(401, { error: "signed out" });
+    // The custom header keeps other websites from saving, or dictating, in his name
+    if (pathname === "/api/hear") return request.method === "POST" && request.headers.get("x-game") === "1" ? hear(request, env) : reply(405, { error: "not allowed" });
     if (request.method === "GET") return reply(200, await latest(env, email));
-    // The custom header keeps other websites from saving in his name
     if (request.method === "PUT" && request.headers.get("x-game") === "1") return store(request, env, email);
     return reply(405, { error: "not allowed" });
   },

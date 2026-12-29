@@ -7,8 +7,8 @@ description: Play the gratitude game by keyboard and by touch in a real browser 
 
 Never run the browser on the shared server. GitHub Actions runs it.
 
-1. Commit and push to `main`. `.github/workflows/play.yml` runs eighteen scenes from `prototype/play.mjs` at the same time.
-2. The scenes use only the keyboard, except `phone` and `wheelphone`. They open the page over http, because a file:// page loses its saved state on some reloads:
+1. Commit and push to `main`. `.github/workflows/play.yml` runs every scene from `prototype/play.mjs` at the same time.
+2. The scenes use only the keyboard, except the phone ones and `hear`. They open the page over http, because a file:// page loses its saved state on some reloads:
    - `climb`: every statement moves him one stair, check-in comes after five, a high check-in opens the vortex, and nothing typed leaves the page
    - `edge`: the vortex starts at Contentment, shows itself on the stairs, and pays more
    - `momentum`: quick statements all turn gold together after 17 seconds, and 68 seconds pays a bonus
@@ -21,11 +21,12 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Shift Tab turns it off
    - `music`: with a stand-in player, the playlist starts on the first key, Tab and Shift Tab switch music and effects separately, the choice survives a reload, leaving the tab pauses the music, and Settings can change that
    - `bright`: with a stand-in for the AI inside Chrome, nothing downloads before he turns it on, each statement gets a brighter version in the empty box, ↑ takes it, his own words are never replaced, and nothing leaves the page. It does not prove how good the real AI's words are
-   - `mat`, `matphone`: the placemat by keyboard and by touch. Handing over pays, keeping does not, a done thing pays 50, his own thing can be handed over later, and long lists stay readable
+   - `mat`, `matphone`: the placemat by keyboard and by touch. Handing over pays, keeping does not, a done thing pays 50, his own thing can be handed over later, and long lists stay readable. On the phone the notes stand beside him, every note is shown or counted in "+N more", and the card and the list open and close by touch
+   - `hear`: dictation by touch, with the test browser's own beeping microphone, the real server code and a stand-in for Cohere. The music waits, the words land in the box unsent, every refusal is explained, and leaving stops the microphone. It does not prove how well Cohere understands real speech
    - `save`: the real save service on SQLite with a stand-in sign-in. It refuses forged sign-ins, takes over the old page's progress once, combines two devices, and survives a lost answer and a lapsed sign-in
    - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
-   - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, and every button is at least 44 px high. While he plays, leaving is only the small arrow at the top. Every view of the full screen Menu (statements, feelings with the jumps, more) is checked on five screen sizes with a five digit purse, and the install button is pressed
+   - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, nothing that floats may cover anything else, and every button answers a thumb over 44 px. While he plays, leaving is only the small arrow at the top. Every view of the full screen Menu (statements, feelings with the jumps, more) is checked on five screen sizes with a five digit purse, and the install button is pressed
    - `install`: the full Chrome must offer to install the game as an app, and must not without the app description. A real install is not covered: that needs a real phone
    - `wheel`: the focus wheel from the choice of games to a finished wheel on the tower, with a statement taken back, a reload and the other game in between
    - `wheelphone`: the focus wheel by touch, with the same screen and button checks as `phone`

@@ -11,7 +11,12 @@ export async function account() {
   const ours = await pair(), other = await pair();
   const jwk = { ...(await crypto.subtle.exportKey("jwk", ours.publicKey)), kid: "k1" };
   const real = globalThis.fetch;
-  globalThis.fetch = (u, ...rest) => String(u) === `https://${TEAM}/cdn-cgi/access/certs` ? Promise.resolve(Response.json({ keys: [jwk] })) : real(u, ...rest);
+  const cohere = async (u, { headers, body }) => {
+    online.asked = [headers.authorization, body.get("model"), body.get("language")];
+    online.sound = Buffer.from(await body.get("file").arrayBuffer());
+    return online.cohere === 200 ? Response.json({ text: online.words }) : new Response("the key is wrong", { status: online.cohere });
+  };
+  globalThis.fetch = (u, ...rest) => String(u) === "https://api.cohere.com/v2/audio/transcriptions" ? cohere(u, ...rest) : String(u) === `https://${TEAM}/cdn-cgi/access/certs` ? Promise.resolve(Response.json({ keys: [jwk] })) : real(u, ...rest);
   const now = Math.floor(Date.now() / 1000), good = { iss: `https://${TEAM}`, aud: [AUD], email: "Player@example.com", exp: now + 3600, nbf: now - 10 };
   const token = async (claims = {}, head = {}, key = ours.privateKey) => {
     const text = `${b64({ alg: "RS256", kid: "k1", ...head })}.${b64({ ...good, ...claims })}`;
@@ -24,18 +29,37 @@ export async function account() {
     run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
   }) }) };
   const { default: worker } = await import("../site/_worker.js");
-  const ask = (init, path = "/api/save") => worker.fetch(new Request(`https://game.example.com${path}`, init), { DB, TEAM, AUD, ASSETS: { fetch: async () => new Response("page") } });
+  const ask = (init, path = "/api/save", more = { COHERE_API_KEY: "stand-in" }) => worker.fetch(new Request(`https://game.example.com${path}`, init), { DB, TEAM, AUD, ...more, ASSETS: { fetch: async () => new Response("page") } });
   const pass = await token();
   const online = {
-    out: false, lose: false,
+    out: false, lose: false, cohere: 200, words: "",
     doc: () => { const row = sql.prepare("SELECT doc FROM saves ORDER BY rev DESC LIMIT 1").get(); return row && JSON.parse(row.doc); },
     async answer(q, r) {
       const body = Buffer.concat(await q.toArray());
       const headers = { ...q.headers, ...(online.out ? {} : { "cf-access-jwt-assertion": pass }) };
-      const got = await ask({ method: q.method, headers, ...(q.method === "PUT" ? { body } : {}) });
+      const got = await ask({ method: q.method, headers, ...(["PUT", "POST"].includes(q.method) ? { body } : {}) }, q.url);
       if (online.lose && q.method === "PUT") return r.destroy();
       r.writeHead(got.status, Object.fromEntries(got.headers));
       r.end(await got.text());
+    },
+    async hears() {
+      const say = async (body, { t = pass, extra = { "x-game": "1" }, method = "POST", more } = {}) => { const r = await ask({ method, headers: { ...(t && { "cf-access-jwt-assertion": t }), ...extra }, ...(method === "POST" && { body }) }, "/api/hear", more); return [r.status, await r.text()]; };
+      const sound = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(400)]);
+      online.words = " hello ";
+      assert.deepEqual(await say(sound), [200, '{"text":"hello"}']);
+      assert.deepEqual(online.asked, ["Bearer stand-in", "cohere-transcribe-2.0", "auto"]);
+      delete online.asked;
+      assert.equal((await say(sound, { t: null }))[0], 401, "only the player can dictate");
+      assert.equal((await say(sound, { extra: {} }))[0], 405, "another website cannot dictate in his name");
+      assert.equal((await say(null, { method: "GET" }))[0], 405);
+      assert.equal((await say(Buffer.alloc(1_200_001)))[0], 413);
+      assert.equal((await say(Buffer.from("not a recording".repeat(9))))[0], 400);
+      assert.equal((await say(sound, { more: {} }))[0], 503, "without a key it says so");
+      assert.equal(online.asked, undefined, "none of these reached Cohere");
+      online.cohere = 401;
+      const refused = await say(sound);
+      assert.ok(refused[0] === 502 && !/stand-in|key/.test(refused[1]), "a refused key is never his sign-in's fault, and nothing about it leaks");
+      online.cohere = 200;
     },
     async refuses() {
       const get = async (t) => (await ask({ headers: t ? { "cf-access-jwt-assertion": t } : {} })).status;
