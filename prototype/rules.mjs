@@ -102,13 +102,14 @@ function placemat(source) {
     states++;
     for (const e of [...moves, ...days.filter((d) => d > s.day).slice(0, 1).map((today) => ({ type: "day", today }))]) {
       if (s.phase !== "mat" && e.type !== "day" && !(e.type === "enter" && s.menu === 2)) continue;
-      const n = step(s, e), it = s.phase === "mat" && !e.text?.trim() && e.type === "enter" ? onMat(s)[s.spot - 1] : null, first = s.played === s.day ? 0 : n.gold - s.gold >= 100 ? 100 * n.days : 0;
+      const n = step(s, e), picked = s.phase === "mat" && e.text !== undefined && !e.text.trim() ? onMat(s)[s.spot - 1] : null, it = e.type === "enter" ? picked : null, did = e.type === "keep" && picked?.by === "me", first = s.played === s.day ? 0 : n.gold - s.gold >= 100 ? 100 * n.days : 0;
       const today = s.mat.filter((m) => m.on === s.day).length, giving = s.phase === "mat" && e.type === "enter" && (e.text.trim() || it?.by === "me");
       assert.ok(n.mat.length >= s.mat.length && s.mat.every((m, i) => n.mat[i].t === m.t), "nothing ever falls off the placemat");
       assert.ok(s.mat.every((m, i) => (!m.done || n.mat[i].done) && (m.by === "me" || n.mat[i].by === "universe")), "what the Universe has, it keeps");
-      assert.equal(n.gold - s.gold, giving ? first + 10 + 5 * Math.floor(today / 5) : it ? first + 50 : 0, "handing over pays, a thing that is done pays once more, and nothing else pays");
+      assert.equal(n.gold - s.gold, giving ? first + 10 + 5 * Math.floor(today / 5) : it ? first + 50 : did ? first + 10 : 0, "handing over pays, a thing that is done pays once more, and nothing else pays");
+      if (did) assert.ok(!picked.done && n.mat[picked.i].done === s.day && n.mat[picked.i].by === "me", "what he did himself is crossed off on his side");
       if (it) assert.ok(!it.done, "a thing is done only once");
-      if (giving || it) assert.ok(n.played === n.day, "handing over counts as playing today");
+      if (giving || it || did) assert.ok(n.played === n.day, "handing over counts as playing today");
       assert.ok(n.spot >= 0 && n.spot <= onMat(n).length, "he can only pick what is there");
       for (const m of n.mat) if (m.by === "universe" && !m.done) assert.ok(onMat(n).some((o) => o.t === m.t), "an open thing stays on the placemat every day");
       if (n.mat.length > 5 || n.mat.length === 5 && n.day > "2026-01-01" || seen.has(name(n))) continue;
@@ -138,7 +139,7 @@ function devices(source) {
   const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
   let pairs = 0;
   for (const base of bases) {
-    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && base.phase === "mat" ? { ...keep, text: "" } : e === beat && base.phase === "home" ? { type: "new" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
     for (const s of ends) {
       const kept = JSON.parse(JSON.stringify(s)), read = tidy(kept);
       assert.deepEqual(read, s.phase === "shop" ? kept : { ...kept, back: read.back }, "a real save is read back exactly"); // back only matters in the wardrobe
@@ -172,6 +173,8 @@ function devices(source) {
   assert.deepEqual([merge(rich, one, other).gold, merge(rich, one, other).owned], [one.gold, one.owned], "the same outfit is paid once");
   const mat = bases[3], pickOne = (n) => play(mat, ...Array(n).fill(next), { type: "enter", text: "" }), [given, finished] = [pickOne(1), pickOne(2)];
   assert.deepEqual([merge(mat, given, given).gold, merge(mat, given, { ...given, spot: 1 }).gold, merge(mat, finished, { ...finished }).gold], [110, 110, 150], "the same thing on both placemats is paid once");
+  const own = play(mat, next, { type: "keep", text: "" });
+  assert.deepEqual([own.gold, merge(mat, own, { ...own, gold: own.gold, spot: 1 }).gold, merge(mat, own, given).mat.filter((m) => m.done).length], [110, 110, 1], "his own thing, crossed off on both devices, is paid once");
   assert.equal(merge(mat, given, finished).gold, 160, "two different things are both paid");
   const early = fresh({ day: "2026-01-02", played: "2026-01-01", days: 6, phase: "link", gold: 1000, chain: [{ t: "a", held: true }] });
   const gifted = merge(early, play(early, ...x3(1)), again(early, ...x3(1)));
@@ -256,6 +259,8 @@ console.log(`ok two devices: ${devices(source)} pairs`);
 const breaks = [
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
   ["gold:daily(s).gold+DELIVERED", "gold:daily(s).gold", /done pays once more/],
+  ["gold:d.gold+DID", "gold:d.gold", /nothing else pays/],
+  ["{...m,done:s.day}:m),gold:d", "{...m,by:\"universe\",done:s.day}:m),gold:d", /crossed off on his side/],
   ["filter(m=>!m.done&&(", "filter(m=>(", /done only once|it keeps/],
   ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices/],
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],

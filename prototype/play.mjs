@@ -503,6 +503,7 @@ const scenes = {
     assert.equal((await g.d()).phase, "no");
     assert.equal(await ask(), "What is bothering you? Say what you don't want");
     await g.say("too much noise");
+    await g.press("ArrowUp");
     await g.press("Enter");
     await g.say("a calm home");
     assert.deepEqual([(await g.d()).phase, await ask(), await ghost()], ["spoke", "Enter your positive statement", ""]);
@@ -556,6 +557,7 @@ const scenes = {
     await g.page.locator("#thought").fill("");
     for (let i = 0; i < 9 && (await ask()) !== "answer the one email"; i++) await g.press("ArrowDown");
     await fits(g, "mat-pick");
+    assert.match(await g.page.locator("#help").textContent(), /hand it over.*I did it, 10 dust/);
     await g.press("Enter");
     assert.deepEqual([(await list("mine")).length, (await list("theirs")).length, await gold()], [0, 6, 65], "his own thing can be handed over after all, and the sixth pays more");
     await g.press("ArrowDown");
@@ -571,6 +573,17 @@ const scenes = {
     await g.press("Enter");
     assert.equal((await list("theirs")).length, 6, "the placemat survives a reload");
     for (let i = 0; i < 12; i++) await g.say(`thing number ${i + 1} that goes to the Universe and is a little longer`);
+    const had = await gold();
+    await g.page.keyboard.type("water the plants");
+    await g.press("Shift+Enter");
+    await g.press("ArrowDown");
+    assert.equal(await ask(), "water the plants");
+    await g.press("Shift+Enter");
+    assert.deepEqual([await g.page.locator("#mat section[aria-labelledby=mine] .did").allTextContents(), await gold()], [["water the plants"], had + 10], "his own thing is crossed off on his side");
+    assert.match(await g.page.locator("#power").textContent(), /The Universe did 1 thing for you/, "and the Universe takes no credit");
+    await g.press("Shift+Enter");
+    assert.equal(await gold(), had + 10, "only once");
+    await g.shot("mat-did");
     await g.press("ArrowDown", 9);
     await g.page.waitForTimeout(1500);
     await fits(g, "mat-full");
@@ -609,10 +622,15 @@ const scenes = {
     await tap("#card [data-do=act]");
     assert.equal(await gold(), "70", "tapping a thing and saying it's done pays 50");
     await tap(`${mine} .note`);
+    await fits(g, "matphone-pick-mine");
     await g.page.locator("#thought").fill("half a thought");
     await tap("#card [data-do=act]");
     assert.deepEqual([await gold(), await g.page.locator("#thought").inputValue(), await g.page.locator(`${mine} .note`).count()], ["80", "half a thought", 0], "handing my own thing over later leaves what he is typing alone");
-    await g.page.locator("#thought").fill("");
+    await type("water the plants", "#me");
+    await tap(`${mine} .note`);
+    await tap("#card [data-do=did]");
+    assert.deepEqual([await gold(), await g.page.locator(`${mine} .note.done`).allTextContents()], ["90", ["water the plants"]], "his own thing is crossed off by touch");
+    await fits(g, "matphone-did");
     await g.purse();
     const many = ["a quiet flat with a big window for all of the plants and a long table", "good news from the bank", "a lift to the airport", "the right words for the talk", "a calm Monday", "new running shoes", "a surprise", "the missing key", "a good tomato season", "sleep"];
     for (const [i, t] of many.entries()) await type(t, i % 4 ? "#leap" : "#me");
@@ -622,13 +640,13 @@ const scenes = {
       await g.page.waitForTimeout(700);
       await fits(g, `matphone-${width}x${height}`);
       const total = await g.page.evaluate(() => [...document.querySelectorAll("#mat section")].map((e) => e.querySelectorAll(".note").length + (parseInt(e.querySelector(".more:not([hidden])")?.textContent.slice(1)) || 0)));
-      assert.deepEqual(total, [3, 10], "every note is shown or counted");
+      assert.deepEqual(total, [4, 10], "every note is shown or counted");
     }
     await g.page.setViewportSize({ width: 360, height: 416 });
     await g.page.waitForTimeout(500);
     await tap(`${theirs} .more`);
     await fits(g, "matphone-list");
-    assert.equal(await g.page.locator("#sheet li").count(), 13);
+    assert.equal(await g.page.locator("#sheet li").count(), 14);
     await g.page.keyboard.press("Escape");
     await g.page.waitForTimeout(300);
     assert.deepEqual([await g.page.evaluate(() => document.getElementById("sheet").open), (await g.d()).phase], [false, "mat"], "Escape only closes the list");

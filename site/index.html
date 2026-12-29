@@ -204,7 +204,8 @@ body[data-typing=true] #keys button{background:var(--glass)}
 #mat .done span{text-decoration:line-through;text-decoration-color:var(--gold);text-decoration-thickness:2px}
 #card{position:absolute;left:var(--side);right:var(--side);bottom:calc(var(--floor,80px) + 8px);padding:12px 14px;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 6px 24px #0b102866}
 #card p{margin:0 0 10px;padding-right:36px;font-size:17px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
-#card .main{min-height:44px;border-radius:22px;font-size:15px}
+#card button:not(.shut){min-height:44px;margin:0 8px 4px 0;border-radius:22px;font-size:15px}
+#card button:not(.main,.shut){border-color:var(--ink2);background:none;color:var(--ink)}
 .shut{position:absolute;top:4px;right:4px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;color:var(--ink);font-size:18px}
 #sheet{width:100%;max-width:none;max-height:82dvh;margin:auto 0 0;padding:14px 16px max(20px,env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 #sheet::backdrop{background:#0b102880}
@@ -266,8 +267,8 @@ const SPOKES=12,lap=n=>10+5*Math.floor((n-1)/3),bonus=k=>200*Math.min(k,5),wheel
 const blank={no:"",from:0,want:"",spokes:[],peak:0};
 const lacks=w=>!w.no?"no":!w.from?"feel":!w.want?"want":w.spokes.length<SPOKES?"spoke":"after";
 const roll=(s,w)=>({...s,w,phase:lacks(w)});
-/* placemat: what he hands to the Universe pays, more every five on one day. What he keeps is only for today. A thing the Universe did pays once more */
-const DELIVERED=50,give=n=>10+5*Math.floor((n-1)/5),handed=s=>s.mat.filter(m=>m.on===s.day).length;
+/* placemat: what he hands to the Universe pays, more every five on one day. What he keeps is only for today. A thing the Universe did pays once more, a thing he did himself pays a little */
+const DELIVERED=50,DID=10,give=n=>10+5*Math.floor((n-1)/5),handed=s=>s.mat.filter(m=>m.on===s.day).length;
 const onMat=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>!m.done&&(m.by==="universe"||m.day===s.day)).reverse();
 const hand=(s,mat)=>{const d=daily(s);return {...d,mat,spot:0,gold:d.gold+give(handed(s)+1)};};
 const daily=s=>{
@@ -293,7 +294,8 @@ function step(s,e){
     case "no:esc":case "feel:esc":case "want:esc":case "spoke:esc":case "after:esc":case "stacked:esc":return {...s,phase:"home",menu:1};
     case "mat:move":return {...s,spot:clamp(s.spot+e.by,0,onMat(s).length)};
     case "mat:esc":return s.spot?{...s,spot:0}:{...s,phase:"home",menu:2};
-    case "mat:keep":{const t=e.text.trim();return t?{...s,spot:0,mat:[...s.mat,{t,day:s.day,by:"me"}]}:s;}
+    case "mat:keep":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return {...s,spot:0,mat:[...s.mat,{t,day:s.day,by:"me"}]};if(it?.by!=="me")return s;
+      const d=daily(s);return {...d,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day}:m),gold:d.gold+DID};}
     case "mat:enter":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return hand(s,[...s.mat,{t,day:s.day,by:"universe",on:s.day}]);if(!it)return s;
       const put=now=>s.mat.map((m,i)=>i===it.i?{...m,...now}:m);return it.by==="me"?hand(s,put({by:"universe",on:s.day})):{...daily(s),spot:0,mat:put({done:s.day}),gold:daily(s).gold+DELIVERED};}
     case "no:enter":{const no=e.text.trim();return no?roll(s,{...s.w,no}):s;}
@@ -346,7 +348,7 @@ function merge(base,mine,theirs){
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
-  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?DELIVERED:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?give(1):0);},0);
+  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?a.by==="universe"&&b.by==="universe"?DELIVERED:DID:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?give(1):0);},0);
   const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
@@ -613,20 +615,20 @@ function games(s){
   const set=s.phase==="settings",at=set?s.row:s.menu,open=s.w?.spokes.length,card=(n,title,line)=>`<button data-do="play" data-n="${n}" aria-pressed="${at===n}"><b>${title}</b><span>${line}</span></button>`;
   $("games").innerHTML=set?PREFS.map(([title,now],n)=>card(n,title,now())).join(""):card(0,"Gratitude streak",s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time")+card(1,"Focus wheel",s.w?.no?`Carry on: ${open} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels")+card(2,"Placemat",waiting(s)?`The Universe is on ${times(waiting(s),"thing","things")}`:"Hand your list to the Universe")+card(3,"Wardrobe","Dress him up with gold dust")+card(4,"Settings","Music, sounds and AI");
 }
-const waiting=s=>s.mat.filter(m=>m.by==="universe"&&!m.done).length,delivered=s=>s.mat.filter(m=>m.done).length;
+const waiting=s=>s.mat.filter(m=>m.by==="universe"&&!m.done).length,delivered=s=>s.mat.filter(m=>m.done&&m.by==="universe").length,didIt=s=>s.mat.filter(m=>m.done&&m.by==="me").length;
 /* the paper itself: mine on the left for today, everything handed over on the right */
 function placemat(s){
   const box=$("mat");box.hidden=s.phase!=="mat";if(box.hidden||phone.matches)return;
-  const open=onMat(s),row=(m,k)=>`<li>${m.done?`<span class="did">${plain(m.t)}</span>`:`<button data-do="spot" data-k="${k+1}" aria-pressed="${s.spot===k+1}">${plain(m.t)}</button>`}</li>`,side=(id,title,by,none)=>{const rows=open.map((m,k)=>[m,k]).filter(([m])=>m.by===by).map(([m,k])=>row(m,k)),did=by==="universe"?s.mat.filter(m=>m.done===s.day).reverse().map(m=>row(m)):[];return`<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2><ul>${[...rows,...did].join("")||`<li class="none">${none}</li>`}</ul></section>`;};
+  const open=onMat(s),row=(m,k)=>`<li>${m.done?`<span class="did">${plain(m.t)}</span>`:`<button data-do="spot" data-k="${k+1}" aria-pressed="${s.spot===k+1}">${plain(m.t)}</button>`}</li>`,side=(id,title,by,none)=>{const rows=open.map((m,k)=>[m,k]).filter(([m])=>m.by===by).map(([m,k])=>row(m,k)),did=s.mat.filter(m=>m.done===s.day&&m.by===by).reverse().map(m=>row(m));return`<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2><ul>${[...rows,...did].join("")||`<li class="none">${none}</li>`}</ul></section>`;};
   box.innerHTML=side("mine","Me, today","me","Keep this side short")+side("theirs","The Universe","universe","Everything you type goes here");
   box.querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest"});
 }
 /* on a phone: as many notes as fit beside him, the rest behind "+N more". One note opens as a card, the headings open both lists */
 function notes(s){
   const box=$("mat"),card=$("card"),sheet=$("sheet"),on=phone.matches&&s.phase==="mat",open=onMat(s),it=on&&open[s.spot-1];
-  card.hidden=!it;card.innerHTML=it?`<p>${plain(it.t)}</p><button class="main" data-do="act">${it.by==="me"?"Hand it to the Universe":`It's done, ${DELIVERED} dust`}</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
+  card.hidden=!it;card.innerHTML=it?`<p>${plain(it.t)}</p>${it.by==="me"?`<button class="main" data-do="did">I did it, ${DID} dust</button><button data-do="act">Hand it to the Universe</button>`:`<button class="main" data-do="act">It's done, ${DELIVERED} dust</button>`}<button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
   if(!on){if(sheet.open)sheet.close();return;}
-  const mine=by=>[...open.map((m,k)=>({...m,k:k+1})).filter(m=>m.by===by),...by==="universe"?s.mat.filter(m=>m.done===s.day).reverse():[]];
+  const mine=by=>[...open.map((m,k)=>({...m,k:k+1})).filter(m=>m.by===by),...s.mat.filter(m=>m.done===s.day&&m.by===by).reverse()];
   const side=(by,title,none)=>{const all=mine(by),few=all.slice(0,6);return`<section aria-label="${title}" data-all="${all.length}"><h2><button data-do="list">${title}</button></h2>${few.map(m=>m.done?`<button class="note done" data-do="list"><span>${plain(m.t)}</span></button>`:`<button class="note" data-do="spot" data-k="${m.k}" data-at="${m.i}" aria-pressed="${s.spot===m.k}"><span>${plain(m.t)}</span></button>`).join("")||`<span class="none">${none}</span>`}<button class="more" data-do="list" hidden></button></section>`;};
   box.innerHTML=side("me","Me, today","Keep this side short")+side("universe","The Universe","Everything you type goes here");
   for(const part of box.children){
@@ -707,7 +709,7 @@ function paint(){
     hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,[["Esc"],"games"]);}
   if(s.phase==="mat"&&phone.matches){$("ask").textContent="What can the Universe take care of?";hints("",[["Esc"],s.spot?"back":"games"]);}
   else if(s.phase==="mat"){const it=onMat(s)[s.spot-1];$("ask").textContent=it?it.t:"What can the Universe take care of?";
-    hints("",...it?[[["Enter"],it.by==="me"?"hand it over":`it's done, ${DELIVERED} dust`]]:[[["Enter"],"hand it over"],[["Shift Enter"],"I'll do it today"]],...(onMat(s).length?[[["↑","↓"],"pick one"]]:[]),[["Esc"],it?"back":"games"]);}
+    hints("",...it?it.by==="me"?[[["Enter"],"hand it over"],[["Shift Enter"],`I did it, ${DID} dust`]]:[[["Enter"],`it's done, ${DELIVERED} dust`]]:[[["Enter"],"hand it over"],[["Shift Enter"],"I'll do it today"]],...(onMat(s).length?[[["↑","↓"],"pick one"]]:[]),[["Esc"],it?"back":"games"]);}
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;hints(s.best?`Longest chain: ${s.best}`:"",[["↑","↓"],"choose honestly"],[["Enter"],"start climbing"],[["Esc"],"games"]);}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;hints(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.",[["↑","↓"],"choose"],[["Enter"],"confirm"]);}
   if(s.phase==="link"){$("ask").textContent=SAY;hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),...lift,[["Esc"],"finish"]);}
@@ -775,8 +777,9 @@ function send(e){
 function laid(was){
   const R=V.wheel,paid=S.gold-was.gold-(S.played!==was.played?gift(S.days):0),n=handed(S),k=(n-1)%5;V.quiet=0;
   if(!paid){R.ride=0;R.kind=1;tune([0,4],.09,.2,.9);return;}
-  R.ride=0;R.kind=n%4;R.toss=0;V.joy=1;V.gust=.6;
+  const mine=didIt(S)>didIt(was);R.ride=0;R.kind=n%4;if(!mine)R.toss=0;V.joy=1;V.gust=.6;
   if(delivered(S)>delivered(was)){R.kind=2;tune([0,7,12,16,19,24],.08,.22,2);toast("The Universe did it! 50 dust");}
+  else if(mine){tune([0,4,7,12],.09,.24,1.4);toast(`You did it! ${DID} dust`);}
   else{bell(CLIMB[k]+Math.min(12,Math.floor((n-1)/5)*2),0,.3,1.2);bell(CLIMB[k]+19,.14,.12,1.8);if(n%5===0){tune([0,4,7,12,16],.09,.22,1.8);setTimeout(()=>toast(`${n} things off your plate. The next ones pay ${give(n+1)}`),900);}}
   setTimeout(()=>{payout(paid);world?.pop(0,delivered(S)>delivered(was)?120:n%5?40:90);},500);
 }
@@ -884,7 +887,7 @@ const turn=(open,side="said")=>{
   if(open){$("thought").blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
   trip(S);fit();
 };
-const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),new:()=>anewWheel(),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
+const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),did:()=>send({type:"keep",text:""}),new:()=>anewWheel(),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
   shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
