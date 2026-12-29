@@ -136,7 +136,7 @@ body:is([data-phase=shop],[data-phase=finish],[data-phase=stacked],[data-phase=l
 #map{position:absolute;top:var(--roof);right:var(--side);bottom:calc(var(--floor,180px) + 8px);width:172px;padding:6px;border-radius:18px;background:var(--glass);touch-action:none;user-select:none}
 #scale li{font-size:clamp(9px,1.6vh,13px);gap:5px;padding:0 5px}
 body:is([data-phase=link],[data-phase=shop],[data-phase=finish]) #map{display:none}
-#toast{top:var(--roof);font-size:17px;width:max-content;max-width:92%}
+#toast{pointer-events:none;top:var(--roof);font-size:17px;width:max-content;max-width:92%}
 body[data-phase=link] #toast{top:calc(var(--roof) + 36px)}
 body:is([data-phase=title],[data-phase=checkin],[data-phase=feel],[data-phase=after]):not([data-tiny=true]) #toast{left:var(--side);translate:none;top:calc(var(--roof) + 54px)}
 body:is([data-phase=title],[data-phase=checkin],[data-phase=feel],[data-phase=after]):not([data-tiny=true]) :is(#gate,#toast){max-width:calc(100% - 2*var(--side) - 180px)}
@@ -619,7 +619,7 @@ function notes(s){
   card.hidden=!it;card.innerHTML=it?`<p>${plain(it.t)}</p><button class="main" data-do="act">${it.by==="me"?"Hand it to the Universe":`It's done, ${DELIVERED} dust`}</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
   if(!on){if(sheet.open)sheet.close();return;}
   const mine=by=>[...open.map((m,k)=>({...m,k:k+1})).filter(m=>m.by===by),...by==="universe"?s.mat.filter(m=>m.done===s.day).reverse():[]];
-  const side=(by,title,none)=>{const all=mine(by),few=all.slice(0,14);return`<section aria-label="${title}" data-all="${all.length}"><h2><button data-do="list">${title}</button></h2>${few.map(m=>m.done?`<button class="note done" data-do="list"><span>${plain(m.t)}</span></button>`:`<button class="note" data-do="spot" data-k="${m.k}" data-at="${m.i}" aria-pressed="${s.spot===m.k}"><span>${plain(m.t)}</span></button>`).join("")||`<span class="none">${none}</span>`}<button class="more" data-do="list" hidden></button></section>`;};
+  const side=(by,title,none)=>{const all=mine(by),few=all.slice(0,6);return`<section aria-label="${title}" data-all="${all.length}"><h2><button data-do="list">${title}</button></h2>${few.map(m=>m.done?`<button class="note done" data-do="list"><span>${plain(m.t)}</span></button>`:`<button class="note" data-do="spot" data-k="${m.k}" data-at="${m.i}" aria-pressed="${s.spot===m.k}"><span>${plain(m.t)}</span></button>`).join("")||`<span class="none">${none}</span>`}<button class="more" data-do="list" hidden></button></section>`;};
   box.innerHTML=side("me","Me, today","Keep this side short")+side("universe","The Universe","Everything you type goes here");
   for(const part of box.children){
     const rows=[...part.querySelectorAll(".note")],more=part.lastElementChild,all=+part.dataset.all,left=()=>{more.hidden=all===rows.length;more.textContent=`+${all-rows.length} more`;},end=()=>{const e=more.hidden?rows.at(-1):more;return e?e.offsetTop+e.offsetHeight:0;};

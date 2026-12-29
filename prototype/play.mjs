@@ -128,7 +128,7 @@ const fits = async (g, name) => {
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
     for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
-      if (!seen(el)) continue;
+      if (!seen(el) || el.closest("[inert]")) continue;
       const listed = !touch && el.closest("#mat"); // on a computer the placemat scrolls, and a mouse can hit a smaller line
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
@@ -655,7 +655,7 @@ const scenes = {
     const box = () => page.locator("#thought").inputValue(), hint = () => page.locator("#thought").getAttribute("placeholder"), log = () => page.evaluate(() => window.deck.log.at(-1)), toast = () => page.locator("#toast").textContent();
     const quiet = () => page.evaluate(() => window.lines.every((t) => t.readyState === "ended"));
     const back = () => page.waitForFunction(() => document.getElementById("mic").getAttribute("aria-label") === "Dictate", null, { timeout: 15000 });
-    await tap("#mat h2 button"); // the first tap starts the music
+    await tap("#mat section:first-child h2 button"); // the first tap starts the music
     await page.keyboard.press("Escape");
     await page.waitForTimeout(700);
     await fits(g, "hear-ready");
