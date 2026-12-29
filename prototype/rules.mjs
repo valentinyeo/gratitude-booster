@@ -16,20 +16,23 @@ const said = (s) => s.past.length + s.chain.length;
 function explore(source) {
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
-  for (const start of [1, 5, 6, 14, 22]) {
+  for (const start of [1, 5, 7, 8, 14, 22]) {
     const first = step(fresh({ sel: start }), { type: "enter", text: "" });
     const seen = new Set([id(first)]), queue = [first];
     for (const s of queue) {
       states++;
       opened += inside(s);
       assert.ok(s.level >= 1 && s.level <= 22 && s.sel >= 1 && s.sel <= 22, "feeling stays on the scale");
-      assert.ok(!inside(s) || (s.checked >= 10 && s.level <= 5), "vortex needs 10 statements and a high check-in");
+      assert.ok(!inside(s) || (s.checked >= 5 && s.level <= 5), "the vortex needs a check-in");
       assert.ok(s.phase !== "checkin" || (s.chain.length && s.chain.length % 5 === 0), "check-ins open only on every fifth statement");
       for (const e of events) {
         const n = step(s, e);
         assert.ok(said(n) >= said(s), "no statement is ever lost");
         assert.ok(n.gold >= s.gold, "gold dust is never lost");
-        if (n.chain.length > s.chain.length) assert.ok(n.gold >= s.gold + 10, "every statement pays");
+        if (n.chain.length > s.chain.length) {
+          const deep = s.checked && s.level <= 7 ? 8 - s.level : 0;
+          assert.equal(n.gold - s.gold, (10 + 5 * Math.floor(s.chain.length / 5)) * (1 + deep), "statements pay by chain and by depth");
+        }
         else assert.equal(n.gold - s.gold, e.type === "held" && n !== s ? 10 : 0, "only statements and staying with one pay");
         if (e.type === "held" && s.chain.at(-1)?.held) assert.equal(n, s, "a stair turns gold once");
         if (n.phase === "title") { assert.equal(s.phase, "finish", "only finishing ends a climb"); continue; }
@@ -56,10 +59,11 @@ const breaks = [
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /only statements and staying/],
   ["||s.chain.at(-1).held", "", /a stair turns gold once/],
   ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth/],
-  ["GATE_LINKS=10", "GATE_LINKS=5", /vortex needs 10/],
+  ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in/],
+  ["*(1+deep)", "", /by chain and by depth/],
   ["CHECK=5", "CHECK=6", /every fifth/],
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],
-  ["{...s,chain,gold:s.gold+pay(", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+pay(", /only a check-in moves you/],
+  ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
 ];
 for (const [from, to, broken] of breaks) {
   assert.equal(source.split(from).length, 2, `cannot break "${from}"`);

@@ -24,6 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #map{position:relative;flex:1;min-height:0}
 #scale{height:100%;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;outline:none}
 #scale li{flex:1;min-height:0;display:flex;align-items:center;gap:7px;padding:0 8px;border-radius:8px;font-size:clamp(11px,1.85vh,15px);line-height:1;color:var(--soft);white-space:nowrap}
+#scale li.zone{box-shadow:inset 3px 0 var(--gold);border-radius:0 8px 8px 0}
 #scale canvas{height:92%;aspect-ratio:1;flex:none}
 #scale li.here{color:var(--paper);font-weight:700;background:var(--ink2)}
 #scale li[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:700}
@@ -74,21 +75,21 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 <main id="dock"><div id="pips"></div><p id="ask" aria-live="polite"></p><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" aria-labelledby="ask" placeholder="I appreciate…"><p id="help"></p></main>
 <script type="module">
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
-const N=22,CHECK=5,GATE_LEVEL=5,GATE_LINKS=10,HOLD=17000;
+const N=22,CHECK=5,EDGE=7,FLY=3,HOLD=17000;
 const REWARDS={5:"5 statements. He sprouted a leaf",10:"10 statements. Wings",20:"20 statements. Stars of his own",30:"30 statements. A crown"};
 const PROMPTS=[[16,["What feels even a tiny bit kinder to think about?","Who or what has been gentle with you, even once?","What is one small thing that isn't wrong right now?","What feels okay about that?"]],[8,["What went right lately, however small?","What do you have now that you once wanted?","What is working without you having to try?","What feels good about that?"]],[4,["What are you looking forward to?","Who makes life easier for you?","What turned out better than you expected?","What do you love about that?"]],[1,["What do you love so much it makes you grin?","What feels wonderful about being you today?","What could you talk about all night?","What else? Keep going!"]]];
 
 /* ---------- rules: (state, event) -> state ---------- */
 const fresh=(keep={})=>({phase:"title",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,...keep});
-const pay=n=>10+5*Math.floor((n-1)/CHECK),HELD_PAY=10;
-const inside=s=>s.level<=GATE_LEVEL&&s.checked>=GATE_LINKS;
+const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep),HELD_PAY=10;
+const depth=s=>s.checked&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>depth(s)>=FLY;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function step(s,e){
   switch(s.phase+":"+e.type){
     case "title:move":case "checkin:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
-    case "link:enter":{const t=e.text.trim();if(!t)return s;const chain=[...s.chain,{t,level:s.level,held:false}];
-      return {...s,chain,gold:s.gold+pay(chain.length),best:Math.max(s.best,chain.length),phase:chain.length%CHECK?"link":"checkin",sel:s.level};}
+    case "link:enter":{const t=e.text.trim();if(!t)return s;const deep=depth(s),paid=pay(s.chain.length+1,deep),chain=[...s.chain,{t,level:s.level,held:false,deep,paid}];
+      return {...s,chain,gold:s.gold+paid,best:Math.max(s.best,chain.length),phase:chain.length%CHECK?"link":"checkin",sel:s.level};}
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
     case "link:held":case "checkin:held":{if(!s.chain.length||s.chain.at(-1).held)return s;const chain=s.chain.slice();chain[chain.length-1]={...chain.at(-1),held:true};return {...s,chain,gold:s.gold+HELD_PAY};}
     case "link:esc":return {...s,phase:"finish"};
@@ -156,7 +157,8 @@ function bell(semi,wait=0,loud=.3,ring=1.1){
 }
 const tune=(notes,gap,loud,ring)=>notes.forEach((n,i)=>bell(n,i*gap,loud,ring));
 const CLIMB=[0,2,4,7,9];
-function sing(n){
+function sing(n,deep){
+  for(let k=0;k<Math.min(5,deep);k++)bell(CLIMB[k]+24,.3+k*.07,.05+deep*.006,1.2);
   const i=(n-1)%CHECK,key=Math.min(5,Math.floor((n-1)/CHECK));
   if(i<CHECK-1){bell(CLIMB[i]+key,0,.32);bell(CLIMB[i+1]+key,.1,.26,1.4);}
   else{tune([0,4,7,12].map(v=>v+key),.09,.28,1.2);[12,16,19].forEach(v=>bell(v+key,.42,.16,2.2));}
@@ -200,7 +202,7 @@ const count=()=>{$("gold").textContent=Math.round(purse);};
 function settle(){purse=S.gold;count();}
 function payout(amount){
   const stage=$("stage").getBoundingClientRect(),him=world?.where(V.n,V.in>.5)??{x:stage.width/2,y:stage.height/2},to=$("gold").getBoundingClientRect(),box=$("motes");
-  const x=stage.left+him.x,y=stage.top+him.y-40,tx=to.left+to.width/2,ty=to.top+to.height/2,many=Math.min(26,8+Math.round(amount*.6));let left=many;
+  const x=stage.left+him.x,y=stage.top+him.y-40,tx=to.left+to.width/2,ty=to.top+to.height/2,many=Math.min(44,8+Math.round(amount*.6));let left=many;
   const tag=document.createElement("b");tag.textContent=`+${amount}`;box.append(tag);
   tag.animate([{transform:`translate(${x+34}px,${y-20}px) scale(.4)`,opacity:0},{transform:`translate(${x+40}px,${y-60}px) scale(1.2)`,opacity:1,offset:.25},{transform:`translate(${x+44}px,${y-120}px) scale(1)`,opacity:0}],{duration:1500,easing:"ease-out"}).onfinish=()=>tag.remove();
   for(let i=0;i<many;i++){
@@ -217,7 +219,7 @@ function payout(amount){
 SCALE.forEach(([short,full],i)=>{
   const li=document.createElement("li");li.id="s"+(i+1);li.role="option";li.setAttribute("aria-label",`${i+1}, ${full}`);
   const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.translate(32,32);g.fillStyle=TINT(i+1);g.beginPath();g.arc(0,0,31,0,7);g.fill();drawFace(g,FACES[i],30,1);
-  li.append(c,short);list.append(li);
+  li.classList.toggle("zone",i<EDGE);li.append(c,short);list.append(li);
 });
 let toastT;function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),3600);}
 const K=k=>`<kbd>${k}</kbd>`,name=l=>SCALE[l-1][0];
@@ -234,13 +236,13 @@ function trip(s){
 }
 function paint(){
   const s=S,choosing=s.phase==="title"||s.phase==="checkin",typing=s.phase==="link",n=s.chain.length,d=document.body.dataset;
-  d.phase=s.phase;d.inside=inside(s);d.level=s.level;d.links=n;d.gold=s.gold;
+  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;
   [...list.children].forEach((li,i)=>{li.classList.toggle("here",i+1===s.level&&s.phase!=="title");li.setAttribute("aria-selected",choosing&&i+1===s.sel);});
   list.setAttribute("aria-activedescendant",choosing?"s"+s.sel:"");
-  const left=Math.max(0,GATE_LINKS-n);
-  $("gate").textContent=inside(s)?"You are in the vortex":left?`${left} more to charge the vortex`:"Vortex charged. Reach Optimism";
+  const deep=depth(s);
+  $("gate").textContent=deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&s.phase!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
-  $("pips").innerHTML=s.phase==="title"?"Every grateful statement is a leap. Climb into the vortex.":Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${typing?`, check-in in ${CHECK-done}`:""}</span>`;
+  $("pips").innerHTML=s.phase==="title"?"Every grateful statement is a leap. Climb into the vortex.":Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
   $("thought").hidden=!typing;
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;$("help").innerHTML=`${K("↑")} ${K("↓")} choose honestly&emsp;${K("Enter")} start climbing`+(s.best?`&emsp;Longest chain: ${s.best}`:"");}
@@ -248,7 +250,7 @@ function paint(){
   if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];$("help").innerHTML=`${K("Enter")} leap&emsp;`+`${K("Esc")} finish`;}
   if(s.phase==="finish"){
     const top=jumps(s).reduce((a,b)=>b.up>(a?.up??0)?b:a,null),total=s.start-s.level,set=Math.round(s.starts.reduce((a,b)=>a+b)/s.starts.length);
-    $("ask").textContent=`${n} ${n===1?"statement":"statements"}. ${name(s.start)} to ${name(s.level)}${total>0?`, up ${total}`:""}.`;
+    const flow=s.chain.filter(c=>c.deep).length;$("ask").textContent=`${n} ${n===1?"statement":"statements"}${flow?`, ${flow} in the vortex`:""}. ${name(s.start)} to ${name(s.level)}${total>0?`, up ${total}`:""}.`;
     $("help").innerHTML=(top?`Biggest jump: ${name(top.from)} to ${name(top.to)}, up ${top.up}. `:"")+`Your set point so far: ${name(set)}.<br>${K("Enter")} new climb&emsp;${K("Esc")} keep going`;
   }
   trip(s);said(s);focus();
@@ -269,13 +271,13 @@ let holdT;
 function send(e){
   const was=S;S=step(S,e);if(S===was)return;
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}
-  if(S.chain.length>was.chain.length){sing(S.chain.length);const r=REWARDS[S.chain.length];if(r)setTimeout(()=>toast(r),1300);clearTimeout(holdT);holdT=setTimeout(()=>send({type:"held"}),HOLD);}
+  if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),r=REWARDS[S.chain.length]??(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);clearTimeout(holdT);holdT=setTimeout(()=>send({type:"held"}),HOLD);}
   if(e.type==="move"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
   if(e.type==="held"){toast("You stayed with it for 17 seconds. That stair is gold");tune([12,19,24],.12,.16,1.6);payout(HELD_PAY);}
   if(e.type==="enter"&&was.phase==="finish")clearTimeout(holdT);
-  if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(inside(S)&&!inside(was))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0&&inside(was)===inside(S))toast(`Up ${up}`);}
-  if(!inside(was)&&inside(S))toast("You're in the vortex");
-  if(inside(was)&&!inside(S)&&S.phase==="link")toast("You drifted out. You keep every stair");
+  if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(depth(S)&&(!depth(was)||inside(S)&&!inside(was)))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0)toast(`Up ${up}`);}
+  const deep=depth(S),had=depth(was);
+  if(S.phase==="link"&&deep!==had)toast(deep>had?inside(S)?had>=FLY?`Deeper. Every statement pays ×${1+deep}`:`You're in the vortex. Every statement pays ×${1+deep}`:`The vortex has you. Every statement pays ×${1+deep}`:deep?`Still in the vortex. Every statement pays ×${1+deep}`:"You drifted out. You keep every stair");
   paint();
 }
 let lastEnter=0;
@@ -294,7 +296,7 @@ $("thought").addEventListener("input",()=>{V.tap=1;});
 addEventListener("focus",focus);addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME"){window.focus();focus();}},150));addEventListener("pointerup",()=>setTimeout(focus));addEventListener("resize",()=>{trip(S);fit();});
 
 /* ---------- motion: one leap per statement ---------- */
-const V={t:0,p:prog(S.sel),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,birth:new Map(),face:{...FACES[S.sel-1]}};
+const V={t:0,p:prog(S.sel),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,pull:0,edge:0,spin:0,birth:new Map(),face:{...FACES[S.sel-1]}};
 const MOVES=["leap","spin","flip","bounce","wheel"];
 const ease=(a,b,dt,r)=>a+(b-a)*(1-Math.exp(-dt*r));
 function advance(dt){
@@ -306,9 +308,9 @@ function advance(dt){
   if(V.act){
     const a=V.act;a.t+=dt/a.d;
     if(!a.born&&a.t>.34){a.born=true;V.birth.set(a.i,V.t);world?.pop(a.i,26);}
-    if(a.t>=1){if(!a.cheer)V.n=a.i;V.act=null;if(!a.cheer)payout(pay(a.i));V.land=0;V.joy=1;V.gust=a.kind==="leap"?1:.45;world?.pop(V.n,a.kind==="leap"?90:34);}
+    if(a.t>=1){if(!a.cheer)V.n=a.i;V.act=null;if(!a.cheer)payout(S.chain[a.i-1]?.paid??10);V.land=0;V.joy=1;const deep=a.cheer?0:S.chain[a.i-1]?.deep??0;V.gust=(a.kind==="leap"?1:.45)+deep*.12;world?.pop(V.n,(a.kind==="leap"?90:34)+deep*14);}
   }
-  V.p=ease(V.p,prog(shown),dt,2.6);V.power=ease(V.power,live?Math.min(1,want/GATE_LINKS):0,dt,2);V.in=ease(V.in,live&&inside(s)&&!(V.act&&!V.act.flying)?1:0,dt,1.1);
+  V.p=ease(V.p,prog(shown),dt,2.6);const deep=live?depth(s):0;V.pull=ease(V.pull,deep/EDGE,dt,1.6);V.edge=ease(V.edge,deep&&!inside(s)?1:0,dt,1.4);V.spin+=dt*(1+V.pull*1.6+V.gust*(deep?1.5:0));V.power=ease(V.power,live?Math.max(Math.min(1,want/10)*.5,deep?.6+.4*deep/EDGE:0):0,dt,2);V.in=ease(V.in,live&&inside(s)&&!(V.act&&!V.act.flying)?1:0,dt,1.1);
   V.cam=ease(V.cam,V.n+(V.act&&!V.act.cheer?.6:0),dt,2.4);V.zoom=ease(V.zoom,(s.phase==="checkin"||!live)&&!V.act?1:0,dt,2.4);
   const target=FACES[shown-1],lift=s.phase==="link"||V.act?Math.max(V.act&&V.act.t>.4?.75:0,V.joy*.55):0;
   for(const k of PARTS)V.face[k]=ease(V.face[k],target[k]+(FACES[2][k]-target[k])*lift,dt,9);
@@ -422,7 +424,7 @@ function sky(){
       const c=$("c3"),w=c.clientWidth,hh=c.clientHeight;gl.getSize(size);if(size.x!==w||size.y!==hh){gl.setSize(w,hh,false);cam.aspect=w/hh;cam.updateProjectionMatrix();}
       const q=pose(),a=V.act,moving=a&&!a.cheer,go=moving?V.n+q.go:V.n,e=V.in*V.in*(3-2*V.in),base=V.cam*RISE;
       const[r,g,b]=tone(V.p);bg.setRGB(r/255,g/255,b/255,T.SRGBColorSpace).lerp(WHITE,.16+V.in*.1);scene.background=bg;scene.fog.color.copy(bg);scene.fog.near=18+V.in*30;scene.fog.far=56+V.in*60;
-      top=ease(top,base+10.5-3*V.power,dt,V.in>.05?.4:2);
+      top=ease(top,base+10.5-3*V.power-V.edge*(4+V.pull*12),dt,V.in>.05?.4:2);
       const nextLanding=(Math.floor(V.n/CHECK)+1)*CHECK;
       for(let k=0;k<POOL;k++){
         const i=V.n-36+k,m=stairs[((i%POOL)+POOL)%POOL],laid=i<=V.n||(moving&&i===a.i&&a.born);m.visible=i>=0&&(laid||(i<=nextLanding&&V.in<.3));if(!m.visible)continue;
@@ -432,18 +434,18 @@ function sky(){
       }
       cloudM.color.copy(low).lerp(WHITE,clamp(V.p*1.5,0,1));
       clouds.forEach((k,i)=>{
-        k.a+=dt*k.v*(1+V.gust*7);const y=((k.y-base*.9)%28+28)%28-11,rr=k.r+V.gust*1.4+e*5;k.g.position.set(Math.sin(k.a)*rr,base+y+Math.sin(V.t*.8+i)*.45,Math.cos(k.a)*rr);k.g.rotation.y=k.a+Math.PI/2;
+        k.a+=dt*k.v*(1+V.gust*7+V.pull*9);const y=((k.y-base*.9)%28+28)%28-11,rr=k.r+V.gust*1.4+e*5;k.g.position.set(Math.sin(k.a)*rr,base+y+Math.sin(V.t*.8+i)*.45,Math.cos(k.a)*rr);k.g.rotation.y=k.a+Math.PI/2;
         const edge=clamp(Math.min(y+11,17-y)/2.5,0,1),near=clamp((k.g.position.distanceTo(cam.position)-6.5)/4,0,1);k.g.scale.setScalar(Math.max(.001,edge*near));k.g.children.forEach((p,j)=>p.scale.setScalar(p.userData.s*(1+Math.sin(V.t*1.5+j*1.9+i)*.09)));
       });
       const set=(p,k)=>{const u=p.material.uniforms;u.t.value=V.t;u.k.value=k;u.y.value=base;};
-      set(dust,.3+.7*V.power+V.gust*.5);set(rain,clamp((.36-V.p)*4,0,1)*(1-V.in));rain.visible=V.p<.36;set(swirl,.35+.65*Math.max(V.power,V.in)+V.gust*.2);swirl.position.y=top;
+      set(dust,.3+.7*V.power+V.gust*.5);set(rain,clamp((.36-V.p)*4,0,1)*(1-V.in));rain.visible=V.p<.36;set(swirl,.35+.65*Math.max(V.power,V.in)+V.gust*.2);swirl.material.uniforms.t.value=V.spin;swirl.position.y=top;
       beam.position.y=base+4;beam.scale.set(.15+V.power*.6,1,.15+V.power*.6);beam.material.opacity=(.1+.18*V.power+Math.sin(V.t*2)*.03)*(1-e);
       bits.forEach((p,i)=>{if(p.life>0){p.life-=dt;p.vy-=dt*7;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;}o.position.set(p.x,p.y,p.z);o.rotation.set(V.t*5+i,V.t*7,0);o.scale.setScalar(p.life>0?Math.min(1.5,p.life/p.max*2.2):0);o.updateMatrix();bitM.setMatrixAt(i,o.matrix);});bitM.instanceMatrix.needsUpdate=true;
       pos.copy(at(go));pos.y+=q.lift;pos.lerp(tmp.set(0,top+2.2+q.lift*.7+Math.sin(V.t*1.6)*.25,0),e);pos.y+=Math.sin(e*Math.PI)*2.5;h.g.position.copy(pos);
       const ca=V.cam*TURN+.3-V.zoom*.22,sideways=moving?Math.sin(q.go*Math.PI)*.9:0;h.g.rotation.y=(go*TURN+.22+sideways)*(1-e)+e*V.t*.09;h.frame(q,dt);
       shade.visible=e<.05;shade.position.copy(at(moving&&q.go>.5?a.i:V.n,.04));shade.material.opacity=.32/(1+q.lift*1.4);
-      const ringN=e>.02?Math.min(60,V.n):0;rings.count=ringN;
-      for(let i=0;i<ringN;i++){const A=i/Math.max(ringN,8)*6.283+V.t*.6,R=2+(ringN>16?i%2*.5:0);o.position.set(Math.cos(A)*R,top+2.6+Math.sin(V.t*1.4+i)*.2,Math.sin(A)*R);o.rotation.set(V.t+i,A,0);o.scale.setScalar(e);o.updateMatrix();rings.setMatrixAt(i,o.matrix);rings.setColorAt(i,S.chain[V.n-ringN+i]?.held?amber:plain);}
+      const halo=Math.max(e,V.edge*.62),flow=Math.min(12,S.chain.slice(0,V.n).filter(c=>c.deep).length),ringN=e>.02?Math.min(60,V.n):V.edge>.02?flow:0;rings.count=ringN;
+      for(let i=0;i<ringN;i++){const A=i/Math.max(ringN,8)*6.283+V.t*.6,R=1.35+.65*e+(ringN>16?i%2*.5:0);o.position.set(pos.x+Math.cos(A)*R,pos.y+.6+Math.sin(V.t*1.4+i)*.2,pos.z+Math.sin(A)*R);o.rotation.set(V.t+i,A,0);o.scale.setScalar(halo);o.updateMatrix();rings.setMatrixAt(i,o.matrix);rings.setColorAt(i,S.chain[V.n-ringN+i]?.held?amber:plain);}
       if(ringN){rings.instanceMatrix.needsUpdate=true;rings.instanceColor.needsUpdate=true;}
       const far=13.6-V.zoom*6.4+V.gust*.6,va=V.t*.09,vr=8.5-V.zoom*3;cam.position.set(Math.sin(ca)*far,base+3.7-V.zoom*1.9,Math.cos(ca)*far).lerp(tmp.set(Math.sin(va)*vr,top+7.6-V.zoom*2.6,Math.cos(va)*vr),e);
       const near=at(V.cam),m=.5+V.zoom*.5;look.set(near.x*m,base+2.1-V.zoom*1.15,near.z*m).lerp(tmp.set(0,top+2.9,0),e);cam.lookAt(look);

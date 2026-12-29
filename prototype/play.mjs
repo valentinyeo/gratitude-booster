@@ -106,14 +106,37 @@ const scenes = {
     await g.press("ArrowUp", 6);
     await g.press("Enter");
     assert.equal(await g.purse(), 125, "a better feeling pays nothing");
-    assert.equal((await g.d()).inside, "true", "ten statements and a high check-in open it");
+    assert.equal((await g.d()).inside, "true", "a high check-in opens it");
     await g.page.waitForTimeout(8000);
     await g.say(thoughts[10]);
     await g.landed();
     await g.shot("vortex");
+    assert.equal(await g.purse(), 225, "a statement at Positive expectation pays five times as much");
     assert.equal(requests.length, before, "statements are never sent anywhere");
     await g.press("Escape");
     await g.shot("finish");
+  },
+  async edge() {
+    const g = await open();
+    const chain = thoughts.slice(0, 9).map((t) => ({ t, level: 9, held: false }));
+    await g.seed({ phase: "link", sel: 8, level: 8, start: 12, starts: [12], best: 9, checked: 5, gold: 110, trail: [{ level: 12, at: 0 }, { level: 8, at: 5 }], chain });
+    await g.shot("outside");
+    await g.say(thoughts[9]);
+    await g.landed();
+    assert.equal(await g.purse(), 125, "Boredom pays the plain amount");
+    await g.press("ArrowUp");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).depth, (await g.d()).inside], ["1", "false"], "the vortex starts at Contentment");
+    for (const t of thoughts.slice(0, 4)) { await g.say(t); await g.landed(); }
+    assert.equal(await g.purse(), 285, "double dust at Contentment");
+    await g.page.waitForTimeout(3000);
+    await g.shot("edge-contentment");
+    await g.say(thoughts[4]);
+    await g.landed();
+    await g.press("ArrowUp");
+    await g.press("Enter");
+    await g.page.waitForTimeout(3000);
+    await g.shot("edge-hopefulness");
   },
   async faces() {
     const g = await open();
