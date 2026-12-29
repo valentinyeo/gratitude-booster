@@ -9,6 +9,8 @@ mkdirSync("shots", { recursive: true });
 const online = process.argv[2] === "save" ? await account() : null;
 const server = createServer(async (q, r) => {
   if (online && q.url === "/api/save") return online.answer(q, r);
+  const file = { "/app.webmanifest": "application/manifest+json", "/icon-192.png": "image/png", "/icon-512.png": "image/png" }[q.url];
+  if (file) return r.writeHead(200, { "content-type": file }).end(readFileSync(`site${q.url}`));
   r.setHeader("content-type", "text/html");
   r.statusCode = q.url === "/" ? 200 : 204;
   r.end(q.url === "/" ? readFileSync("site/index.html") : "");
@@ -833,6 +835,22 @@ const scenes = {
     assert.match(await g.page.locator("#switches").textContent(), /Plays on when you leave/, "leaving the tab can be set by touch");
     await tap("#switches [data-do=effects]");
     assert.match(await g.page.locator("#switches").textContent(), /Music is off.*Effects are off/);
+    const chrome = await g.page.context().newCDPSession(g.page), app = await chrome.send("Page.getAppManifest");
+    assert.deepEqual([app.errors, JSON.parse(app.data).name], [[], "Gratitude games"], "Chrome can read the app description");
+    const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
+    // Test pages run in a private window, the one thing Chrome may complain about here
+    assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== "in-incognito"), [], "Chrome can install the game");
+    const install = g.page.locator("#switches [data-do=install]");
+    const offered = () => g.page.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.asked = (window.asked ?? 0) + 1; }; dispatchEvent(e); });
+    await g.page.evaluate(() => dispatchEvent(new Event("appinstalled")));
+    assert.equal(await install.count(), 0, "no install button without an offer from Chrome");
+    await offered();
+    await fits(g, "phone-install");
+    await tap("#switches [data-do=install]");
+    assert.deepEqual([await g.page.evaluate(() => window.asked), await install.count()], [1, 0], "the button asks Chrome once");
+    await offered();
+    await g.page.evaluate(() => dispatchEvent(new Event("appinstalled")));
+    assert.equal(await install.count(), 0, "the button goes once the app is installed");
     await tap("#switches .main");
     assert.equal(await g.page.evaluate(() => document.body.classList.contains("open")), false);
     await tap("#bar [data-do=shop]");
