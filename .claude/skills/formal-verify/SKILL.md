@@ -32,4 +32,4 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 3. Push. The `rules` job in `.github/workflows/play.yml` runs the check.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `701bfc6`, green `rules` job in run 52540690826 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds. The change after it (the signed-out warning) left that part alone.
+Last confirmed: commit `701bfc6`, green `rules` job in run 52540690826 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds. The change after it (the signed-out warning and the review fixes) left that part alone.

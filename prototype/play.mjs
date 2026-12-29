@@ -617,7 +617,7 @@ const scenes = {
     const many = ["a quiet flat with a big window for all of the plants and a long table", "good news from the bank", "a lift to the airport", "the right words for the talk", "a calm Monday", "new running shoes", "a surprise", "the missing key", "a good tomato season", "sleep"];
     for (const [i, t] of many.entries()) await type(t, i % 4 ? "#leap" : "#me");
     await g.page.waitForTimeout(1500);
-    for (const [width, height] of [[412, 839], [360, 780], [360, 416], [320, 568], [839, 412]]) {
+    for (const [width, height] of [[412, 839], [360, 780], [360, 560], [360, 416], [320, 568], [839, 412]]) {
       await g.page.setViewportSize({ width, height });
       await g.page.waitForTimeout(700);
       await fits(g, `matphone-${width}x${height}`);
@@ -707,6 +707,11 @@ const scenes = {
     await tap("#bar [data-do=panel]");
     assert.equal(await quiet(), true, "so does the menu");
     await tap("#tabs [data-do=panel]");
+    await tap("#mic");
+    await page.waitForTimeout(500);
+    await tap("#mat section:first-child h2 button");
+    assert.equal(await quiet(), true, "and the full list");
+    await tap("#sheet .shut");
     await page.evaluate(() => { window.refuse = true; });
     await tap("#mic");
     assert.match(await toast(), /Allow the microphone/);

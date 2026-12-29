@@ -531,7 +531,7 @@ function roaming(){roam=!roam;try{localStorage.setItem("climb-roam",roam?"1":"0"
 function steady(){
   if(!cued)return;
   if(outside()){if(songs&&[1,3].includes(tube.getPlayerState())){away=true;tube.pauseVideo();}}
-  else if(away&&!document.hidden){away=false;if(songs)tube.playVideo();}
+  else if(away){away=false;if(songs)tube.playVideo();}
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)deaf();steady();});
 const playing=()=>songs&&cued;
@@ -639,15 +639,15 @@ function flight(was){
   el.animate([{transform:at(was.mat[i]?hands:mid($("say")),1)},{transform:at(hands,1.1),offset:.45},{transform:at(hands,1.1),offset:.6},{transform:at(mid(note??part.firstElementChild),1)}],{duration:950,easing:"ease-in-out"}).onfinish=()=>el.remove();
 }
 /* what floats over the world, so he always stands in the part that is free */
-const free={t:0,b:0,r:0};
+const free={t:0,b:0,r:0};let fitted="";
 function layout(changed){
-  const on=phone.matches,h=document.body.clientHeight,d=document.body.dataset,was=JSON.stringify(free);d.low=on&&h<520;d.tiny=on&&h<=430;
+  const on=phone.matches,h=document.body.clientHeight,d=document.body.dataset;d.low=on&&h<520;d.tiny=on&&h<=430;
   if(on){
     const g=$("stage").getBoundingClientRect(),map=$("map").getBoundingClientRect();
     free.t=$("log").getBoundingClientRect().bottom-g.top;free.b=g.bottom-$("dock").getBoundingClientRect().top;if(!opened())free.r=chooses(S)&&map.width?g.right-map.left:0;
     document.body.style.setProperty("--floor",free.b+"px");
   }else free.t=free.b=free.r=0;
-  if(changed||was!==JSON.stringify(free))notes(S);
+  const now=JSON.stringify([free,h,document.body.clientWidth]);if(changed||now!==fitted){fitted=now;notes(S);}
 }
 /* what each screen of the wheel asks */
 const WHEEL_ASK={
@@ -871,12 +871,12 @@ const turn=(open,side="said")=>{
   if(open){$("thought").blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
   trip(S);fit();
 };
-const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),list:()=>{if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
+const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
   shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
 addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
-$("sheet").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
+$("sheet").addEventListener("click",e=>{const b=e.currentTarget.getBoundingClientRect();if(e.target===e.currentTarget&&e.clientY<b.top)e.currentTarget.close();});
 addEventListener("click",e=>{const on=e.target.closest("[data-do]"),act=on?.dataset.do;if(!act)return;if(act!=="music")rouse();else wake();TAP[act](on);});
 $("say").addEventListener("submit",e=>{e.preventDefault();rouse();enter();});
 const opened=()=>document.body.classList.contains("open");
