@@ -286,7 +286,7 @@ function step(s,e){
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+5)%5};
     case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
-    case "home:new":return s.w?.no?{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}:s;
+    case "home:new":return s.w?.no?{...roll(s,{...blank,again:(s.w.again??0)+1}),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}:s;
     case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
@@ -342,10 +342,9 @@ function merge(base,mine,theirs){
   if(played(theirs)===played(base))return mine;
   const news=x=>extra(x.wheels,base.wheels,JSON.stringify),full=x=>base.w?.no?news(x).find(w=>w.no===base.w.no):null,mineFull=full(mine),theirsFull=full(theirs);
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
-  const over=theirsFull&&mine.w?.no===base.w?.no,changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
+  const going=x=>x.w?.no===base.w?.no&&x.w?.again===base.w?.again,over=theirsFull&&going(mine),changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
-  const anewed=x=>extra(x.past,base.past,line).some(c=>c.t===base.w.spokes[0]?.t&&c.want===base.w.want);
-  const lost=left?extra(left.w.spokes,left.w.no===base.w?.no&&!anewed(left)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
+  const lost=left?extra(left.w.spokes,base.w&&going(left)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once */
   const twice=mineFull&&theirsFull,wish=f=>f?f.want:base.w?.want,mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&c.want===wish(mineFull)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===wish(theirsFull)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
@@ -371,7 +370,7 @@ function tidy(s){
   clean.starts=Array.isArray(s.starts)?s.starts.filter(isLevel):[];const known=new Set(WARDROBE.map(i=>i.id));clean.owned=Array.isArray(s.owned)?s.owned.filter(o=>known.has(o)):[];
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
-  const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0}:null;
+  const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.again)&&{again:w.again}}:null;
   const fits=p=>["title","link","mat"].includes(p)||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings"].includes(s.phase)?s.phase:"home";
   return clean;
