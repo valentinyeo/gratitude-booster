@@ -835,14 +835,6 @@ const scenes = {
     assert.match(await g.page.locator("#switches").textContent(), /Plays on when you leave/, "leaving the tab can be set by touch");
     await tap("#switches [data-do=effects]");
     assert.match(await g.page.locator("#switches").textContent(), /Music is off.*Effects are off/);
-    const chrome = await g.page.context().newCDPSession(g.page), app = await chrome.send("Page.getAppManifest");
-    assert.deepEqual([app.errors, JSON.parse(app.data).name], [[], "Gratitude games"], "Chrome can read the app description");
-    const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
-    // Test pages run in a private window, the one thing Chrome may complain about here
-    assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== "in-incognito"), [], "Chrome can install the game");
-    await g.page.evaluate(() => { document.querySelector("link[rel=manifest]").href = "/none"; });
-    await g.page.waitForTimeout(500);
-    assert.ok((await chrome.send("Page.getInstallabilityErrors")).installabilityErrors.some((e) => e.errorId !== "in-incognito"), "without its app description Chrome says no");
     const install = g.page.locator("#switches [data-do=install]");
     const offered = () => g.page.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.asked = (window.asked ?? 0) + 1; }; dispatchEvent(e); });
     await g.page.evaluate(() => dispatchEvent(new Event("appinstalled")));
@@ -872,6 +864,24 @@ const scenes = {
     }
     await tap("#keys [data-do=enter]");
     await fits(g, "phone-wide-climb");
+  },
+  // The small headless browser calls every page installable, and a private window none, so this one uses the full Chrome with a profile of its own
+  async install() {
+    const own = await chromium.launchPersistentContext("", { channel: "chromium" });
+    const ask = async (broken) => {
+      const page = await own.newPage();
+      if (broken) await page.route("**/", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/<link rel="manifest".*>/, "") }); });
+      await page.goto(url);
+      const chrome = await own.newCDPSession(page), app = await chrome.send("Page.getAppManifest");
+      const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
+      const offered = await page.waitForFunction(() => window.installer, null, { timeout: 15000 }).then(() => true, () => false);
+      return { offered, errors: installabilityErrors.map((e) => e.errorId), name: app.data && JSON.parse(app.data).name, faults: app.errors };
+    };
+    const [game, without] = await Promise.all([ask(false), ask(true)]);
+    console.log({ game, without });
+    assert.deepEqual(game, { offered: true, errors: [], name: "Gratitude games", faults: [] }, "Chrome offers to install the game");
+    assert.ok(!without.offered && without.errors.length, "without its app description Chrome says no");
+    await own.close();
   },
   async moving() {
     const g = await open({ reducedMotion: "reduce" });
