@@ -913,7 +913,16 @@ const scenes = {
 };
 
 const scene = process.argv[2];
-await scenes[scene]();
+// A failing scene says what every open page showed, so a rare miss explains itself
+await scenes[scene]().catch(async (error) => {
+  let n = 0;
+  for (const page of browser.contexts().flatMap((c) => c.pages())) {
+    const seen = await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)) ?? {}; return { ready: document.body.dataset.ready, phase: s.phase, gold: s.gold, chain: s.chain?.map((c) => c.t), said: document.getElementById("toast")?.textContent, box: document.getElementById("thought")?.value, help: document.getElementById("help")?.textContent }; }, key).catch(String);
+    console.log("at the failure", JSON.stringify(seen), problems);
+    await page.screenshot({ path: `shots/failed-${++n}.png` }).catch(() => {});
+  }
+  throw error;
+});
 assert.deepEqual(problems, []);
 console.log(`ok ${scene}`);
 await browser.close();
