@@ -69,6 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #thought{flex:1;min-width:0;background:var(--ink2);border:2px solid var(--soft);border-radius:12px;color:var(--paper);font:inherit;font-size:21px;padding:8px 14px;caret-color:var(--gold);outline:none}
 #thought:focus{border-color:var(--gold)}
 #thought::placeholder{color:var(--soft)}
+#thought:placeholder-shown{text-overflow:ellipsis}
 #help{font-size:16px;color:var(--soft);margin:0}
 kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border-radius:5px;padding:0 .4em}
 [hidden]{display:none!important}
@@ -152,13 +153,12 @@ body.open #veil{opacity:1;visibility:visible}
 <div id="veil" data-do="panel"></div>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
-<main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><div id="games" role="group" aria-labelledby="ask"></div><form id="say"><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-labelledby="ask" placeholder="I appreciate…"><button id="leap" class="main">Leap</button></form><p id="help"></p><div id="keys"></div></main>
+<main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><div id="games" role="group" aria-labelledby="ask"></div><form id="say"><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-labelledby="ask"><button id="leap" class="main">Leap</button></form><p id="help"></p><div id="keys"></div></main>
 <script type="module">
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
 const N=22,CHECK=5,EDGE=7,FLY=3,HOLD=17;
 const POWERS=[[5,"a leaf"],[10,"wings"],[15,"a rainbow trail"],[20,"his own stars"],[25,"butterflies"],[30,"a crown"],[40,"a rainbow halo"],[50,"sunshine"]];
 const WARDROBE=[["strawberry","Strawberry","body",150],["flowers","Flower crown","head",200],["scarf","Cosy scarf","neck",300],["straw","Straw hat","head",400],["melon","Watermelon","body",500],["shades","Sunglasses","eyes",600],["bee","Honey bee","body",800],["balloon","Red balloon","hand",1000],["cape","Hero cape","back",1400],["wizard","Wizard hat","head",1800],["candy","Cotton candy galaxy","body",2500],["gold","Solid gold","body",3500],["rainbow","Rainbow","body",5000],["bow","Bow tie","neck",0,3],["party","Party hat","head",0,7],["angel","Angel halo","head",0,14],["star","Starlight","body",0,30]].map(([id,name,slot,price,days])=>({id,name,slot,price,days}));
-const PROMPTS=[[16,["What feels even a tiny bit kinder to think about?","Who or what has been gentle with you, even once?","What is one small thing that isn't wrong right now?","What feels okay about that?"]],[8,["What went right lately, however small?","What do you have now that you once wanted?","What is working without you having to try?","What feels good about that?"]],[4,["What are you looking forward to?","Who makes life easier for you?","What turned out better than you expected?","What do you love about that?"]],[1,["What do you love so much it makes you grin?","What feels wonderful about being you today?","What could you talk about all night?","What else? Keep going!"]]];
 
 /* ---------- rules: (state, event) -> state ---------- */
 const fresh=(keep={})=>({phase:"home",menu:0,row:0,w:null,wheels:[],sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",day:"",played:"",days:0,last:null,...keep});
@@ -187,7 +187,7 @@ function step(s,e){
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+4)%4};
     case "home:enter":return s.menu===3?{...s,phase:"settings"}:s.menu===2?{...s,phase:"shop",back:"home"}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
-    case "settings:move":return {...s,row:(s.row+e.by+3)%3};
+    case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
     case "title:esc":return {...s,phase:"home",menu:0};
@@ -374,22 +374,22 @@ const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.inc
 const writes=s=>["link","no","want","spoke"].includes(s.phase),chooses=s=>["title","checkin","feel","after"].includes(s.phase),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
 /* the feeling to show on his face and in the sky; on the wheel it lifts with every statement */
 const mood=s=>ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
-const ASKS=[["What do you already believe about this? Keep it big and simple","It's good to know that…"],["What is already true, and feels a little better?","I already…"],["What do you know for sure about this?","I know that…"],["When did something like this work out before?","It worked out when…"],["What is easier than it used to be?","It's easier now to…"],["Who or what is helping you?","I have…"],["What are you getting better at?","I'm getting better at…"],["What do you like about where this is going?","I like that…"],["What could be fun about it?","It could be fun to…"],["What are you looking forward to?","I look forward to…"],["What feels true now that you're rolling?","Now I can feel…"],["Last one. What do you know now?","I know now that…"]];
+const SAY="Enter your positive statement";
 const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 /* name, what it is now, how to change it */
-const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)]];
+const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
 function games(s){
   const set=s.phase==="settings",at=set?s.row:s.menu,open=s.w?.spokes.length,card=(n,title,line)=>`<button data-do="play" data-n="${n}" aria-pressed="${at===n}"><b>${title}</b><span>${line}</span></button>`;
-  $("games").innerHTML=set?PREFS.map(([title,now],n)=>card(n,title,now())).join(""):card(0,"Gratitude streak",s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time")+card(1,"Focus wheel",s.w?.no?`Carry on: ${open} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels")+card(2,"Wardrobe","Dress him up with gold dust")+card(3,"Settings","Music and sounds");
+  $("games").innerHTML=set?PREFS.map(([title,now],n)=>card(n,title,now())).join(""):card(0,"Gratitude streak",s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time")+card(1,"Focus wheel",s.w?.no?`Carry on: ${open} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels")+card(2,"Wardrobe","Dress him up with gold dust")+card(3,"Settings","Music, sounds and AI");
 }
 /* what each screen of the wheel asks */
 const WHEEL_ASK={
-  no:s=>["What is bothering you? Say what you don't want","I don't want…",""],
-  feel:(s,full)=>[`How does that feel right now? ${full}`,"",`About: ${s.w.no}`,[["↑","↓"],"choose honestly"],[["Enter"],"that's it"]],
-  want:s=>["So what do you want instead? It goes in the middle","I want…",`Not this: ${s.w.no}`],
-  spoke:s=>[...ASKS[s.w.spokes.length],phone.matches?`In the middle: ${s.w.want}`:"",[["↓"],s.w.spokes.length?"that one didn't stick":"change the middle"]],
-  after:(s,full)=>{const up=s.w.from-s.sel;return[`The wheel is full. How does it feel now? ${full}`,"",up>0?`Up ${up} from ${name(s.w.from)}.`:up?"Lower is fine too. The wheel still counts.":"Same place is fine. The wheel still counts.",[["↑","↓"],"choose"],[["Enter"],"stack it"]];},
-  stacked:s=>{const w=s.wheels.at(-1),up=w.from-w.to;return[`${name(w.from)} to ${name(w.to)}${up>0?`, up ${up}`:""}. ${times(s.wheels.length,"wheel","wheels")} in your tower`,"",w.want,[["Enter"],"another wheel"]];},
+  no:s=>["What is bothering you? Say what you don't want",""],
+  feel:(s,full)=>[`How does that feel right now? ${full}`,`About: ${s.w.no}`,[["↑","↓"],"choose honestly"],[["Enter"],"that's it"]],
+  want:s=>["So what do you want instead? It goes in the middle",`Not this: ${s.w.no}`],
+  spoke:s=>[SAY,phone.matches?`In the middle: ${s.w.want}`:"",[["↓"],s.w.spokes.length?"that one didn't stick":"change the middle"]],
+  after:(s,full)=>{const up=s.w.from-s.sel;return[`The wheel is full. How does it feel now? ${full}`,up>0?`Up ${up} from ${name(s.w.from)}.`:up?"Lower is fine too. The wheel still counts.":"Same place is fine. The wheel still counts.",[["↑","↓"],"choose"],[["Enter"],"stack it"]];},
+  stacked:s=>{const w=s.wheels.at(-1),up=w.from-w.to;return[`${name(w.from)} to ${name(w.to)}${up>0?`, up ${up}`:""}. ${times(s.wheels.length,"wheel","wheels")} in your tower`,w.want,[["Enter"],"another wheel"]];},
 };
 const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"]};
 /* keys to press on a computer, buttons to tap on a phone */
@@ -421,13 +421,14 @@ function paint(){
     const can=own?on?"take off":"wear":!locked&&short<=0?"buy":"";
     hints(can?"":locked?`You are on day ${streak(s)}`:`${short} more dust to go`,[["←","→"],"browse"],...(can?[[["Enter"],can]]:[]),[["Esc"],"back"]);
   }
+  const idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];$("thought").placeholder=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:"";
   if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>1?"open":"play"]]));}
   if(s.phase==="settings"){games(s);$("ask").textContent="Settings";hints("",[["←","→"],"choose"],[["Enter"],"change"],[["Esc"],"back"]);}
-  if(WHEEL_ASK[s.phase]){const[ask,starts,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;$("thought").placeholder=starts;
-    hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...keys,[["Esc"],"games"]);}
+  if(WHEEL_ASK[s.phase]){const[ask,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;
+    hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,[["Esc"],"games"]);}
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;hints(s.best?`Longest chain: ${s.best}`:"",[["↑","↓"],"choose honestly"],[["Enter"],"start climbing"],[["Esc"],"games"]);}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;hints(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.",[["↑","↓"],"choose"],[["Enter"],"confirm"]);}
-  if(s.phase==="link"){$("thought").placeholder="I appreciate…";const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),[["Esc"],"finish"]);}
+  if(s.phase==="link"){$("ask").textContent=SAY;hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),...lift,[["Esc"],"finish"]);}
   if(s.phase==="finish"){
     const top=jumps(s).reduce((a,b)=>b.up>(a?.up??0)?b:a,null),total=s.start-s.level,set=Math.round(s.starts.reduce((a,b)=>a+b)/s.starts.length);
     const flow=s.chain.filter(c=>c.deep).length;$("ask").textContent=`${n} ${n===1?"statement":"statements"}${flow?`, ${flow} in the vortex`:""}. ${name(s.start)} to ${name(s.level)}${total>0?`, up ${total}`:""}.`;
@@ -468,6 +469,7 @@ function send(e){
   }
   if(e.type==="move"&&(S.menu!==was.menu||S.row!==was.row))bell(CLIMB[was.phase==="settings"?S.row:S.menu]+7,0,.2,.8);
   if(was.phase==="settings"&&e.type==="enter")PREFS[S.row][2]();
+  if(e.type==="enter"&&["link","spoke"].includes(was.phase)&&e.text.trim()&&S!==was)brighten(e.text.trim(),was.phase);
   if(wheeling(S)||wheeling(was))turned(was);
   if(S.phase==="title")V.hold=0;
   if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(depth(S)&&(!depth(was)||inside(S)&&!inside(was)))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0)toast(`Up ${up}`);}
@@ -491,10 +493,51 @@ function turned(was){
     }else{R.fall=0;V.quiet=0;tune([9,5,2,-3,-8],.07,.22,.6);toast("That one didn't stick. Try something softer");}
   }else if(["no","feel","want"].includes(was.phase)&&S.phase!=="home"&&S.phase!==was.phase){tune([0,7],.09,.2,1.2);world?.pop(0,24);}
 }
+/* the AI inside Chrome reads each statement and offers a brighter one. It runs on this computer, so nothing typed is sent anywhere. Without it the game plays the same */
+const COACH={none:"Needs Chrome on a newer computer",off:"Off",on:"On, stays on this computer",failed:"Couldn't start. Try again"};
+const TONGUES=[{type:"text",languages:["en","de"]}],SHAPE={type:"object",properties:{positive:{type:"boolean"},brighter:{type:"string"}},required:["positive","brighter"],additionalProperties:false};
+const pair=(said,positive,brighter)=>[{role:"user",content:said},{role:"assistant",content:JSON.stringify({positive,brighter})}];
+const MIND={expectedInputs:TONGUES,expectedOutputs:TONGUES,initialPrompts:[{role:"system",content:`You help someone reach for better feeling thoughts, in the spirit of Abraham Hicks. They give you one statement. "positive" is true when it already feels good, and false when it is about lack, worry, blame or something unwanted. "brighter" is one statement they could honestly say next: the same subject and the same language, first person, one small believable step happier and more specific, at most 14 words. Say what is wanted or loved, never what is missing. Correct typing mistakes. If the statement is about self-harm or danger, "brighter" is empty.`},
+  ...pair("i like my coffe",true,"I love how the first warm sip of coffee wakes me up gently."),...pair("my job is so stressful",false,"I'm finding small calm moments in my workday."),...pair("ich mag die sonne",true,"Ich liebe es, wie die Sonne mein Gesicht wärmt.")]};
+let coach="none",mind=null,idea=null,reading=null;
+async function coaching(start=false){
+  if(!("LanguageModel" in window)||coach.startsWith("Getting"))return;
+  if(coach==="on"){coach="off";mind?.destroy();mind=null;idea=null;reading?.abort();keep("off");return paint();}
+  const want=localStorage.getItem("climb-ai");
+  try{
+    const has=await LanguageModel.availability(MIND);
+    if(has==="unavailable"){coach="none";return paint();}
+    if(start&&(want==="off"||has!=="available")){
+      coach="off";paint();
+      /* he already said yes to the download, which Chrome only starts after a key or a tap */
+      if(want==="on"){const go=()=>{if(!navigator.userActivation?.isActive)return;removeEventListener("keyup",go);removeEventListener("click",go);if(coach==="off")coaching();};addEventListener("keyup",go);addEventListener("click",go);}
+      return;
+    }
+    if(!start)keep("on");
+    coach="Getting ready";paint();
+    mind=await LanguageModel.create({...MIND,monitor:m=>m.addEventListener("downloadprogress",e=>{if(coach.startsWith("Getting")&&e.loaded<1){coach=`Getting ready, ${Math.floor(e.loaded*100)}%`;if(S.phase==="settings")games(S);}})});
+    coach="on";
+  }catch{coach="failed";}
+  paint();
+}
+const keep=v=>{try{localStorage.setItem("climb-ai",v);}catch{}};
+async function brighten(said,phase){
+  reading?.abort();const taken=idea?.text===said;idea=null;if(!mind||taken)return;
+  const mine=reading=new AbortController(),signal=mine.signal;let talk;
+  try{
+    talk=await mind.clone({signal});
+    const{positive,brighter}=JSON.parse(await talk.prompt(said,{responseConstraint:SHAPE,signal})),text=brighter.trim();
+    if(mine!==reading||!text||text.length>90||text.toLowerCase()===said.toLowerCase())return;
+    idea={said,phase,positive,text};paint();
+  }catch{}finally{talk?.destroy();}
+}
+/* an idea belongs to the statement he just made, so it goes when that statement does */
+const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain).at(-1)?.t===idea.said?idea:null;
+function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);return true;}
 let lastEnter=0,lastKey=Date.now();
 function enter(){const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;if(writes(S))$("thought").value="";send({type:"enter",text});}
 const turn=open=>{document.body.classList.toggle("open",open);document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);if(open)$("thought").blur();fit();};
-const TAP={up:()=>send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter,esc:()=>send({type:"esc"}),
+const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter,esc:()=>send({type:"esc"}),
   shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo()};
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
 addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
@@ -513,7 +556,7 @@ addEventListener("keydown",e=>{
   if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const typing=writes(S);
   if(e.key==="Enter"){e.preventDefault();if(!e.repeat)enter();}
-  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(S.phase==="spoke"&&(e.repeat||$("thought").value))return;send({type:"move",by:e.key==="ArrowUp"?-1:1});}
+  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value))return;send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();$("said").scrollBy(0,(e.key==="PageUp"?-.8:.8)*$("said").clientHeight);}
   else if(e.key==="Tab"){e.preventDefault();if(!e.repeat){if(e.shiftKey)effects(true);else music();}}
@@ -837,7 +880,7 @@ function sky(){
   };
 }
 if(T)world=sky();else toast("The 3D world couldn't load. Check your connection and reload");
-paint();settle();effects();if(S.last&&S.phase==="home"&&S.played!==S.day)toast(recap(S.last),9000);document.fonts.ready.then(()=>{trip(S);fit();});document.body.dataset.ready=!!world;
+paint();settle();effects();coaching(true);if(S.last&&S.phase==="home"&&S.played!==S.day)toast(recap(S.last),9000);document.fonts.ready.then(()=>{trip(S);fit();});document.body.dataset.ready=!!world;
 let then=performance.now();
 function frame(now){const real=clamp((now-then)/1000,0,1),dt=Math.min(real,.05);then=now;momentum(real);advance(dt);scenery(real);if(world){world.frame(dt);words();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

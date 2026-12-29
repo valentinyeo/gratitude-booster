@@ -20,6 +20,22 @@ const stub = `window.YT = { Player: class {
   playVideo() { this.note("play"); this.now(1); } pauseVideo() { this.note("pause"); this.now(2); }
   nextVideo() { this.i++; this.note("next"); this.now(1); }
 } }; window.onYouTubeIframeAPIReady();`;
+// Stands in for the AI inside Chrome, which the test machines don't have. It proves the wiring, not the quality of the words.
+const brain = `window.asked = []; window.LanguageModel = {
+  availability: async () => localStorage.getItem("brain") ?? "downloadable",
+  create: async (o) => {
+    const m = new EventTarget(); o.monitor(m);
+    if (!localStorage.getItem("brain")) for (const loaded of [0, .4, 1]) { m.dispatchEvent(Object.assign(new Event("downloadprogress"), { loaded })); await new Promise((r) => setTimeout(r, 700)); }
+    localStorage.setItem("brain", "available");
+    return { destroy() {}, clone: async () => ({ destroy() {}, prompt: async (said, { signal }) => {
+      window.asked.push(said);
+      await new Promise((r) => setTimeout(r, said.includes("slow") ? 1500 : 100));
+      signal.throwIfAborted();
+      if (said.includes("broken")) return "not json";
+      return JSON.stringify({ positive: !said.includes("hate"), brighter: "I love more of: " + said });
+    } }) };
+  },
+};`;
 const problems = [], requests = [];
 
 async function open({ youtube = false, ...options } = {}) {
@@ -414,6 +430,86 @@ const scenes = {
     await g.press("Enter");
     assert.equal(await log(), null, "music that is off loads nothing at all");
     assert.match(await label(), /music is off/);
+  },
+  async bright() {
+    const g = await open();
+    const box = g.page.locator("#thought"), ghost = () => box.getAttribute("placeholder"), row = () => g.page.locator("#games button").nth(3).textContent();
+    const ask = () => g.page.locator("#ask").textContent();
+    const home = async () => { for (const k of ["Escape", "Enter", "Escape"]) await g.press(k); assert.equal((await g.d()).phase, "home"); };
+    await g.press("Enter");
+    assert.deepEqual([await ask(), await ghost()], ["Enter your positive statement", ""], "one plain line and an empty box");
+    await g.say("warm socks");
+    await g.shot("bright-without");
+    assert.equal(await ghost(), "", "without the AI nothing is offered and the game plays the same");
+    await g.page.addInitScript(brain);
+    await g.page.reload();
+    await g.ready();
+    await g.say("a good cup of tea");
+    assert.deepEqual(await g.page.evaluate(() => window.asked), [], "no download and no reading before he says yes");
+    await home();
+    for (const k of ["ArrowLeft", "Enter", "ArrowLeft"]) await g.press(k);
+    assert.match(await row(), /Brighter words.*Off/);
+    await g.press("Enter");
+    await g.page.waitForTimeout(700);
+    assert.match(await row(), /Getting ready, 40%/);
+    await g.shot("bright-loading");
+    await g.page.waitForFunction(() => /On, stays/.test(document.getElementById("games").textContent));
+    await g.shot("bright-settings");
+    for (const k of ["Escape", "ArrowRight", "Enter", "Enter"]) await g.press(k);
+    assert.equal((await g.d()).phase, "link");
+    const before = requests.length;
+    await g.say("the sun on the table");
+    await g.page.waitForTimeout(300);
+    assert.equal(await ghost(), "Even brighter: I love more of: the sun on the table");
+    await g.page.waitForTimeout(1200);
+    await g.shot("bright-offer");
+    const links = +(await g.d()).links;
+    await g.page.keyboard.type("my own");
+    await g.press("ArrowUp");
+    assert.equal(await box.inputValue(), "my own", "his own words are never replaced");
+    await box.fill("");
+    await g.press("ArrowUp");
+    assert.equal(await box.inputValue(), "I love more of: the sun on the table");
+    assert.equal(+(await g.d()).links, links, "taking the words sends nothing until he presses Enter");
+    await g.press("Enter");
+    assert.equal(+(await g.d()).links, links + 1, "the brighter words are one more statement");
+    await g.page.waitForTimeout(300);
+    assert.equal(await ghost(), "", "his own words come next");
+    await g.say("i hate mondays");
+    await g.page.waitForTimeout(300);
+    assert.match(await ghost(), /^A kinder way to say it: /, "a gloomy statement still counts and gets a kinder one");
+    await g.say("slow tea");
+    await home();
+    await g.page.waitForTimeout(1700);
+    for (const k of ["ArrowRight", "Enter"]) await g.press(k);
+    assert.equal((await g.d()).phase, "no");
+    assert.equal(await ask(), "What is bothering you? Say what you don't want");
+    await g.say("too much noise");
+    await g.press("Enter");
+    await g.say("a calm home");
+    assert.deepEqual([(await g.d()).phase, await ask(), await ghost()], ["spoke", "Enter your positive statement", ""]);
+    await g.say("slow evenings");
+    await g.say("quiet mornings");
+    await g.page.waitForTimeout(1700);
+    assert.equal(await ghost(), "Even brighter: I love more of: quiet mornings", "only the newest statement gets an answer");
+    await g.shot("bright-wheel");
+    await g.press("ArrowDown");
+    assert.equal(await ghost(), "", "the offer goes when its statement does");
+    await g.say("a broken answer");
+    await g.page.waitForTimeout(300);
+    assert.equal(await ghost(), "", "a broken answer is left out");
+    assert.equal(requests.length, before, "statements are never sent anywhere");
+    await g.page.reload();
+    await g.ready();
+    await g.say("fresh air");
+    await g.page.waitForTimeout(300);
+    assert.match(await ghost(), /fresh air/, "it stays on after a reload");
+    await g.press("Escape");
+    for (const k of ["ArrowRight", "ArrowRight", "Enter", "Enter"]) await g.press(k);
+    assert.match(await row(), /Off/);
+    await g.page.reload();
+    await g.ready();
+    assert.match(await row(), /Off/, "off stays off");
   },
   async youtube() {
     const g = await open({ youtube: true });
