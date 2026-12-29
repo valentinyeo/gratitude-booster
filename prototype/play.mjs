@@ -72,7 +72,23 @@ async function open({ youtube = false, ...options } = {}) {
   };
 }
 
+const places = async (level, names) => {
+  const g = await open();
+  await g.seed({ phase: "link", sel: level, level, start: 14, starts: [14], best: 6, checked: 5, gold: 60, trail: [{ level: 14, at: 0 }, { level, at: 5 }], chain: thoughts.slice(0, 6).map((t) => ({ t, level, held: true, deep: 8 - level, paid: 10 })) });
+  for (const [i, name] of names.entries()) {
+    await g.page.waitForFunction((n) => document.body.dataset.place === n, name, { timeout: 60000 });
+    if (!i) await g.page.waitForTimeout(3000);
+    await g.shot(name.replaceAll(" ", "-"));
+  }
+  await g.page.waitForFunction(() => document.body.dataset.place === "", null, { timeout: 40000 });
+  await g.page.waitForTimeout(1500);
+  await g.shot(`changing-${level}`);
+};
+
 const scenes = {
+  places7: () => places(7, ["morning meadow", "mountain lake", "sunny beach"]),
+  places4: () => places(4, ["sunny beach", "after the rain", "blossom hills"]),
+  places1: () => places(1, ["sunset sea", "balloon morning", "sunburst"]),
   async climb() {
     const g = await open();
     await g.press("ArrowDown", 2);

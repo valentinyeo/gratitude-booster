@@ -7,11 +7,12 @@ description: Play the gratitude game by keyboard in a real browser on GitHub Act
 
 Never run the browser on the shared server. GitHub Actions runs it.
 
-1. Commit and push to `main`. `.github/workflows/play.yml` runs nine scenes from `prototype/play.mjs` at the same time.
+1. Commit and push to `main`. `.github/workflows/play.yml` runs twelve scenes from `prototype/play.mjs` at the same time.
 2. The scenes use only the keyboard:
    - `climb`: every statement moves him one stair, check-in comes after five, a high check-in opens the vortex, and nothing typed leaves the page
    - `edge`: the vortex starts at Contentment, shows itself on the stairs, and pays more
    - `momentum`: quick statements all turn gold together after 17 seconds, and 68 seconds pays a bonus
+   - `places7`, `places4`, `places1`: the painted places at Contentment, Positive expectation and Joy, changing by themselves
    - `faces`: pictures of his face from Fear to Joy
    - `long`: a 32-stair climb, all rewards, the jump history, the full statement list, and a lower check-in that keeps every stair
    - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Shift Tab turns it off
