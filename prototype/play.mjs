@@ -13,7 +13,8 @@ const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who ca
 const stub = `window.YT = { Player: class {
   constructor(id, o) { this.log = []; window.deck = this; this.o = o; this.i = 0; setTimeout(() => o.events.onReady({ target: this }), 50); }
   note(t) { this.log.push(t); }
-  now(s) { setTimeout(() => this.o.events.onStateChange({ data: s, target: this })); }
+  now(s) { this.state = s; setTimeout(() => this.o.events.onStateChange({ data: s, target: this })); }
+  getPlayerState() { return this.state; }
   setVolume(v) { this.note("volume " + v); } setLoop() {} getPlaylist() { return this.list; } getPlaylistIndex() { return this.i; }
   loadPlaylist(p) { this.list = [1, 2, 3]; this.i = p.index ?? 0; this.note("load " + p.list + " from " + this.i); this.now(1); }
   playVideo() { this.note("play"); this.now(1); } pauseVideo() { this.note("pause"); this.now(2); }
@@ -369,9 +370,40 @@ const scenes = {
     assert.equal((await log()).at(-1), "play");
     await g.press("ArrowRight");
     assert.equal((await log()).at(-1), "next");
+    const leave = (hidden) => g.page.evaluate((hidden) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden).then(() => g.page.waitForTimeout(150));
+    const count = async (t) => (await log()).filter((x) => x === t).length;
+    const [plays, pauses] = [await count("play"), await count("pause")];
+    await leave(true);
+    assert.equal(await count("pause"), pauses + 1, "leaving the tab pauses the music");
+    await leave(false);
+    assert.equal(await count("play"), plays + 1, "coming back starts it again");
+    await g.page.evaluate(() => window.deck.pauseVideo());
+    await leave(true);
+    await leave(false);
+    assert.equal(await count("play"), plays + 1, "music he paused himself stays paused");
+    await g.page.evaluate(() => window.deck.playVideo());
+    for (const k of ["Escape", "Enter", "Escape", "ArrowLeft", "Enter"]) await g.press(k);
+    assert.equal((await g.d()).phase, "settings");
+    assert.match(await g.page.locator("#games").textContent(), /Music.*On.*When you leave this tab.*Music pauses.*Sound effects.*On/);
+    await g.press("ArrowRight");
+    await g.press("Enter");
+    await g.shot("settings");
+    assert.match(await g.page.locator("#games").textContent(), /Music keeps playing/);
+    const still = await count("pause");
+    await leave(true);
+    await leave(false);
+    assert.equal(await count("pause"), still, "it keeps playing when he chose that");
+    await g.press("Enter");
+    assert.match(await g.page.locator("#games").textContent(), /Music pauses/);
+    for (const k of ["Escape", "ArrowRight", "Enter", "Enter"]) await g.press(k);
+    assert.equal((await g.d()).phase, "link", "from settings back into the game");
+    const skipped = await count("next");
     await g.page.keyboard.type("half a thought");
     await g.press("ArrowRight");
-    assert.equal((await log()).filter((t) => t === "next").length, 1, "the arrow moves the cursor while typing");
+    assert.equal(await count("next"), skipped, "the arrow moves the cursor while typing");
     await g.page.reload();
     await g.ready();
     await g.press("Enter");
@@ -538,6 +570,8 @@ const scenes = {
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 5);
     await tap("#switches [data-do=music]");
     assert.equal(await g.page.evaluate(() => window.deck.log.at(-1)), "pause", "music can be switched off by touch");
+    await tap("#switches [data-do=roam]");
+    assert.match(await g.page.locator("#switches").textContent(), /Plays on when you leave/, "leaving the tab can be set by touch");
     await tap("#switches [data-do=effects]");
     assert.match(await g.page.locator("#switches").textContent(), /Music is off.*Effects are off/);
     await tap("#switches .main");

@@ -29,4 +29,4 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 3. Push. The `rules` job in `.github/workflows/play.yml` runs the check.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `1c79f0c`, green `rules` job in run 52492080277. To see whether the rules moved since, diff the part of `prototype/climb.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
+Last confirmed: commit `daed410`, green `rules` job in run 52493481483. To see whether the rules moved since, diff the part of `prototype/climb.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.

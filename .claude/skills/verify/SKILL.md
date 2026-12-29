@@ -19,7 +19,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `faces`: pictures of his face from Fear to Joy
    - `long`: a 32-stair climb, all rewards, the jump history, the full statement list, and a lower check-in that keeps every stair
    - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Shift Tab turns it off
-   - `music`: with a stand-in player, the playlist starts on the first key, Tab and Shift Tab switch music and effects separately, and the choice survives a reload
+   - `music`: with a stand-in player, the playlist starts on the first key, Tab and Shift Tab switch music and effects separately, the choice survives a reload, leaving the tab pauses the music, and Settings can change that
    - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
    - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, and every button is at least 44 px high
