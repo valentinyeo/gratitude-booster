@@ -17,7 +17,8 @@ const server = createServer(async (q, r) => {
 }).listen(8123);
 const url = "http://localhost:8123/";
 const key = "climb-prototype-2";
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream"] });
+// Only the full Chrome has a microphone to stand in for, the small headless one has none
+const browser = await chromium.launch({ ...(process.argv[2] === "hear" && { channel: "chromium" }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream"] });
 const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who calls back", "that long walk", "how the air smelled", "having time today", "music in the morning", "learning new things", "a good night's sleep", "everything ahead", "this very moment"];
 const stub = `window.YT = { Player: class {
   constructor(id, o) { this.log = []; window.deck = this; this.o = o; this.i = 0; setTimeout(() => o.events.onReady({ target: this }), 50); }
@@ -128,7 +129,7 @@ const fits = async (g, name) => {
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
     for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
-      if (!seen(el) || el.closest("[inert]")) continue;
+      if (!seen(el) || el.closest("[inert]") || document.getElementById("sheet").open && !el.closest("#sheet")) continue;
       const listed = !touch && el.closest("#mat"); // on a computer the placemat scrolls, and a mouse can hit a smaller line
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
@@ -656,7 +657,6 @@ const scenes = {
     const box = () => page.locator("#thought").inputValue(), hint = () => page.locator("#thought").getAttribute("placeholder"), log = () => page.evaluate(() => window.deck.log.at(-1)), toast = () => page.locator("#toast").textContent();
     const quiet = () => page.evaluate(() => window.lines.every((t) => t.readyState === "ended"));
     const back = () => page.waitForFunction(() => document.getElementById("mic").getAttribute("aria-label") === "Dictate", null, { timeout: 15000 });
-    console.log("the browser has", await page.evaluate(async () => { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }), r = new MediaRecorder(s); r.start(); r.stop(); s.getTracks().forEach((t) => t.stop()); return "a microphone, " + r.mimeType; } catch (e) { return `${e.name}, ${e.message}`; } }));
     await tap("#mat section:first-child h2 button"); // the first tap starts the music
     await page.keyboard.press("Escape");
     await page.waitForTimeout(700);
