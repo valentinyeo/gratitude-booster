@@ -756,7 +756,7 @@ function fit(){$("more").hidden=$("said").scrollHeight<=$("said").clientHeight+1
 function send(e){
   /* the first arrow only shows where he is, the next ones move */
   if(e.type==="move"&&unpicked(S)){picked=S.phase;rung(S.sel,true);return paint();}
-  const was=S;S=step(S,e);if(sure&&S!==was)unsure();
+  const was=S;S=step(S,e);
   if(S===was){if(S.phase==="shop"&&e.type==="enter"){bell(-5,0,.2);const it=WARDROBE[S.pick];toast(it.days?`Play ${it.days} days in a row and it's his`:`${it.price-S.gold} more dust and it's his`);}return;}
   if(S.played!==was.played&&S.played===S.day){const g=gift(S.days),won=WARDROBE.find(w=>w.days&&S.owned.includes(w.id)&&!was.owned.includes(w.id));setTimeout(()=>{toast(`Day ${S.days} in a row! ${g} dust for you${won?`, and a ${won.name.toLowerCase()}`:""}`,5000);payout(g);tune([0,4,7,12,16,19,24],.1,.2,2);world?.pop(V.n,120);},1900);}
   if(was.phase==="shop"&&S.owned.length>was.owned.length){settle();toast(`${WARDROBE[S.pick].name} is his forever`);tune([0,4,7,12,16,19],.08,.24,1.8);V.joy=1;V.gust=1.4;world?.pop(V.n,160);}
@@ -853,7 +853,7 @@ async function brighten(said,phase){
 const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain).at(-1)?.t===idea.said?idea:null;
 function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);tools();return true;}
 const anewWheel=()=>{const n=S.w?.spokes.length;send({type:"new"});toast(n?`A fresh wheel. Your ${times(n,"statement is","statements are")} kept`:"A fresh wheel");};
-/* starting over from inside the wheel asks for a second press, so a slip never takes the wheel away. Anything else he does in between takes the question back */
+/* starting over from inside the wheel asks for a second press, so a slip never takes the wheel away. Any other key or tap in between takes the question back */
 const canRestart=s=>["feel","want","spoke","after"].includes(s.phase);let sure=0;
 function unsure(){clearTimeout(sure);sure=0;document.body.dataset.sure=false;}
 function restart(){
@@ -861,8 +861,10 @@ function restart(){
   if(sure){unsure();return anewWheel();}
   sure=setTimeout(unsure,4000);document.body.dataset.sure=true;bell(0,0,.2);toast(phone.matches?"Start over? Tap again":"Start over? Press it again",4000);
 }
+addEventListener("pointerdown",e=>{if(sure&&!e.target.closest("[data-do=over]"))unsure();},true);
+addEventListener("keydown",e=>{if(sure&&e.key!=="Shift"&&!(e.shiftKey&&e.key==="Enter"))unsure();},true);
 let lastEnter=0,lastKey=Date.now();
-function enter(type="enter"){const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;
+function enter(type="enter"){if(sure)unsure();const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;
   if(mic){if(!mic.writing||!text.trim())return void(mic.writing||dictate());deaf();}
   if(phone.matches&&S.phase==="mat"&&!text.trim())return $("thought").focus();
   if(unpicked(S)){bell(-5,0,.2);toast(phone.matches?"Pick how it feels first":"Pick how it feels first, with ↑ and ↓");return;}
@@ -929,7 +931,7 @@ addEventListener("keydown",e=>{
   V.quiet=0;if(e.key!=="Escape"){wake();if(songs&&!tube&&e.key!=="Tab")spin();}
   if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const typing=writes(S);
-  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&e.shiftKey&&canRestart(S)&&!(typing&&$("thought").value.trim()))restart();else if(!e.repeat)enter(e.shiftKey&&S.phase==="mat"?"keep":"enter");}
+  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&e.shiftKey&&!mic&&canRestart(S)&&!(typing&&$("thought").value.trim()))restart();else if(!e.repeat)enter(e.shiftKey&&S.phase==="mat"?"keep":"enter");}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value)||S.phase==="mat"&&$("thought").value)return;send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(S.phase==="home"&&S.w?.no&&!e.repeat&&e.key.toLowerCase()==="n"){e.preventDefault();anewWheel();}
