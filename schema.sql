@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS saves (
+  email TEXT NOT NULL,
+  day TEXT NOT NULL,
+  rev INTEGER NOT NULL,
+  doc TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (email, day)
+);

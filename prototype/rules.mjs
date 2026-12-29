@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const page = readFileSync("prototype/climb.html", "utf8");
+const page = readFileSync("site/index.html", "utf8");
 const constants = page.match(/^const N=.*$/m)[0];
 const wardrobe = `const WARDROBE=[{id:"a",slot:"body",price:20},{id:"b",slot:"head",price:60},{id:"c",slot:"neck",price:0,days:3}];`;
 const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="));
@@ -90,7 +90,47 @@ function wheel(source) {
   return states;
 }
 
+// Two devices start from the same save and each play on without the other. Every pair of plays is combined, in both directions
+function devices(source) {
+  const { fresh, step, merge, lacks } = new Function(`${source};return{fresh,step,merge,lacks}`)();
+  const x = { type: "enter", text: "x" }, esc = { type: "esc" }, next = { type: "move", by: 1 }, back = { type: "move", by: -1 }, shop = { type: "shop" }, beat = { type: "beat" };
+  const today = { day: "2026-01-02", played: "2026-01-02", days: 2 };
+  const wheelAt = (n) => ({ no: "n", from: 9, want: "w", spokes: Array.from({ length: n }, (_, i) => ({ t: "s" + i })), peak: n });
+  const bases = [
+    fresh({ ...today, phase: "link", chain: [{ t: "a", held: true }], past: [{ t: "p", day: "2026-01-01" }], gold: 100 }),
+    fresh({ ...today, phase: "spoke", w: wheelAt(11), wheels: [{ no: "z", day: "2026-01-01" }], gold: 100 }),
+    fresh({ ...today, day: "2026-01-02", played: "2026-01-01", days: 1, phase: "home", menu: 1, w: wheelAt(3), gold: 100, owned: ["b"] }),
+  ];
+  const plays = [[]];
+  for (const p of plays) if (p.length < 4) for (const e of [x, esc, next, back, shop, beat]) plays.push([...p, e]);
+  const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
+  let pairs = 0;
+  for (const base of bases) {
+    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    const some = ends.filter((_, i) => i % 7 === 0);
+    for (const mine of ends) {
+      assert.ok([mine, base].includes(merge(base, mine, base)), "nothing new elsewhere changes nothing");
+      for (const theirs of some) {
+        pairs++;
+        const both = merge(base, mine, theirs), old = all(base), have = all(both);
+        for (const list of [all(mine), all(theirs)]) for (const t of list) assert.ok(have.includes(t), "no statement is lost between two devices");
+        for (const t of new Set(have)) assert.ok(count(have, t) <= count(all(mine), t) + count(all(theirs), t) - count(old, t) + (base.w ? 1 : 0), "no statement is doubled between two devices");
+        assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
+        assert.equal(merge(base, theirs, mine).gold, both.gold, "the order of saving does not change the dust");
+        assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length, "every finished wheel is on the tower");
+        assert.ok([...mine.owned, ...theirs.owned].every((o) => both.owned.includes(o)), "every outfit is kept");
+        assert.ok(both.days >= Math.max(mine.days, theirs.days), "the days in a row survive");
+        const at = both.phase === "shop" ? both.back : both.phase;
+        if (["no", "feel", "want", "spoke", "after"].includes(at)) assert.equal(at, both.w && lacks(both.w), "the wheel asks what it lacks");
+        for (const c of [...(mine.w?.spokes ?? []), ...(theirs.w?.spokes ?? [])]) if (!base.w?.spokes.some((o) => o.t === c.t)) assert.ok(both.w?.spokes.some((o) => o.t === c.t) || both.past.some((o) => o.t === c.t), "no spoke is lost between two devices");
+      }
+    }
+  }
+  return pairs;
+}
+
 function explore(source) {
+  devices(source);
   month(source);
   wheel(source);
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
@@ -139,7 +179,14 @@ function explore(source) {
 const source = constants + wardrobe + rules;
 console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
 
+console.log(`ok two devices: ${devices(source)} pairs`);
+
 const breaks = [
+  ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
+  ["...extra(spoken(theirs),spoken(base),line),", "", /no statement is lost/],
+  ["...extra(mine.wheels,base.wheels,JSON.stringify)", "...mine.wheels", /on the tower/],
+  [",...lost]", "]", /no spoke is lost/],
+  ["...theirs.owned])", "])", /every outfit is kept/],
   ["past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],", "", /keeps dust and statements/],
   ["if(!own&&(it.days||s.gold<it.price))return s;", "", /never goes below zero/],
   ["owned:s.owned,", "", /day gift comes/],

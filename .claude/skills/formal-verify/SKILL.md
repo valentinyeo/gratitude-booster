@@ -5,7 +5,7 @@ description: Exhaustively check the climb rules (check-ins, chain, vortex gate) 
 
 # Check the rules
 
-`prototype/rules.mjs` takes the real `step` function out of `prototype/climb.html` and explores every state reachable from five starting feelings, with chains of up to 11 links and a two-outfit wardrobe.
+`prototype/rules.mjs` takes the real `step` function out of `site/index.html` and explores every state reachable from five starting feelings, with chains of up to 11 links and a two-outfit wardrobe.
 
 It proves, within that bound:
 
@@ -19,14 +19,15 @@ It proves, within that bound:
 - an outfit costs its price, is kept forever, and dust never goes below zero
 - the vortex can be reached
 - on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
+- when two devices play on from the same save, combining them keeps every statement, wheel, spoke and outfit, and counts dust once (every pair of up to four moves against a seventh of the others, from three saves)
 
-It then breaks the rules twenty-one ways on purpose and confirms each break is caught.
+It then breaks the rules twenty-six ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 
-1. Change the rules in `prototype/climb.html`.
+1. Change the rules in `site/index.html`.
 2. Update the assertions if the intended rules changed.
 3. Push. The `rules` job in `.github/workflows/play.yml` runs the check.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `91b312a`, green `rules` job in run 52494665251. To see whether the rules moved since, diff the part of `prototype/climb.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
+Last confirmed: commit `91b312a`, green `rules` job in run 52494665251. To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.

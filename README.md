@@ -2,6 +2,6 @@
 
 A keyboard-only browser game. You chain grateful thoughts, check in with how you feel, and climb the 22-step emotional guidance scale into the vortex.
 
-`prototype/climb.html` is a throwaway prototype. The real game will be built on Rat Stack. `prototype/play.mjs` plays it by keyboard on GitHub Actions and saves screenshots.
+`site/index.html` is the whole game, still a prototype. The real one will be built on Rat Stack. `site/_worker.js` keeps each player's save in Cloudflare D1, behind a Cloudflare Access sign-in. `prototype/play.mjs` plays the game by keyboard on GitHub Actions and saves screenshots. `prototype/climb.html` is the old address, which hands its progress over to the new one.
 
-Thoughts stay in the browser's local storage. The page never sends them anywhere.
+Thoughts are saved in the browser and in the player's own account, one row per day, so every day is a backup. They go nowhere else.

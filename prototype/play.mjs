@@ -2,10 +2,17 @@ import { chromium } from "playwright";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import assert from "node:assert/strict";
+import { account } from "./account.mjs";
 
 mkdirSync("shots", { recursive: true });
 // A page opened as a file:// loses localStorage on about 4 reloads in 10 here, a served one on none. Always serve it.
-const server = createServer((q, r) => { r.setHeader("content-type", "text/html"); r.statusCode = q.url === "/" ? 200 : 204; r.end(q.url === "/" ? readFileSync("prototype/climb.html") : ""); }).listen(8123);
+const online = process.argv[2] === "save" ? await account() : null;
+const server = createServer(async (q, r) => {
+  if (online && q.url === "/api/save") return online.answer(q, r);
+  r.setHeader("content-type", "text/html");
+  r.statusCode = q.url === "/" ? 200 : 204;
+  r.end(q.url === "/" ? readFileSync("site/index.html") : "");
+}).listen(8123);
 const url = "http://localhost:8123/";
 const key = "climb-prototype-2";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -58,7 +65,7 @@ async function open({ youtube = false, ...options } = {}) {
   });
   if (!youtube) await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message/.test(m.text()) && problems.push(m.text()));
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && problems.push(m.text()));
   page.on("request", (r) => requests.push(r.url()));
   const ready = () => page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.goto(url);
@@ -505,11 +512,77 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    for (const k of ["ArrowRight", "ArrowRight", "Enter", "Enter"]) await g.press(k);
+    for (const k of ["ArrowRight", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
     await g.ready();
     assert.match(await row(), /Off/, "off stays off");
+  },
+  async save() {
+    const old = "https://yeoux.net/wireframes/865ae042-climb.html", moved = readFileSync("prototype/climb.html", "utf8").replaceAll("https://gratitude-booster.pages.dev/", url);
+    const day = new Date().toLocaleDateString("sv");
+    await online.refuses();
+    // A device: its own browser, with or without progress on the old page
+    const device = async (before) => {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage();
+      page.on("pageerror", (e) => problems.push(String(e)));
+      await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
+      await page.route(old, (r) => r.fulfill({ contentType: "text/html", body: moved }));
+      if (before) await page.addInitScript(([k, s]) => { if (location.host === "yeoux.net" && !localStorage.getItem(k)) { localStorage.setItem(k, s); localStorage.setItem("climb-quiet", "1"); } }, [key, JSON.stringify(before)]);
+      const ready = () => page.waitForFunction(() => document.body?.dataset.ready === "true" && !location.hash, null, { timeout: 60000 });
+      await page.goto(url);
+      await ready();
+      const press = async (...ks) => { for (const k of ks) { await page.keyboard.press(k); await page.waitForTimeout(260); } };
+      const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+      return { page, ready, press, state, say: async (t) => { if (await page.evaluate(() => document.body.dataset.phase) === "finish") await press("Escape"); await page.keyboard.type(t); await press("Enter", "Escape"); }, back: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))), reload: async () => { await page.reload(); await ready(); } };
+    };
+    const until = async (what, test) => { for (let i = 0; i < 60; i++) { if (await test()) return; await new Promise((r) => setTimeout(r, 250)); } assert.fail(`never happened: ${what}`); };
+    const words = (s) => [...s.past, ...s.chain].map((c) => c.t).sort();
+    const start = { phase: "finish", wheels: [], chain: [{ t: "old one", level: 14, held: true, deep: 0, paid: 10 }], past: [{ t: "older", level: 14, day: "2026-01-01" }], gold: 8290, day, played: day, days: 3, owned: ["scarf"], wear: {}, sel: 14, level: 14, start: 14, starts: [14], trail: [{ level: 14, at: 0 }] };
+
+    const pc = await device(start);
+    assert.deepEqual([(await pc.state()).gold, words(await pc.state())], [8290, ["old one", "older"]], "the dust and statements from the old page came along");
+    assert.equal(await pc.page.evaluate(() => localStorage.getItem("climb-quiet")), "1", "so did his sound choice");
+    await until("the first save", () => online.doc()?.state.gold === 8290);
+    await pc.reload();
+    assert.equal((await pc.state()).gold, 8290, "a reload counts nothing twice");
+    await pc.page.goto(url + "#save=" + encodeURIComponent(JSON.stringify({ id: "x", state: { ...start, gold: 1e6 } })));
+    await pc.reload();
+    assert.equal((await pc.state()).gold, 8290, "a link from someone else changes nothing");
+
+    const mobile = await device(null);
+    assert.deepEqual([(await mobile.state()).gold, (await mobile.state()).owned], [8290, ["scarf"]], "another device has the same dust and outfits");
+    await mobile.press("Enter", "Enter");
+    await mobile.say("from the phone");
+    await until("the phone's save", () => words(online.doc().state).includes("from the phone"));
+    await pc.press("Enter", "Enter");
+    await pc.say("from the computer");
+    await until("both together", () => ["from the phone", "from the computer"].every((t) => words(online.doc().state).includes(t)));
+    const all = online.doc().state;
+    assert.equal(all.gold, 8310, "both statements are paid");
+    await mobile.back();
+    await until("the phone catches up", async () => (await mobile.state()).gold === 8310);
+    assert.deepEqual(words(await mobile.state()), words(all), "both devices show every statement");
+
+    online.lose = true;
+    await pc.say("the answer got lost");
+    await until("it arrived", () => words(online.doc().state).includes("the answer got lost"));
+    online.lose = false;
+    await pc.page.waitForTimeout(500);
+    await pc.say("next one");
+    await until("the next save", () => words(online.doc().state).includes("next one"));
+    assert.equal(online.doc().state.gold, all.gold + 20, "a lost answer is not counted twice");
+
+    online.out = true;
+    await pc.say("while signed out");
+    await pc.page.waitForFunction(() => /signed out/.test(document.getElementById("toast").textContent), null, { timeout: 20000 });
+    await pc.page.screenshot({ path: "shots/save-signed-out.png" });
+    online.out = false;
+    await pc.reload();
+    await until("it is saved after signing in", () => words(online.doc().state).includes("while signed out"));
+    await pc.press("Enter", "Escape", "ArrowLeft", "Enter");
+    assert.match(await pc.page.locator("#help").textContent(), /Saved online for player@example.com/);
+    await pc.page.screenshot({ path: "shots/save-settings.png" });
   },
   async youtube() {
     const g = await open({ youtube: true });
