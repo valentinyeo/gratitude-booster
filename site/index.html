@@ -264,7 +264,8 @@ const before=day=>new Date(Date.parse(day+"T12:00Z")-864e5).toISOString().slice(
 const streak=s=>s.played===s.day||s.played===before(s.day)?s.days:0;
 /* focus wheel: s.w is the wheel he is on, s.wheels the finished tower. The next question always follows from what the wheel still lacks */
 const SPOKES=12,lap=n=>10+5*Math.floor((n-1)/3),bonus=k=>200*Math.min(k,5),wheelsToday=s=>s.wheels.filter(w=>w.day===s.day).length;
-const blank={no:"",from:0,want:"",spokes:[],peak:0};
+/* every new wheel gets the next number, so two devices never take a new one for the old one */
+const newWheel=s=>({no:"",from:0,want:"",spokes:[],peak:0,again:1+Math.max(0,s.w?.again??0,...s.wheels.map(w=>w.again??0))});
 const lacks=w=>!w.no?"no":!w.from?"feel":!w.want?"want":w.spokes.length<SPOKES?"spoke":"after";
 const roll=(s,w)=>({...s,w,phase:lacks(w)});
 /* placemat: what he hands to the Universe pays, more every five on one day. What he keeps is only for today. A thing the Universe did pays once more, a thing he did himself pays a little */
@@ -285,8 +286,8 @@ function step(s,e){
   if(e.type==="day")return dawn(s,e.today);
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+5)%5};
-    case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
-    case "home:new":return s.w?.no?{...roll(s,{...blank,again:(s.w.again??0)+1}),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}:s;
+    case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??newWheel(s)):{...s,phase:"title"};
+    case "home:new":return s.w?.no?{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}:s;
     case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
@@ -306,7 +307,7 @@ function step(s,e){
     case "spoke:move":if(e.by<1)return s;return roll(s,s.w.spokes.length?{...s.w,spokes:s.w.spokes.slice(0,-1)}:{...s.w,want:""});
     case "after:enter":{const{no,want,from,spokes,again}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day,...again&&{again}}];
       s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want}))]};}
-    case "stacked:enter":return roll(s,blank);
+    case "stacked:enter":return roll(s,newWheel(s));
     case "title:move":case "checkin:move":case "feel:move":case "after:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,beats:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
     case "link:enter":{const t=e.text.trim();if(!t)return s;const deep=depth(s),paid=pay(s.chain.length+1,deep),chain=[...s.chain,{t,level:s.level,held:false,deep,paid}];
@@ -340,7 +341,7 @@ function lay(base,mine,theirs){
 function merge(base,mine,theirs){
   if(played(mine)===played(base))return theirs;
   if(played(theirs)===played(base))return mine;
-  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),going=w=>w?.no===base.w?.no&&w?.again===base.w?.again,full=x=>base.w?.no?news(x).find(going):null,mineFull=full(mine),theirsFull=full(theirs);
+  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),going=w=>w?.no===base.w?.no&&(w?.again??0)===(base.w?.again??0),full=x=>base.w?.no?news(x).find(going):null,mineFull=full(mine),theirsFull=full(theirs);
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
   const over=theirsFull&&going(mine.w),changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
