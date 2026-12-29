@@ -58,7 +58,7 @@ async function open({ youtube = false, ...options } = {}) {
     purse: async () => {
       await page.waitForFunction(() => document.getElementById("gold").textContent === document.body.dataset.gold && !document.querySelector("#motes i"), null, { timeout: 60000 });
       const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
-      return s.gold - 10 * s.chain.filter((c) => c.held).length;
+      return s.gold - 10 * s.chain.filter((c) => c.held).length - 40 * Math.floor(s.beats / 4);
     },
     shot: (name) => page.screenshot({ path: `shots/${name}.png` }),
     say: async (t) => { await page.keyboard.type(t); await press("Enter"); },
@@ -137,6 +137,24 @@ const scenes = {
     await g.press("Enter");
     await g.page.waitForTimeout(3000);
     await g.shot("edge-hopefulness");
+  },
+  async momentum() {
+    const g = await open();
+    const saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    await g.press("Enter");
+    for (const t of thoughts.slice(0, 4)) await g.say(t);
+    await g.page.waitForTimeout(6000);
+    await g.shot("momentum-building");
+    await g.page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).beats === 1, key, { timeout: 25000 });
+    await g.page.waitForTimeout(700);
+    await g.shot("momentum-beat");
+    const s = await saved();
+    assert.deepEqual([s.chain.map((c) => c.held), s.gold], [[true, true, true, true], 80], "four quick statements all turn gold in one beat");
+    await g.seed({ ...s, beats: 3, chain: s.chain.map((c, i) => ({ ...c, held: i < 2 })) });
+    await g.page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).beats === 4, key, { timeout: 25000 });
+    await g.page.waitForTimeout(500);
+    await g.shot("momentum-68");
+    assert.equal((await saved()).gold, 140, "the fourth beat adds the 68 second bonus");
   },
   async faces() {
     const g = await open();

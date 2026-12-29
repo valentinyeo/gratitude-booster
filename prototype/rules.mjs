@@ -7,10 +7,11 @@ const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="
 
 const LONGEST = 13;
 const events = [
-  { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "held" }, { type: "esc" },
+  { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "beat" }, { type: "esc" },
   { type: "move", by: 1 }, { type: "move", by: -1 },
 ];
-const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, s.chain.at(-1)?.held].join();
+const due = (s) => s.chain.filter((c) => !c.held).length;
+const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, due(s), s.beats % 4].join();
 const said = (s) => s.past.length + s.chain.length;
 
 function explore(source) {
@@ -33,8 +34,9 @@ function explore(source) {
           const deep = s.checked && s.level <= 7 ? 8 - s.level : 0;
           assert.equal(n.gold - s.gold, (10 + 5 * Math.floor(s.chain.length / 5)) * (1 + deep), "statements pay by chain and by depth");
         }
-        else assert.equal(n.gold - s.gold, e.type === "held" && n !== s ? 10 : 0, "only statements and staying with one pay");
-        if (e.type === "held" && s.chain.at(-1)?.held) assert.equal(n, s, "a stair turns gold once");
+        else assert.equal(n.gold - s.gold, e.type === "beat" && n !== s ? 10 * due(s) + (n.beats % 4 ? 0 : 40) : 0, "a beat pays every statement in it, and nothing else pays");
+        if (e.type === "beat" && !due(s)) assert.equal(n, s, "a stair turns gold once");
+        if (e.type === "beat" && s.phase === "link") assert.equal(due(n), 0, "a beat turns every waiting stair gold, however fast they came");
         if (n.phase === "title") { assert.equal(s.phase, "finish", "only finishing ends a climb"); continue; }
         assert.ok(n.chain.length >= s.chain.length, "the chain never shrinks during a climb");
         if (n.chain.length > s.chain.length) assert.equal(n.phase === "checkin", n.chain.length % 5 === 0, "every fifth statement asks how you feel");
@@ -56,8 +58,9 @@ console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
 const breaks = [
   ["past:[...s.past,...s.chain],", "", /no statement is ever lost/],
   ["gold:s.gold,", "", /gold dust is never lost/],
-  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /only statements and staying/],
-  ["||s.chain.at(-1).held", "", /a stair turns gold once/],
+  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
+  ["if(!due)return s;", "", /a stair turns gold once/],
+  ["HELD_PAY*due", "HELD_PAY", /a beat pays every statement/],
   ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth/],
   ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in/],
   ["*(1+deep)", "", /by chain and by depth/],

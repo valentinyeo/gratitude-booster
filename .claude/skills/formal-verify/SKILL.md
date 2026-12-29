@@ -14,10 +14,10 @@ It proves, within that bound:
 - only a confirmed check-in moves you on the scale
 - only a confirmed check-in opens the vortex, with at least 5 statements and Optimism or higher
 - every fifth statement asks how you feel, and a check-in can never open at any other time
-- gold dust is never lost, every statement pays by chain length and vortex depth (Contentment and up), a stair turns gold once, and a check-in never pays
+- gold dust is never lost, every statement pays by chain length and vortex depth (Contentment and up), a stair turns gold once, a 17 second beat turns every waiting stair gold however fast they came, and a check-in never pays
 - the vortex can be reached
 
-It then breaks the rules ten ways on purpose and confirms each break is caught.
+It then breaks the rules eleven ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 

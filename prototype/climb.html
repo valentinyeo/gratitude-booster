@@ -53,6 +53,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #deck iframe{display:block;width:100%;height:100%;border:0}
 #mute{padding-top:8px!important;line-height:1.55}
 #more{padding-top:8px!important;font-size:15px!important}
+#beat{position:absolute;left:0;right:0;top:0;display:flex;gap:4px;height:9px}
+#beat i{flex:1}
+#mo{position:absolute;right:28px;top:26px;font-size:16px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 #pips{display:flex;align-items:center;gap:9px;font-size:16px;color:var(--soft);line-height:1.4}
 #pips i{width:15px;height:15px;border-radius:50%;border:2px solid var(--soft)}
 #pips i.on{background:var(--gold);border-color:var(--gold)}
@@ -64,7 +67,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #help{font-size:16px;color:var(--soft);margin:0}
 kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border-radius:5px;padding:0 .4em}
 [hidden]{display:none!important}
-@media(max-width:1000px){:root{--rail:180px;--log:180px;--dock:200px}#trip{display:none}#ask{font-size:20px}#dock{padding:12px 14px}}
+@media(max-width:1000px){:root{--rail:180px;--log:180px;--dock:200px}#trip,#mo{display:none}#ask{font-size:20px}#dock{padding:12px 14px}}
 </style>
 </head>
 <body>
@@ -72,26 +75,27 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 <aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p></aside>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
-<main id="dock"><div id="pips"></div><p id="ask" aria-live="polite"></p><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" aria-labelledby="ask" placeholder="I appreciate…"><p id="help"></p></main>
+<main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" aria-labelledby="ask" placeholder="I appreciate…"><p id="help"></p></main>
 <script type="module">
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
-const N=22,CHECK=5,EDGE=7,FLY=3,HOLD=17000;
+const N=22,CHECK=5,EDGE=7,FLY=3,HOLD=17;
 const REWARDS={5:"5 statements. He sprouted a leaf",10:"10 statements. Wings",20:"20 statements. Stars of his own",30:"30 statements. A crown"};
 const PROMPTS=[[16,["What feels even a tiny bit kinder to think about?","Who or what has been gentle with you, even once?","What is one small thing that isn't wrong right now?","What feels okay about that?"]],[8,["What went right lately, however small?","What do you have now that you once wanted?","What is working without you having to try?","What feels good about that?"]],[4,["What are you looking forward to?","Who makes life easier for you?","What turned out better than you expected?","What do you love about that?"]],[1,["What do you love so much it makes you grin?","What feels wonderful about being you today?","What could you talk about all night?","What else? Keep going!"]]];
 
 /* ---------- rules: (state, event) -> state ---------- */
-const fresh=(keep={})=>({phase:"title",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,...keep});
-const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep),HELD_PAY=10;
+const fresh=(keep={})=>({phase:"title",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,...keep});
+const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep),HELD_PAY=10,WAVE=4,WAVE_PAY=40;
 const depth=s=>s.checked&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>depth(s)>=FLY;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function step(s,e){
   switch(s.phase+":"+e.type){
     case "title:move":case "checkin:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
-    case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
+    case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,beats:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
     case "link:enter":{const t=e.text.trim();if(!t)return s;const deep=depth(s),paid=pay(s.chain.length+1,deep),chain=[...s.chain,{t,level:s.level,held:false,deep,paid}];
       return {...s,chain,gold:s.gold+paid,best:Math.max(s.best,chain.length),phase:chain.length%CHECK?"link":"checkin",sel:s.level};}
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
-    case "link:held":case "checkin:held":{if(!s.chain.length||s.chain.at(-1).held)return s;const chain=s.chain.slice();chain[chain.length-1]={...chain.at(-1),held:true};return {...s,chain,gold:s.gold+HELD_PAY};}
+    case "link:beat":{const due=s.chain.filter(c=>!c.held).length;if(!due)return s;const beats=s.beats+1;
+      return {...s,beats,chain:s.chain.map(c=>c.held?c:{...c,held:true}),gold:s.gold+HELD_PAY*due+(beats%WAVE?0:WAVE_PAY)};}
     case "link:esc":return {...s,phase:"finish"};
     case "finish:esc":return {...s,phase:"link"};
     case "finish:enter":return fresh({past:[...s.past,...s.chain],starts:s.starts,best:s.best,gold:s.gold,sel:s.level,level:s.level,start:s.level});
@@ -267,14 +271,17 @@ function said(s){
   $("count").textContent=all?`${all} good ${all===1?"thing":"things"}`:"Your good things";fit();
 }
 function fit(){$("more").hidden=$("said").scrollHeight<=$("said").clientHeight+1;}
-let holdT;
 function send(e){
   const was=S;S=step(S,e);if(S===was)return;
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}
-  if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),r=REWARDS[S.chain.length]??(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);clearTimeout(holdT);holdT=setTimeout(()=>send({type:"held"}),HOLD);}
+  if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),r=REWARDS[S.chain.length]??(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);}
   if(e.type==="move"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
-  if(e.type==="held"){toast("You stayed with it for 17 seconds. That stair is gold");tune([12,19,24],.12,.16,1.6);payout(HELD_PAY);}
-  if(e.type==="enter"&&was.phase==="finish")clearTimeout(holdT);
+  if(e.type==="beat"){
+    const due=was.chain.filter(c=>!c.held).length,k=S.beats%WAVE,made=`${due} ${due===1?"stair":"stairs"} turned gold`;
+    toast(k?`${k*HOLD} seconds of momentum. ${made}`:`68 seconds of pure momentum! ${made}, +${WAVE_PAY} dust`);
+    tune(k?[12,19,24].map(v=>v+k*2):[0,7,12,16,19,24,28,31],k?.12:.09,.18,2);payout(S.gold-was.gold);V.gust=k?.8:2;world?.pop(V.n,k?50:200);
+  }
+  if(S.phase==="title")V.hold=0;
   if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(depth(S)&&(!depth(was)||inside(S)&&!inside(was)))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0)toast(`Up ${up}`);}
   const deep=depth(S),had=depth(was);
   if(S.phase==="link"&&deep!==had)toast(deep>had?inside(S)?had>=FLY?`Deeper. Every statement pays ×${1+deep}`:`You're in the vortex. Every statement pays ×${1+deep}`:`The vortex has you. Every statement pays ×${1+deep}`:deep?`Still in the vortex. Every statement pays ×${1+deep}`:"You drifted out. You keep every stair");
@@ -296,7 +303,7 @@ $("thought").addEventListener("input",()=>{V.tap=1;});
 addEventListener("focus",focus);addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME"){window.focus();focus();}},150));addEventListener("pointerup",()=>setTimeout(focus));addEventListener("resize",()=>{trip(S);fit();});
 
 /* ---------- motion: one leap per statement ---------- */
-const V={t:0,p:prog(S.sel),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,pull:0,edge:0,spin:0,birth:new Map(),face:{...FACES[S.sel-1]}};
+const V={t:0,p:prog(S.sel),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,pull:0,edge:0,spin:0,hold:0,spark:0,birth:new Map(),face:{...FACES[S.sel-1]}};
 const MOVES=["leap","spin","flip","bounce","wheel"];
 const ease=(a,b,dt,r)=>a+(b-a)*(1-Math.exp(-dt*r));
 function advance(dt){
@@ -315,6 +322,17 @@ function advance(dt){
   const target=FACES[shown-1],lift=s.phase==="link"||V.act?Math.max(V.act&&V.act.t>.4?.75:0,V.joy*.55):0;
   for(const k of PARTS)V.face[k]=ease(V.face[k],target[k]+(FACES[2][k]-target[k])*lift,dt,9);
   const d=document.body.dataset;if(d.step!==String(V.n)||d.busy!==String(!!V.act)){d.step=V.n;d.busy=!!V.act;}
+}
+const bars=[...$("beat").children];
+function momentum(dt){
+  const on=S.phase==="link"&&S.chain.length>0,part=V.hold/HOLD;
+  if(on){
+    V.hold=Math.min(HOLD,V.hold+dt);V.spark+=dt*(1.5+part*9+S.beats%WAVE*3);if(V.spark>1){world?.pop(V.n,Math.min(3,Math.floor(V.spark)));V.spark%=1;}
+    if(V.hold>=HOLD&&S.chain.some(c=>!c.held)){V.hold=0;send({type:"beat"});}
+  }
+  const k=S.beats%WAVE,shown=S.chain.length?V.hold/HOLD:0;
+  bars.forEach((b,i)=>{const p=(i<k?100:i>k?0:shown*100).toFixed(1);if(b.dataset.p!==p){b.dataset.p=p;b.style.background=`linear-gradient(90deg,var(--gold) ${p}%,var(--ink2) ${p}%)`;}});
+  const text=S.chain.length&&S.phase!=="finish"?`Momentum ${Math.floor(k*HOLD+V.hold)}s`:"";if($("mo").textContent!==text)$("mo").textContent=text;
 }
 function pose(){
   const a=V.act,q={lift:0,yaw:0,flip:0,roll:0,squash:1,go:0,arms:V.face.arms};
@@ -456,7 +474,7 @@ function sky(){
 if(T)world=sky();else toast("The 3D world couldn't load. Check your connection and reload");
 paint();settle();effects();document.fonts.ready.then(()=>{trip(S);fit();});document.body.dataset.ready=!!world;
 let then=performance.now();
-function frame(now){const dt=clamp((now-then)/1000,0,.05);then=now;advance(dt);if(world){world.frame(dt);words();}requestAnimationFrame(frame);}
+function frame(now){const real=clamp((now-then)/1000,0,1),dt=Math.min(real,.05);then=now;momentum(real);advance(dt);if(world){world.frame(dt);words();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script>
 </body>
