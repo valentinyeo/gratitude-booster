@@ -25,7 +25,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `save`: the real save service on SQLite with a stand-in sign-in. It refuses forged sign-ins, takes over the old page's progress once, combines two devices, and survives a lost answer and a lapsed sign-in
    - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
-   - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, and every button is at least 44 px high. It also presses the Menu's install button
+   - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, and every button is at least 44 px high. While he plays, leaving is only the small arrow at the top. Every view of the full screen Menu (statements, feelings with the jumps, more) is checked on five screen sizes with a five digit purse, and the install button is pressed
    - `install`: the full Chrome must offer to install the game as an app, and must not without the app description. A real install is not covered: that needs a real phone
    - `wheel`: the focus wheel from the choice of games to a finished wheel on the tower, with a statement taken back, a reload and the other game in between
    - `wheelphone`: the focus wheel by touch, with the same screen and button checks as `phone`

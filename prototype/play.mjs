@@ -570,7 +570,7 @@ const scenes = {
   async matphone() {
     const g = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
     const tap = async (q) => { await g.page.locator(q).first().tap(); await g.page.waitForTimeout(300); };
-    await tap("#keys [data-do=esc]");
+    await tap("#back");
     await fits(g, "matphone-games");
     await tap("#games [data-n='2']");
     if ((await g.d()).phase === "home") await tap("#games [data-n='2']");
@@ -762,7 +762,7 @@ const scenes = {
     const tap = async (what) => { await g.page.locator(what).tap(); await g.page.waitForTimeout(450); };
     const typing = () => g.page.evaluate(() => document.activeElement.id === "thought");
     const say = async (t) => { await g.page.keyboard.type(t); await tap("#leap"); };
-    await tap("#keys [data-do=esc]");
+    await tap("#back");
     await fits(g, "wheelphone-games");
     const wardrobe = async (from) => { await tap("#bar [data-do=shop]"); assert.equal((await g.d()).phase, "shop", `the wardrobe opens from ${from}`); await tap("#keys [data-do=esc]"); assert.equal((await g.d()).phase, from); };
     await wardrobe("home");
@@ -792,7 +792,7 @@ const scenes = {
     await g.page.waitForTimeout(4000);
     await fits(g, "wheelphone-stacked");
     assert.equal((await g.d()).wheels, "1");
-    for (const [width, height] of [[320, 568], [839, 412]]) { await g.page.setViewportSize({ width, height }); await tap("#keys [data-do=esc]"); await g.page.waitForTimeout(500); await fits(g, `wheelphone-games-${width}`); await tap("#games [data-n='1']"); await fits(g, `wheelphone-no-${width}`); await g.page.keyboard.press("Escape"); await tap("#games [data-n='0']"); }
+    for (const [width, height] of [[320, 568], [839, 412]]) { await g.page.setViewportSize({ width, height }); await tap("#back"); await g.page.waitForTimeout(500); await fits(g, `wheelphone-games-${width}`); await tap("#games [data-n='1']"); await fits(g, `wheelphone-no-${width}`); await g.page.keyboard.press("Escape"); await tap("#games [data-n='0']"); }
   },
   async phone() {
     const g = await open({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -826,9 +826,17 @@ const scenes = {
     assert.deepEqual([(await g.d()).level, (await g.d()).inside], ["3", "true"]);
     await g.page.waitForTimeout(5000);
     await fits(g, "phone-vortex");
+    const whole = async (what) => { const b = await g.page.locator(what).boundingBox(), v = g.page.viewportSize(); assert.ok(b.width > v.width * .9 && b.height > v.height * .75, `${what} gets the whole screen, not ${JSON.stringify(b)}`); };
     await tap("#bar [data-do=panel]");
     await fits(g, "phone-list");
+    await whole("#said");
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 5);
+    await tap("#tabs [data-side=feel]");
+    await fits(g, "phone-feelings");
+    await whole("#map");
+    assert.match(await g.page.locator("#trip").textContent(), /\+9/, "the jump from Disappointment to Enthusiasm shows");
+    await tap("#tabs [data-side=more]");
+    await fits(g, "phone-more");
     await tap("#switches [data-do=music]");
     assert.equal(await g.page.evaluate(() => window.deck.log.at(-1)), "pause", "music can be switched off by touch");
     await tap("#switches [data-do=roam]");
@@ -846,14 +854,15 @@ const scenes = {
     await offered();
     await g.page.evaluate(() => dispatchEvent(new Event("appinstalled")));
     assert.equal(await install.count(), 0, "the button goes once the app is installed");
-    await tap("#switches .main");
+    await tap("#tabs [data-do=panel]");
     assert.equal(await g.page.evaluate(() => document.body.classList.contains("open")), false);
     await tap("#bar [data-do=shop]");
     await tap("#keys [data-do=right]");
     await fits(g, "phone-wardrobe");
     await tap("#keys [data-do=esc]");
     assert.equal((await g.d()).phase, "link", "Back returns to the climb");
-    await tap("#keys [data-do=esc]");
+    assert.equal(await g.page.locator("#keys button").count(), 0, "nothing but his statement at the bottom while he climbs");
+    await tap("#back");
     await fits(g, "phone-finish");
     await tap("#keys [data-do=enter]");
     assert.equal((await g.d()).phase, "title", "a new round");
@@ -864,6 +873,16 @@ const scenes = {
     }
     await tap("#keys [data-do=enter]");
     await fits(g, "phone-wide-climb");
+    // a rich player on small and sideways screens, through every view of the menu
+    for (const [width, height] of [[320, 568], [360, 640], [412, 839], [839, 412], [740, 360]]) {
+      await g.page.setViewportSize({ width, height });
+      await g.page.evaluate(() => { document.getElementById("gold").textContent = "12345"; });
+      await g.page.waitForTimeout(500);
+      await fits(g, `phone-rich-${width}`);
+      await tap("#bar [data-do=panel]");
+      for (const side of ["said", "feel", "more"]) { await tap(`#tabs [data-side=${side}]`); await fits(g, `phone-${side}-${width}`); }
+      await tap("#tabs [data-do=panel]");
+    }
   },
   // The small headless browser calls every page installable, and a private window none, so this one uses the full Chrome with a profile of its own
   async install() {

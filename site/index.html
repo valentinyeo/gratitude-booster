@@ -112,7 +112,7 @@ body[data-scale=off] #rail{display:none}
 @media (min-width:1001px){body:is([data-game=wheel],[data-game=mat]) #toast{left:24px;translate:none;max-width:min(300px,30%)}}
 #words .tag{white-space:normal;font-size:16px;line-height:1.25;padding:.3em .7em;border-radius:.9em;background:var(--ink)}
 #words .hub{background:none;color:var(--ink);text-align:center;font-size:16px;line-height:1.15;padding:0;overflow:hidden}
-#bar,#keys,#switches,#leap,#veil{display:none}
+#bar,#keys,#switches,#leap,#back,#tabs{display:none}
 button{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border:2px solid var(--soft);border-radius:12px;min-height:46px;padding:4px 14px;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 button.main{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 button:active{transform:scale(.96)}
@@ -123,6 +123,11 @@ body{position:fixed;inset:var(--vt,0px) 0 var(--kb,0px);height:auto;display:grid
 #purse{padding:0;font-size:16px}
 #purse b{font-size:30px}
 #bar{display:flex;gap:8px}
+#back{display:block;flex:none;width:46px;margin-right:12px;padding:0;font-size:22px}
+#purse{margin-right:auto}
+#back:not([hidden])+#purse span{display:none}
+#keys:empty{display:none}
+body:is([data-phase=spoke],[data-phase=mat]) #keys button{flex:0 1 auto;font-size:16px}
 #bar button{padding:4px 12px;font-size:16px}
 #rail{display:contents}
 #gate{grid-area:2/1/3/3;text-align:center;font-size:16px;padding:0 8px 6px}
@@ -154,16 +159,26 @@ body[data-phase=home] #games :is([data-n="3"],[data-n="4"]){display:none}
 #trip{display:none}
 #toast{top:10px;font-size:17px;width:max-content;max-width:92%}
 #words span{font-size:15px;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
-#panel{display:flex;flex-direction:column;position:fixed;z-index:4;top:0;right:0;bottom:0;width:min(340px,88vw);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)) 14px;background:var(--ink);transform:translateX(100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.9,.3,1),visibility .28s}
-#veil{display:block;position:fixed;z-index:3;inset:0;background:#0b1028b3;opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
+/* the menu takes the whole screen, one view at a time. The player stays alive behind the other views, so the music goes on */
+#panel{display:flex;flex-direction:column;position:fixed;z-index:4;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--ink);transform:translateX(100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.9,.3,1),visibility .28s}
 body.open #panel{transform:none;visibility:visible}
-body.open #veil{opacity:1;visibility:visible}
+#tabs{display:flex;flex:none;gap:6px;margin-bottom:12px}
+#tabs button{padding:4px 11px;font-size:16px;white-space:nowrap}
+#tabs button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+#tabs [data-do=panel]{flex:none;width:46px;margin-left:auto;padding:0}
+body:not([data-side=said]) :is(#power,#count,#said),body:not([data-side=more]) #switches{display:none}
+body:not([data-side=more]) #deck{position:absolute;left:12px;right:12px;top:0;visibility:hidden;pointer-events:none}
+body.open[data-side=feel] #rail{display:contents}
+body.open[data-side=feel] #map{display:block;position:fixed;z-index:5;inset:calc(max(8px,env(safe-area-inset-top)) + 58px) 12px max(12px,env(safe-area-inset-bottom));width:auto}
+body.open[data-side=feel] #trip{display:block}
+body.open[data-side=feel] #scale li{font-size:clamp(11px,1.95vh,17px)}
+#said li{font-size:18px}
 #mute{display:none}
-#switches{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
-#switches .main:nth-child(odd){grid-column:1/-1}
+#switches{display:grid;flex:none;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+#switches button:last-child:nth-child(odd){grid-column:1/-1}
 #said{overscroll-behavior:contain}
 }
-@media (max-width:360px){#purse span{display:none}}
+@media (max-width:360px){#purse span{display:none}#bar button,#tabs button{padding-inline:8px}#purse b{font-size:24px}#back{margin-right:8px}}
 @media (max-height:520px) and (pointer:coarse){
 #gate,body[data-phase=spoke] #help{display:none}
 #keys button{min-height:44px;padding-block:0}
@@ -179,8 +194,7 @@ body.open #veil{opacity:1;visibility:visible}
 </head>
 <body>
 <div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="mat" hidden></div><div id="toast" role="status"></div></div>
-<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><div id="bar"><button data-do="shop">Wardrobe</button><button data-do="panel" aria-controls="panel" aria-expanded="false">Menu</button></div><div id="panel"><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p><div id="switches"></div></div></aside>
-<div id="veil" data-do="panel"></div>
+<aside id="log"><button id="back" data-do="esc" hidden>←</button><div id="purse"><b id="gold">0</b><span>gold dust</span></div><div id="bar"><button data-do="shop">Wardrobe</button><button data-do="panel" aria-controls="panel" aria-expanded="false">Menu</button></div><div id="panel"><div id="tabs"><button data-do="side" data-side="said">Statements</button><button data-do="side" data-side="feel">Feelings</button><button data-do="side" data-side="more">More</button><button data-do="panel" aria-label="Close">✕</button></div><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p><div id="switches"></div></div></aside>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
 <main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><div id="games" role="group" aria-labelledby="ask"></div><form id="say"><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-labelledby="ask"><button id="leap" class="main">Leap</button></form><p id="help"></p><div id="keys"></div></main>
@@ -454,7 +468,7 @@ function rung(level,up){
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
-  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"")+`<button data-do="panel" class="main">Close</button>`;
+  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"");
   if(tube===null)$("tube").textContent=`Music starts with your first ${phone.matches?"tap":"key"}`;
   $("deck").hidden=!songs||tube==="failed";fit();if(S.phase==="settings")games(S);
 }
@@ -563,6 +577,9 @@ const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→
 /* keys to press on a computer, buttons to tap on a phone */
 const plain=t=>{const el=document.createElement("i");el.textContent=t;return el.innerHTML;};
 function hints(note,...keys){
+  /* while he plays on a phone, leaving is a small arrow at the top, so the game keeps the room */
+  const leave=phone.matches&&!["shop","settings","finish"].includes(S.phase)&&keys.find(([ks])=>ks[0]==="Esc");
+  $("back").hidden=!leave;if(leave){keys=keys.filter(k=>k!==leave);$("back").setAttribute("aria-label",leave[1][0].toUpperCase()+leave[1].slice(1));}
   $("help").innerHTML=phone.matches?note:[...keys.map(([ks,label])=>ks.map(K).join(" ")+" "+label),note].filter(Boolean).join("&emsp;");
   $("keys").innerHTML=keys.flatMap(([ks,label])=>ks.map(k=>ks.length>1?`<button class="step" data-do="${DO[k][1]}" aria-label="${DO[k][0]}">${k}</button>`:`<button class="${k==="Enter"?"main":""}" data-do="${DO[k][1]}">${label[0].toUpperCase()+label.slice(1)}</button>`)).join("");
 }
@@ -717,9 +734,16 @@ const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain
 function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);return true;}
 let lastEnter=0,lastKey=Date.now();
 function enter(type="enter"){const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;if(writes(S))$("thought").value="";send({type,text});}
-const turn=open=>{document.body.classList.toggle("open",open);document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);if(open)$("thought").blur();fit();};
+/* the phone's own back gesture closes the menu too, where the browser can tell us */
+let closer=null;
+const turn=(open,side="said")=>{
+  document.body.classList.toggle("open",open);document.body.dataset.side=side;document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);
+  document.querySelectorAll("#tabs [data-side]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.side===side));
+  if(open){$("thought").blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
+  trip(S);fit();
+};
 const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot}),esc:()=>send({type:"esc"}),
-  shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
+  shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
 addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
@@ -729,7 +753,7 @@ const pick=e=>{if(!chooses(S)||!e.buttons)return;const b=list.getBoundingClientR
 list.addEventListener("pointerdown",e=>{list.setPointerCapture(e.pointerId);rouse();pick(e);});list.addEventListener("pointermove",pick);
 function room(){const v=visualViewport,css=document.documentElement.style;if(!v||v.scale>1.01)return;css.setProperty("--vt",v.offsetTop+"px");css.setProperty("--kb",Math.max(0,innerHeight-v.offsetTop-v.height)+"px");}
 visualViewport?.addEventListener("resize",room);visualViewport?.addEventListener("scroll",room);room();
-phone.addEventListener("change",()=>{turn(false);paint();effects();});
+turn(false);phone.addEventListener("change",()=>{turn(false);paint();effects();});
 function morning(){if(S.day===today())return false;clearTimeout(toastT);send({type:"day",today:today()});if(S.last)toast(recap(S.last),9000);return true;}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)morning();});
 addEventListener("keydown",e=>{
