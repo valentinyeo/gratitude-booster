@@ -199,7 +199,7 @@ const DELIVERED=50,give=n=>10+5*Math.floor((n-1)/5),handed=s=>s.mat.filter(m=>m.
 const onMat=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>!m.done&&(m.by==="universe"||m.day===s.day)).reverse();
 const hand=(s,mat)=>{const d=daily(s);return {...d,mat,spot:0,gold:d.gold+give(handed(s)+1)};};
 const daily=s=>{
-  if(s.played===s.day)return s;
+  if(s.played>=s.day)return s;
   const days=streak(s)+1;return {...s,played:s.day,days,gold:s.gold+gift(days),owned:[...s.owned,...WARDROBE.filter(w=>w.days===days&&!s.owned.includes(w.id)).map(w=>w.id)]};
 };
 const anew=s=>fresh({phase:"title",w:s.w,wheels:s.wheels,mat:s.mat,past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],starts:s.starts,best:s.best,owned:s.owned,wear:s.wear,pick:s.pick,gold:s.gold,day:s.day,played:s.played,days:s.days,sel:s.level,level:s.level,start:s.level});
@@ -264,27 +264,52 @@ function lay(base,mine,theirs){
 function merge(base,mine,theirs){
   if(played(mine)===played(base))return theirs;
   if(played(theirs)===played(base))return mine;
-  const touched=JSON.stringify(mine.w)!==JSON.stringify(base.w),w=touched?mine.w:theirs.w,lost=touched&&theirs.w?extra(theirs.w.spokes,base.w?.spokes??[],c=>c.t).map(c=>({t:c.t,level:theirs.w.from,held:true,day:theirs.day,want:theirs.w.want})):[];
+  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),full=x=>base.w?.no?news(x).find(w=>w.no===base.w.no):null,mineFull=full(mine),theirsFull=full(theirs);
+  /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
+  const over=theirsFull&&mine.w?.no===base.w?.no,changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
+  const lost=left?extra(left.w.spokes,base.w?.spokes??[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
+  const twice=mineFull&&theirsFull,had=new Set(twice?base.w.spokes.map(c=>c.t):[]),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===theirsFull?.want&&had.delete(c.t)));
+  /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
+  const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
+  const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
+  const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0);
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
-  const at=mine.phase==="shop"?mine.back:mine.phase,moved=!touched&&["no","feel","want","spoke","after"].includes(at);
-  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold),best:Math.max(mine.best,theirs.best),past:[...mine.past,...extra(spoken(theirs),spoken(base),line),...lost],
-    wheels:[...theirs.wheels,...extra(mine.wheels,base.wheels,JSON.stringify)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,
+  const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
+  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...mine.past,...told,...lost],
+    wheels:[...theirs.wheels.filter(o=>!twice||o!==theirsFull),...news(mine)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,
     phase:!moved?mine.phase:w?lacks(w):"home"};
+}
+/* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
+const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText},TURNED={no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
+const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
+const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
+function tidy(s){
+  const clean=fresh(),num=(k,ok=isNum)=>{if(ok(s[k]))clean[k]=s[k];},below=n=>v=>Number.isInteger(v)&&v>=0&&v<n;
+  for(const k of["gold","best","days","beats","checked","spot"])num(k);for(const k of["sel","level","start"])num(k,isLevel);num("day",isDay);num("played",isDay);num("menu",below(5));num("row",below(4));num("pick",below(WARDROBE.length));
+  clean.chain=rows(s.chain,ENTRY,"t");clean.past=rows(s.past,ENTRY,"t");clean.trail=rows(s.trail,{level:isLevel,at:isNum},"level","at");clean.wheels=rows(s.wheels,TURNED,"from","to");clean.mat=rows(s.mat,THING,"t","by");
+  clean.starts=Array.isArray(s.starts)?s.starts.filter(isLevel):[];const known=new Set(WARDROBE.map(i=>i.id));clean.owned=Array.isArray(s.owned)?s.owned.filter(o=>known.has(o)):[];
+  clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
+  clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
+  const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0}:null;
+  const fits=p=>["title","link","mat"].includes(p)||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
+  clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings"].includes(s.phase)?s.phase:"home";
+  return clean;
 }
 const KEY="climb-prototype-2";
 let S=fresh();
-try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};}catch{}
-const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}};
+try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};S=tidy(S);}catch{S=fresh();}
+const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}keepSync();};
 /* ---------- the online save: this browser first, then his account ---------- */
 const SYNC="climb-sync",OLD="https://yeoux.net/wireframes/865ae042-climb.html";
-/* base: what he and the account last agreed on. sent: a save on its way, with its number, so a lost answer is never counted twice */
-let sync={me:crypto.randomUUID(),n:0,rev:0,marks:{},base:null,sent:null};
-try{sync={...sync,...JSON.parse(localStorage.getItem(SYNC))};}catch{}
+/* base: what he and the account last agreed on. sent: a save on its way, with its own tag, so a lost answer is never counted twice. Always stored together with the game, so two open tabs never mix */
+let sync={me:crypto.randomUUID(),rev:0,marks:{},base:null,sent:null};
+try{const kept=JSON.parse(localStorage.getItem(SYNC));if(kept)sync={...sync,...kept,base:kept.base&&tidy(kept.base),sent:kept.sent&&{tag:kept.sent.tag,state:tidy(kept.sent.state)}};}catch{}
 const cloud={is:"off",who:"",busy:false,again:false,timer:0};
 const settled=()=>S===sync.base||JSON.stringify(S)===JSON.stringify(sync.base);
 const keepSync=()=>{try{localStorage.setItem(SYNC,JSON.stringify(sync));}catch{}};
 async function call(body){
-  const r=await fetch("/api/save",{method:body?"PUT":"GET",body,keepalive:!!body&&body.length<5e4,redirect:"manual",signal:AbortSignal.timeout(8000),headers:{"x-game":"1","x-requested-with":"XMLHttpRequest"}});
+  const r=await fetch("/api/save",{method:body?"PUT":"GET",body,keepalive:!!body&&body.length<16e3,redirect:"manual",signal:AbortSignal.timeout(8000),headers:{"x-game":"1","x-requested-with":"XMLHttpRequest"}});
   if(r.type==="opaqueredirect"||r.status===401){cloud.is="out";return null;}
   if(r.status===204||r.status===404){cloud.is="off";return null;}
   if(!r.ok&&r.status!==409)throw new Error(`save ${r.status}`);
@@ -292,9 +317,9 @@ async function call(body){
 }
 /* take what the account has and keep what was played here since */
 function meet({rev,doc}){
-  if(sync.sent&&doc?.marks[sync.me]===sync.sent.n)sync.base=sync.sent.state;
-  if(doc){const theirs={...fresh(),...doc.state};S=step(merge(sync.base??fresh(),S,theirs),{type:"day",today:today()});sync={...sync,base:theirs,marks:doc.marks};}
-  sync={...sync,rev,sent:null};save();keepSync();
+  if(sync.sent&&doc?.marks?.[sync.me]===sync.sent.tag)sync.base=sync.sent.state;
+  if(doc){const theirs=tidy(doc.state);S=step(merge(sync.base??fresh(),S,theirs),{type:"day",today:today()});sync={...sync,base:theirs,marks:{...sync.marks,...doc.marks}};}
+  sync={...sync,rev,sent:null};save();
 }
 function catchUp(r){const was=S;meet(r);if(S!==was&&document.body.dataset.ready)redraw();}
 async function push(){
@@ -306,9 +331,9 @@ async function push(){
     /* the last answer never came, so first ask whether that save arrived */
     if(sync.sent){const r=await call();if(r)catchUp(r);}
     if(!sync.sent&&!settled()){
-      const state=S,n=sync.n+1,marks={...sync.marks,[sync.me]:n};sync={...sync,n,sent:{n,state}};keepSync();
+      const state=S,tag=crypto.randomUUID(),marks={...sync.marks,[sync.me]:tag};sync={...sync,sent:{tag,state}};save();
       const r=await call(JSON.stringify({rev:sync.rev,doc:{state,marks}}));
-      if(r?.status===409){catchUp(r);cloud.again=true;}else if(r){sync={...sync,rev:r.rev,marks,base:state,sent:null};keepSync();}
+      if(r?.status===409){catchUp(r);cloud.again=true;}else if(r){sync={...sync,rev:r.rev,marks,base:state,sent:null};save();}
     }
   }catch{cloud.is="waiting";}
   cloud.busy=false;told();if(cloud.again){cloud.again=false;later();}
@@ -324,20 +349,27 @@ function told(){if(!document.body.dataset.ready)return;if(cloud.is==="out"&&!war
 const account=()=>({on:`Saved online for ${cloud.who}`,out:"Signed out. Reload the page to sign in",waiting:"Waiting for the internet. Saved in this browser",off:"Saved in this browser only"})[cloud.is];
 /* everything on screen follows S again after it was replaced */
 function redraw(){V.n=S.chain.length;V.act=null;V.birth.clear();paint();settle();effects();trip(S);fit();}
-/* the old page hands over what it saved, once for every browser he played in. Only taken when this tab asked for it, so a link from someone else changes nothing */
+/* the old page hands over what it saved, once for every browser he played in. This page asks with a secret word and only takes an answer that knows it, so a link from someone else changes nothing */
 function arrive(){
-  const [,raw]=location.hash.match(/^#save=(.+)$/)??[];if(!raw)return;
+  const [,raw]=location.hash.match(/^#save=(.+)$/)??[];if(!raw)return false;
   history.replaceState(null,"",location.pathname);
-  if(sessionStorage.getItem("climb-asked")!=="1")return;
-  try{sessionStorage.setItem("climb-asked","done");
-    const {id,state,prefs}=JSON.parse(decodeURIComponent(raw)),mark="old:"+id;
-    if(Array.isArray(state?.chain)&&!sync.marks[mark]){S=merge(fresh(),{...fresh(),...state},S);sync.marks={...sync.marks,[mark]:1};for(const[k,v]of Object.entries(prefs??{}))if(/^climb-(quiet|music|roam|song)$/.test(k)&&localStorage.getItem(k)===null)localStorage.setItem(k,v);save();keepSync();}
-    localStorage.setItem("climb-moved","1");
+  try{
+    const {id,word,state,prefs}=JSON.parse(decodeURIComponent(raw)),mark="old:"+id;
+    if(!word||word!==localStorage.getItem("climb-word"))return true;
+    localStorage.removeItem("climb-word");localStorage.setItem("climb-moved","1");
+    if(Array.isArray(state?.chain)&&!sync.marks[mark]){S=merge(fresh(),S,tidy(state));sync.marks={...sync.marks,[mark]:1};for(const[k,v]of Object.entries(prefs??{}))if(/^climb-(quiet|music|roam|song)$/.test(k)&&localStorage.getItem(k)===null)localStorage.setItem(k,v);later();}
   }catch{}
+  return true;
+}
+async function fetchOld(){
+  try{
+    const tries=+localStorage.getItem("climb-asks")||0;if(cloud.is!=="on"||localStorage.getItem("climb-moved")||tries>2)return;
+    const word=crypto.randomUUID();localStorage.setItem("climb-asks",tries+1);localStorage.setItem("climb-word",word);location.replace(`${OLD}?word=${word}`);
+  }catch{return;}
+  await new Promise(()=>{});
 }
 await pull();
-if(cloud.is==="on"&&!localStorage.getItem("climb-moved")&&!sessionStorage.getItem("climb-asked")){sessionStorage.setItem("climb-asked","1");location.replace(OLD);await new Promise(()=>{});}
-arrive();
+if(!arrive())await fetchOld();
 S=step(S,{type:"day",today:today()});save();
 addEventListener("online",()=>pull());
 document.addEventListener("visibilitychange",()=>{if(document.hidden)push();else if(cloud.is!=="off")pull();});

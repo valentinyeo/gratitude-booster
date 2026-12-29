@@ -596,7 +596,7 @@ const scenes = {
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage();
       page.on("pageerror", (e) => problems.push(String(e)));
       await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
-      await page.route(old, (r) => r.fulfill({ contentType: "text/html", body: moved }));
+      await page.route(old + "*", (r) => r.fulfill({ contentType: "text/html", body: moved }));
       if (before) await page.addInitScript(([k, s]) => { if (location.host === "yeoux.net" && !localStorage.getItem(k)) { localStorage.setItem(k, s); localStorage.setItem("climb-quiet", "1"); } }, [key, JSON.stringify(before)]);
       const ready = () => page.waitForFunction(() => document.body?.dataset.ready === "true" && !location.hash, null, { timeout: 60000 });
       await page.goto(url);
@@ -615,7 +615,7 @@ const scenes = {
     await until("the first save", () => online.doc()?.state.gold === 8290);
     await pc.reload();
     assert.equal((await pc.state()).gold, 8290, "a reload counts nothing twice");
-    await pc.page.goto(url + "#save=" + encodeURIComponent(JSON.stringify({ id: "x", state: { ...start, gold: 1e6 } })));
+    await pc.page.goto(url + "#save=" + encodeURIComponent(JSON.stringify({ id: "x", word: "guess", state: { ...start, gold: 1e6 } })));
     await pc.reload();
     assert.equal((await pc.state()).gold, 8290, "a link from someone else changes nothing");
 
@@ -641,6 +641,22 @@ const scenes = {
     await pc.say("next one");
     await until("the next save", () => words(online.doc().state).includes("next one"));
     assert.equal(online.doc().state.gold, all.gold + 20, "a lost answer is not counted twice");
+
+    // the same browser, open twice
+    const tab = await pc.page.context().newPage();
+    tab.on("pageerror", (e) => problems.push(String(e)));
+    await tab.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
+    await tab.goto(url);
+    await tab.waitForFunction(() => document.body?.dataset.ready === "true");
+    const before = online.doc().state.gold;
+    await pc.say("first tab");
+    await until("the first tab's save", () => words(online.doc().state).includes("first tab"));
+    for (const k of ["Escape", "s", "e", "c", "o", "n", "d", "Enter", "Escape"]) { await tab.keyboard.press(k); await tab.waitForTimeout(260); }
+    await until("the second tab's save", () => words(online.doc().state).includes("second"));
+    assert.ok(words(online.doc().state).includes("first tab"), "a second tab wipes nothing");
+    assert.equal(online.doc().state.gold, before + 20, "both tabs are paid once");
+    await tab.close();
+    await pc.reload();
 
     online.out = true;
     await pc.say("while signed out");

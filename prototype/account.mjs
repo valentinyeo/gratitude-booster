@@ -41,14 +41,14 @@ export async function account() {
       const get = async (t) => (await ask({ headers: t ? { "cf-access-jwt-assertion": t } : {} })).status;
       assert.equal(await get(pass), 200);
       for (const [why, t] of Object.entries({
-        "no token": null, "nonsense": "a.b.c", "another app": await token({ aud: ["other"] }), "another team": await token({ iss: "https://evil.example.com" }),
+        "no token": null, "nonsense": "a.b.c", "empty parts": "bnVsbA.bnVsbA.YQ", "another app": await token({ aud: ["other"] }), "another team": await token({ iss: "https://evil.example.com" }),
         "expired": await token({ exp: now - 1 }), "no email": await token({ email: undefined }), "someone else's key": await token({}, {}, other.privateKey), "unsigned": `${b64({ alg: "none" })}.${b64(good)}.`,
         "a changed email": [pass.split(".")[0], b64({ ...good, email: "thief@example.com" }), pass.split(".")[2]].join("."),
       })) assert.equal(await get(t), 401, `refuses ${why}`);
       const put = async (body, extra = { "x-game": "1" }, t = pass) => (await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": t, ...extra }, body: JSON.stringify(body) })).status;
       const doc = { state: { chain: [], past: [], gold: 1 }, marks: {} }, guest = await token({ email: "guest@example.com" });
       assert.equal(await put({ rev: 0, doc }, {}), 405, "another website cannot save in his name");
-      assert.equal(await put({ rev: 0, doc: { gold: 5 } }), 400, "only a real save is kept");
+      for (const bad of [{ gold: 5 }, { ...doc, marks: null }]) assert.equal(await put({ rev: 0, doc: bad }), 400, "only a real save is kept");
       assert.deepEqual([await put({ rev: 0, doc }, undefined, guest), await put({ rev: 0, doc }, undefined, guest), await put({ rev: 1, doc }, undefined, guest)], [200, 409, 200], "an old save never overwrites a newer one");
       assert.equal((await (await ask({ headers: { "cf-access-jwt-assertion": pass } })).json()).doc, null, "players never see each other's save");
       sql.exec("DELETE FROM saves");

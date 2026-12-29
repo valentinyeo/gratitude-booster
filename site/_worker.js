@@ -22,7 +22,7 @@ async function player(request, env) {
   if (parts.length !== 3) return null;
   let head, claims;
   try { [head, claims] = parts.slice(0, 2).map(json); } catch { return null; }
-  if (head.alg !== "RS256") return null;
+  if (head?.alg !== "RS256" || !claims) return null;
   const now = Date.now() / 1000;
   if (claims.iss !== `https://${env.TEAM}` || ![claims.aud].flat().includes(env.AUD) || !(claims.exp > now) || claims.nbf > now + 60) return null;
   const jwk = await signer(head.kid, env.TEAM);
@@ -46,7 +46,7 @@ async function store(request, env, email) {
   let body;
   try { body = JSON.parse(text); } catch { return reply(400, { error: "not json" }); }
   const { rev, doc } = body ?? {};
-  if (!Number.isInteger(rev) || rev < 0 || !Array.isArray(doc?.state?.chain) || !Array.isArray(doc.state.past) || !Number.isFinite(doc.state.gold) || typeof doc.marks !== "object") return reply(400, { error: "not a save" });
+  if (!Number.isInteger(rev) || rev < 0 || !Array.isArray(doc?.state?.chain) || !Array.isArray(doc.state.past) || !Number.isFinite(doc.state.gold) || !doc.marks || typeof doc.marks !== "object" || Array.isArray(doc.marks)) return reply(400, { error: "not a save" });
   const at = new Date().toISOString();
   // Writes only when nobody saved in between, in one statement, so two devices can never overwrite each other
   const { meta } = await env.DB.prepare(`INSERT INTO saves (email, day, rev, doc, at) SELECT ?1, ?2, ?3 + 1, ?4, ?5

@@ -16,9 +16,9 @@ let id=read("climb-id");
 if(!id){id=crypto.randomUUID();try{localStorage.setItem("climb-id",id);}catch{}}
 let state=null;try{state=JSON.parse(read("climb-prototype-2"));}catch{}
 const prefs=Object.fromEntries(["climb-quiet","climb-music","climb-roam","climb-song"].map(k=>[k,read(k)]).filter(([,v])=>v!==null));
-const to=NEW+"#save="+encodeURIComponent(JSON.stringify({id,state,prefs}));
-document.getElementById("go").href=to;
-location.replace(to);
+/* only the new page can ask, with a word it made up. Everyone else is just sent there, without the data */
+const word=new URLSearchParams(location.search).get("word");
+location.replace(word?NEW+"#save="+encodeURIComponent(JSON.stringify({id,word,state,prefs})):NEW);
 </script>
 </body>
 </html>

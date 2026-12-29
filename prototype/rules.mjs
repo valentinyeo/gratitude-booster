@@ -121,13 +121,13 @@ function placemat(source) {
 
 // Two devices start from the same save and each play on without the other. Every pair of plays is combined, in both directions
 function devices(source) {
-  const { fresh, step, merge, lacks } = new Function(`${source};return{fresh,step,merge,lacks}`)();
+  const { fresh, step, merge, lacks, tidy } = new Function(`${source};return{fresh,step,merge,lacks,tidy}`)();
   const x = { type: "enter", text: "x" }, esc = { type: "esc" }, next = { type: "move", by: 1 }, back = { type: "move", by: -1 }, shop = { type: "shop" }, beat = { type: "beat" }, keep = { type: "keep", text: "k" };
-  const today = { day: "2026-01-02", played: "2026-01-02", days: 2 };
+  const today = { day: "2026-01-02", played: "2026-01-02", days: 2, starts: [14] };
   const wheelAt = (n) => ({ no: "n", from: 9, want: "w", spokes: Array.from({ length: n }, (_, i) => ({ t: "s" + i })), peak: n });
   const bases = [
     fresh({ ...today, phase: "link", chain: [{ t: "a", held: true }], past: [{ t: "p", day: "2026-01-01" }], gold: 100 }),
-    fresh({ ...today, phase: "spoke", w: wheelAt(11), wheels: [{ no: "z", day: "2026-01-01" }], gold: 100 }),
+    fresh({ ...today, phase: "spoke", w: wheelAt(11), wheels: [{ no: "z", want: "y", from: 9, to: 3, day: "2026-01-01" }], gold: 100 }),
     fresh({ ...today, day: "2026-01-02", played: "2026-01-01", days: 1, phase: "home", menu: 1, w: wheelAt(3), gold: 100, owned: ["b"] }),
     fresh({ ...today, phase: "mat", mat: [{ t: "u", day: "2026-01-01", on: "2026-01-01", by: "universe" }, { t: "m", day: "2026-01-02", by: "me" }], gold: 100 }),
   ];
@@ -137,6 +137,7 @@ function devices(source) {
   let pairs = 0;
   for (const base of bases) {
     const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    for (const s of ends) assert.deepEqual(tidy(JSON.parse(JSON.stringify(s))), JSON.parse(JSON.stringify(s)), "a real save is read back exactly");
     const some = ends.filter((_, i) => i % 7 === 0);
     for (const mine of ends) {
       assert.ok([mine, base].includes(merge(base, mine, base)), "nothing new elsewhere changes nothing");
@@ -145,9 +146,10 @@ function devices(source) {
         const both = merge(base, mine, theirs), old = all(base), have = all(both);
         for (const list of [all(mine), all(theirs)]) for (const t of list) assert.ok(have.includes(t), "no statement is lost between two devices");
         for (const t of new Set(have)) assert.ok(count(have, t) <= count(all(mine), t) + count(all(theirs), t) - count(old, t) + (base.w ? 1 : 0), "no statement is doubled between two devices");
-        assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
+        const over = (s) => base.w && s.wheels.length > base.wheels.length, twice = over(mine) && over(theirs), gifts = mine.played === theirs.played && mine.played !== base.played, same = mine.owned.filter((o) => !base.owned.includes(o) && theirs.owned.includes(o)).length;
+        if (!twice && !gifts && !same) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
         assert.equal(merge(base, theirs, mine).gold, both.gold, "the order of saving does not change the dust");
-        assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length, "every finished wheel is on the tower");
+        assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length - (twice ? 1 : 0), "every finished wheel is on the tower");
         assert.ok([...mine.owned, ...theirs.owned].every((o) => both.owned.includes(o)), "every outfit is kept");
         assert.ok(both.days >= Math.max(mine.days, theirs.days), "the days in a row survive");
         for (const list of [mine.mat, theirs.mat]) for (const m of list) assert.ok(both.mat.some((o) => o.t === m.t && o.day === m.day && (!m.done || o.done) && (m.by === "me" || o.by === "universe")), "nothing falls off the placemat between two devices");
@@ -157,6 +159,27 @@ function devices(source) {
         for (const c of [...(mine.w?.spokes ?? []), ...(theirs.w?.spokes ?? [])]) if (!base.w?.spokes.some((o) => o.t === c.t)) assert.ok(both.w?.spokes.some((o) => o.t === c.t) || both.past.some((o) => o.t === c.t), "no spoke is lost between two devices");
       }
     }
+  }
+  // what both devices did on their own counts once
+  const x3 = (n) => Array.from({ length: n }, (_, i) => ({ type: "enter", text: "n" + i })), play = (s, ...e) => e.reduce(step, s), again = (s, ...e) => play(s, ...e.map((o) => (o.text ? { ...o, text: o.text + "b" } : o)));
+  const rich = fresh({ ...today, phase: "link", gold: 500, chain: [{ t: "a", held: true }] }), buys = [shop, { type: "enter", text: "" }], one = play(rich, ...buys), other = play(rich, ...buys);
+  assert.deepEqual([merge(rich, one, other).gold, merge(rich, one, other).owned], [one.gold, one.owned], "the same outfit is paid once");
+  const early = fresh({ day: "2026-01-02", played: "2026-01-01", days: 6, phase: "link", gold: 1000, chain: [{ t: "a", held: true }] });
+  const gifted = merge(early, play(early, ...x3(1)), again(early, ...x3(1)));
+  assert.deepEqual([gifted.gold, gifted.days], [1720, 7], "the day gift is paid once");
+  const late = fresh({ ...today, phase: "spoke", w: { ...wheelAt(11), peak: 11 }, gold: 0 }), done = play(late, ...x3(1), { type: "enter", text: "" }), too = again(late, ...x3(1), { type: "enter", text: "" }), open = again(late, ...x3(1));
+  const shared = merge(late, done, too);
+  assert.deepEqual([shared.wheels.length, shared.past.length, shared.gold], [1, 13, 25 + 25 + 200], "the same wheel is finished once");
+  for (const [m, t] of [[done, open], [open, done]]) { const o = merge(late, m, t); assert.deepEqual([o.wheels.length, o.past.length, o.w, o.gold], [1, 13, null, 250], "a wheel finished on one device is finished on both"); assert.ok(!["spoke", "after"].includes(o.phase), "and he is not asked about it again"); }
+  assert.equal(step({ ...early, played: "2026-01-03", days: 7 }, x).days, 7, "a device that is a day behind keeps the days in a row");
+  // nothing but numbers, known words and plain lists gets out of a doctored save
+  const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
+  for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
+    const s = tidy({ ...base, [k]: v });
+    for (const n of ["gold", "best", "days", "sel", "level", "start", "pick", "menu", "row", "spot"]) assert.ok(Number.isFinite(s[n]) && s[n] >= 0, "a doctored save cannot put words where a number belongs");
+    for (const n of ["chain", "past", "wheels", "mat", "owned", "starts", "trail"]) assert.ok(Array.isArray(s[n]), "a doctored save cannot fake a list");
+    assert.ok(s.sel >= 1 && s.sel <= 22 && s.level >= 1 && s.level <= 22 && !JSON.stringify({ ...s, chain: 0, past: 0, mat: 0, w: 0 }).includes("<img"), "a doctored save stays on the scale");
+    [{ type: "day", today: "2026-01-05" }, x, x].reduce(step, merge(base, s, { ...base, gold: base.gold + 1 }));
   }
   return pairs;
 }
@@ -221,15 +244,21 @@ const breaks = [
   ["filter(m=>!m.done&&(", "filter(m=>(", /done pays once more|it keeps/],
   ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices/],
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
-  ["...extra(spoken(theirs),spoken(base),line),", "", /no statement is lost/],
-  ["...extra(mine.wheels,base.wheels,JSON.stringify)", "...mine.wheels", /on the tower/],
+  ["+refund-doubled", "-doubled", /outfit is paid once/],
+  ["gift(Math.min(mine.days,theirs.days)):0", "0:0", /day gift is paid once/],
+  ["...told,", "", /no statement is lost/],
+  ["over=theirsFull&&mine.w?.no===base.w?.no", "over=false", /finished on one device|no spoke/],
+  ["filter(o=>!twice||o!==theirsFull)", "slice()", /on the tower|finished once/],
+  ["...news(mine)]", "...mine.wheels]", /on the tower/],
+  ["num(k);for(const k of[\"sel\"", "clean[k]=s[k];for(const k of[\"sel\"", /where a number belongs/],
   [",...lost]", "]", /no spoke is lost/],
   ["...theirs.owned])", "])", /every outfit is kept/],
   ["past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],", "", /keeps dust and statements/],
   ["if(!own&&(it.days||s.gold<it.price))return s;", "", /never goes below zero/],
   ["owned:s.owned,", "", /day gift comes/],
   ["gold:s.gold,", "", /no second day gift/],
-  ["if(s.played===s.day)return s;", "", /pays once/],
+  ["if(s.played>=s.day)return s;", "", /pays once/],
+  ["if(s.played>=s.day)return s;", "if(s.played===s.day)return s;", /a day behind/],
   ["w:s.w,wheels:s.wheels,", "", /waits for the next day|stays in the tower/],
   ["n>s.w.peak?lap(n):0", "lap(n)", /each spot on the wheel pays once/],
   ["s=daily(s);return {...s,phase:\"stacked\"", "return {...s,phase:\"stacked\"", /counts as playing today/],
