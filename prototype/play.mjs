@@ -126,9 +126,10 @@ const fits = async (g, name) => {
       const b = el.getBoundingClientRect(), c = getComputedStyle(el);
       if (!b.width || c.visibility === "hidden") continue;
       const label = el.id || el.textContent;
-      if (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1) out.push(`${label} is off the screen`);
+      const listed = el.closest("#mat"); // the placemat scrolls, and a mouse can hit a smaller line
+      if (!listed && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
-      if (el.tagName === "BUTTON" && b.height < 44) out.push(`${label} is too small to tap`);
+      if (el.tagName === "BUTTON" && b.height < 44 && !(listed && matchMedia("(pointer:fine)").matches)) out.push(`${label} is too small to tap`);
     }
     const stage = document.getElementById("stage").getBoundingClientRect();
     if (stage.height < 90) out.push(`only ${stage.height} left for the world`);
@@ -512,11 +513,78 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    for (const k of ["ArrowRight", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) await g.press(k);
+    for (const k of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
     await g.ready();
     assert.match(await row(), /Off/, "off stays off");
+  },
+  async mat() {
+    const g = await open();
+    const list = (id) => g.page.locator(`#mat section[aria-labelledby=${id}] li:not(.none)`).allTextContents(), gold = async () => +(await g.d()).gold, ask = () => g.page.locator("#ask").textContent();
+    await g.press("Escape");
+    for (const k of ["ArrowRight", "ArrowRight"]) await g.press(k);
+    await g.page.waitForTimeout(1500);
+    await fits(g, "mat-games");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await ask()], ["mat", "What can the Universe take care of?"]);
+    await fits(g, "mat-empty");
+    await g.say("find a great dentist");
+    assert.deepEqual([await list("theirs"), await gold()], [["find a great dentist"], 10], "handing over pays");
+    for (const n of [1, 2, 3, 4]) { await g.shot(`mat-throw-${n}`); await g.page.waitForTimeout(220); }
+    await g.page.keyboard.type("answer the one email");
+    await g.press("Shift+Enter");
+    assert.deepEqual([await list("mine"), await gold()], [["answer the one email"], 10], "what he keeps does not pay");
+    for (const t of ["the parking spot", "a new client <b>soon</b>", "sort out the taxes", "the right words for the talk"]) await g.say(t);
+    assert.equal(await gold(), 50);
+    assert.equal((await list("theirs"))[2], "a new client <b>soon</b>", "typed text is only ever text");
+    await g.page.waitForTimeout(2500);
+    await fits(g, "mat-five");
+    await g.page.keyboard.type("half");
+    await g.press("ArrowDown");
+    assert.equal(await g.page.locator("#mat [aria-pressed=true]").count(), 0, "arrows leave his typing alone");
+    await g.page.locator("#thought").fill("");
+    for (let i = 0; i < 9 && (await ask()) !== "answer the one email"; i++) await g.press("ArrowDown");
+    await fits(g, "mat-pick");
+    await g.press("Enter");
+    assert.deepEqual([(await list("mine")).length, (await list("theirs")).length, await gold()], [0, 6, 65], "his own thing can be handed over after all, and the sixth pays more");
+    await g.press("ArrowDown");
+    await g.press("Enter");
+    assert.equal(await gold(), 115, "a thing the Universe did pays 50");
+    await g.page.waitForTimeout(700);
+    await g.shot("mat-done");
+    assert.match(await g.page.locator("#power").textContent(), /The Universe did 1 thing for you/);
+    await g.press("Escape");
+    assert.match(await g.page.locator("#games").textContent(), /The Universe is on 5 things/);
+    await g.page.reload();
+    await g.ready();
+    await g.press("Enter");
+    assert.equal((await list("theirs")).length, 6, "the placemat survives a reload");
+    for (let i = 0; i < 12; i++) await g.say(`thing number ${i + 1} that goes to the Universe and is a little longer`);
+    await g.press("ArrowDown", 9);
+    await g.page.waitForTimeout(1500);
+    await fits(g, "mat-full");
+  },
+  async matphone() {
+    const g = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+    const tap = async (q) => { await g.page.locator(q).first().tap(); await g.page.waitForTimeout(300); };
+    await tap("#keys [data-do=esc]");
+    await fits(g, "matphone-games");
+    await tap("#games [data-n='2']");
+    if ((await g.d()).phase === "home") await tap("#games [data-n='2']");
+    assert.equal((await g.d()).phase, "mat");
+    const type = async (t, how) => { await g.page.locator("#thought").fill(t); await tap(how); };
+    await type("find a great dentist", "#leap");
+    await type("answer the one email", "#keys [data-do=keep]");
+    await type("the parking spot", "#leap");
+    assert.equal((await g.d()).gold, "20");
+    await g.page.waitForTimeout(1800);
+    await fits(g, "matphone-three");
+    await tap("#mat button[data-k='1']");
+    await fits(g, "matphone-pick");
+    await tap("#keys [data-do=enter]");
+    assert.equal((await g.d()).gold, "70", "tapping a thing and saying it's done pays 50");
+    for (const [width, height] of [[320, 568], [360, 420], [839, 412]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(700); await fits(g, `matphone-${width}`); }
   },
   async save() {
     const old = "https://yeoux.net/wireframes/865ae042-climb.html", moved = readFileSync("prototype/climb.html", "utf8").replaceAll("https://gratitude-booster.pages.dev/", url);

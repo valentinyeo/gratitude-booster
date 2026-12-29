@@ -19,9 +19,10 @@ It proves, within that bound:
 - an outfit costs its price, is kept forever, and dust never goes below zero
 - the vortex can be reached
 - on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
+- on the placemat handing over pays, a done thing pays once more, keeping pays nothing, and nothing falls off it (every placemat up to five things over three days)
 - when two devices play on from the same save, combining them keeps every statement, wheel, spoke and outfit, and counts dust once (every pair of up to four moves against a seventh of the others, from three saves)
 
-It then breaks the rules twenty-six ways on purpose and confirms each break is caught.
+It then breaks the rules thirty ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 

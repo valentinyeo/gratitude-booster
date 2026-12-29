@@ -21,6 +21,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `sound`: listens to the real audio output for each statement and each step up or down the scale, and checks that Shift Tab turns it off
    - `music`: with a stand-in player, the playlist starts on the first key, Tab and Shift Tab switch music and effects separately, the choice survives a reload, leaving the tab pauses the music, and Settings can change that
    - `bright`: with a stand-in for the AI inside Chrome, nothing downloads before he turns it on, each statement gets a brighter version in the empty box, ↑ takes it, his own words are never replaced, and nothing leaves the page. It does not prove how good the real AI's words are
+   - `mat`, `matphone`: the placemat by keyboard and by touch. Handing over pays, keeping does not, a done thing pays 50, his own thing can be handed over later, and long lists stay readable
    - `save`: the real save service on SQLite with a stand-in sign-in. It refuses forged sign-ins, takes over the old page's progress once, combines two devices, and survives a lost answer and a lapsed sign-in
    - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
