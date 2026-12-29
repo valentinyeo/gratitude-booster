@@ -43,11 +43,14 @@ button:active{transform:scale(.95)}
 #info{align-self:center;display:flex;align-items:center;gap:7px;padding:3px 12px;font-size:14px;color:var(--paper)}
 #info i{width:10px;height:10px;border-radius:50%;border:2px solid var(--soft)}
 #info i.on{background:var(--gold);border-color:var(--gold)}
-#say{display:flex;gap:6px;margin:0;padding:5px;border-radius:27px}
+#say{display:flex;align-items:center;gap:6px;margin:0;padding:0 7px 0 6px;border-radius:23px}
 #say input{flex:1;min-width:0;height:44px;border:0;outline:none;background:none;padding:0 8px;font-size:17px;caret-color:var(--gold)}
 #say input::placeholder{color:var(--soft);opacity:1}
-#say button,.act{height:44px;border:0;border-radius:22px;padding:0 14px;font-weight:700;font-size:15px;white-space:nowrap}
-#say #me{background:none;color:var(--soft);padding:0 6px;font-size:13px;line-height:1.15;font-weight:400;white-space:nowrap}
+#say button{position:relative;flex:none;height:32px;border:1.5px solid var(--gold);border-radius:16px;padding:0 11px;font-weight:700;font-size:14px;white-space:nowrap}
+/* small to look at, still a full thumb to hit */
+#say button::after{content:"";position:absolute;inset:-8px -3px}
+.act{height:44px;border:0;border-radius:22px;padding:0 14px;font-weight:700;font-size:15px;white-space:nowrap}
+#say #me{background:none;border-color:var(--soft);color:var(--paper);font-weight:400}
 .gold{background:var(--gold);color:var(--ink)}.plain{background:var(--ink2);color:var(--paper)}
 #say:focus-within{box-shadow:0 0 0 2px var(--gold)}
 #card{position:absolute;left:10px;right:10px;bottom:76px;z-index:6;background:var(--paper);color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 6px 24px #0b102866}
@@ -62,7 +65,7 @@ button:active{transform:scale(.95)}
 #sheet .pickgame[aria-pressed=true]{background:var(--gold)}
 #toast{position:absolute;left:50%;top:66px;translate:-50% 0;z-index:7;background:var(--gold);color:var(--ink);font-weight:700;padding:6px 14px;border-radius:18px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;width:max-content;max-width:86%}
 #toast.on{opacity:1}
-#scale{position:absolute;right:10px;top:62px;bottom:102px;width:166px;z-index:5;list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;border-radius:18px}
+#scale{position:absolute;right:10px;top:62px;bottom:96px;width:166px;z-index:5;list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;border-radius:18px}
 #scale button{flex:1;min-height:0;border:0;background:none;text-align:left;padding:0 10px;border-radius:9px;font-size:clamp(10px,1.75vh,14px);line-height:1}
 #scale button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
 #word{position:absolute;left:50%;top:calc(50% - 90px);translate:-50% 0;background:var(--ink);font-weight:700;border-radius:16px;padding:4px 12px;opacity:0;max-width:80%;pointer-events:none}
@@ -102,7 +105,7 @@ body{overflow:auto}
 <div id="toast" role="status"></div>
 <ul id="scale" class="glass" hidden></ul>
 <div id="card" hidden></div>
-<div id="dock"><div id="info" class="glass"></div><form id="say" class="glass"><input id="text" maxlength="90" autocomplete="off" enterkeyhint="send"><button type="button" id="me" hidden>I'll<br>do it</button><button id="go" class="gold"></button></form><button id="confirm" class="act gold" hidden>That's how I feel</button></div>
+<div id="dock"><div id="info" class="glass"></div><form id="say" class="glass"><input id="text" maxlength="90" autocomplete="off" enterkeyhint="send"><button type="button" id="me" hidden>I'll do it</button><button id="go" class="gold"></button></form><button id="confirm" class="act gold" hidden>That's how I feel</button></div>
 <div id="sheet" role="dialog" hidden></div>
 </div>
 <div id="keyboard" class="on">phone keyboard</div>
