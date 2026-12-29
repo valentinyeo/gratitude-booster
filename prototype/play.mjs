@@ -582,8 +582,9 @@ const scenes = {
     await fits(g, "matphone-three");
     await tap("#mat button[data-k='1']");
     await fits(g, "matphone-pick");
-    await tap("#keys [data-do=enter]");
+    await tap("#leap");
     assert.equal((await g.d()).gold, "70", "tapping a thing and saying it's done pays 50");
+    await g.purse();
     for (const [width, height] of [[320, 568], [360, 420], [839, 412]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(700); await fits(g, `matphone-${width}`); }
   },
   async save() {

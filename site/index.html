@@ -164,6 +164,7 @@ body.open #veil{opacity:1;visibility:visible}
 #dock{padding:14px 14px 8px;gap:6px}
 #ask{font-size:17px}
 }
+@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{flex-direction:row}body[data-phase=home] #games button{flex:1}}
 @media (max-height:340px) and (pointer:coarse){body:is([data-phase=link],[data-phase=no],[data-phase=want],[data-phase=spoke],[data-phase=mat]) #keys{display:none}}
 @media (max-height:430px) and (pointer:coarse){#map,body[data-phase=link] #ask{display:none}}
 </style>
@@ -536,7 +537,7 @@ function paint(){
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
   $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s):s.phase==="mat"?`<span style="margin:0">${handed(s)} handed over today. The next one pays ${give(handed(s)+1)}</span>`:turn?`${s.phase==="spoke"?Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join("")+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
-  $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("leap").textContent=s.phase==="mat"?"Hand over":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
+  $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("leap").textContent=s.phase==="mat"?onMat(s)[s.spot-1]?.by==="universe"?"It's done":"Hand over":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
     const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=it.price-s.gold,locked=!own&&it.days;
@@ -550,7 +551,7 @@ function paint(){
   if(WHEEL_ASK[s.phase]){const[ask,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;
     hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,[["Esc"],"games"]);}
   if(s.phase==="mat"){const it=onMat(s)[s.spot-1];$("ask").textContent=it?it.t:"What can the Universe take care of?";
-    hints("",...it?[[["Enter"],it.by==="me"?"hand it over":`it's done, ${DELIVERED} dust`]]:[...(phone.matches?[]:[[["Enter"],"hand it over"]]),[["Shift Enter"],"I'll do it today"]],...(phone.matches||!onMat(s).length?[]:[[["↑","↓"],"pick one"]]),[["Esc"],it?"back":"games"]);}
+    hints(it&&phone.matches?it.by==="me"?"":`Done pays ${DELIVERED} dust`:"",...it?phone.matches?[]:[[["Enter"],it.by==="me"?"hand it over":`it's done, ${DELIVERED} dust`]]:[...(phone.matches?[]:[[["Enter"],"hand it over"]]),[["Shift Enter"],"I'll do it today"]],...(phone.matches||!onMat(s).length?[]:[[["↑","↓"],"pick one"]]),[["Esc"],it?"back":"games"]);}
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;hints(s.best?`Longest chain: ${s.best}`:"",[["↑","↓"],"choose honestly"],[["Enter"],"start climbing"],[["Esc"],"games"]);}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;hints(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.",[["↑","↓"],"choose"],[["Enter"],"confirm"]);}
   if(s.phase==="link"){$("ask").textContent=SAY;hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),...lift,[["Esc"],"finish"]);}
@@ -969,7 +970,7 @@ function sky(){
       o.position.set(away*k,(.5+v*2)*k+1.2*(1-k)+Math.sin(k*Math.PI)*1.2*(k<1),-1.5-u*1.5*k);o.rotation.set(V.t*.6+i,V.t*.8+i,0);o.scale.setScalar((m.done?1.7:1)*(1+Math.sin(V.t*2+i)*.12)*(k<1?1.6-k*.6:1));o.updateMatrix();stars.setMatrixAt(i,o.matrix);stars.setColorAt(i,m.done?lit:dull);});
     stars.instanceMatrix.needsUpdate=true;stars.instanceColor.needsUpdate=true;
     layers.forEach(l=>l.g.visible=false);ground.position.y=-.3;h.g.position.set(0,.02+q.lift+Math.sin(V.t*2)*.02,.05);h.g.rotation.y=Math.sin(V.t*.7)*.12;
-    const low=S.phase==="mat"?-1.45:.8,sway=Math.sin(V.t*.25)*.6;cam.position.set(sway,low+.9+R.cut*2,9.2*(1+R.cut*.5)).lerp(tmp.set(sway*.4,1.1,5.2),z);look.set(0,low,0).lerp(tmp.set(0,.62,0),z);cam.lookAt(look);
+    const low=S.phase==="mat"?-1.45:.8,sway=Math.sin(V.t*.25)*.6;cam.position.set(sway,2.3+R.cut*2,9.2*(1+R.cut*.5)).lerp(tmp.set(sway*.4,1.1,5.2),z);look.set(0,low,0).lerp(tmp.set(0,.62,0),z);cam.lookAt(look);
   }
   function ride(q,w,hh){
     const R=V.wheel,on=R.on;yard.visible=on;h.g.scale.setScalar(on?.8:1);wheel.visible=!R.mat;stars.visible=R.mat;if(!on)return;
