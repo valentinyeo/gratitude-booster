@@ -167,7 +167,7 @@ function rung(level,up){
 }
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
-  $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(playing()?`<br><kbd>→</kbd> next song`:"");
+  $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"");
   $("deck").hidden=!songs||tube==="failed";fit();
 }
 
