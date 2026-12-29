@@ -151,7 +151,8 @@ function devices(source) {
         for (const list of [all(mine), all(theirs)]) for (const t of list) assert.ok(have.includes(t), "no statement is lost between two devices");
         for (const t of new Set(have)) assert.ok(count(have, t) <= count(all(mine), t) + count(all(theirs), t) - count(old, t) + (base.w ? 1 : 0), "no statement is doubled between two devices");
         const over = (s) => base.w && s.wheels.length > base.wheels.length, twice = over(mine) && over(theirs), gifts = mine.played === theirs.played && mine.played !== base.played, same = mine.owned.filter((o) => !base.owned.includes(o) && theirs.owned.includes(o)).length;
-        if (!twice && !gifts && !same) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
+        const shared = base.mat.some((o) => [mine, theirs].every((d) => { const m = d.mat.find((n) => n.t === o.t); return m.by !== o.by || m.done !== o.done; }));
+        if (!twice && !gifts && !same && !shared) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
         assert.equal(merge(base, theirs, mine).gold, both.gold, "the order of saving does not change the dust");
         assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length - (twice ? 1 : 0), "every finished wheel is on the tower");
         assert.ok([...mine.owned, ...theirs.owned].every((o) => both.owned.includes(o)), "every outfit is kept");
@@ -168,6 +169,9 @@ function devices(source) {
   const x3 = (n) => Array.from({ length: n }, (_, i) => ({ type: "enter", text: "n" + i })), play = (s, ...e) => e.reduce(step, s), again = (s, ...e) => play(s, ...e.map((o) => (o.text ? { ...o, text: o.text + "b" } : o)));
   const rich = fresh({ ...today, phase: "link", gold: 500, chain: [{ t: "a", held: true }] }), buys = [shop, { type: "enter", text: "" }], one = play(rich, ...buys), other = play(rich, ...buys);
   assert.deepEqual([merge(rich, one, other).gold, merge(rich, one, other).owned], [one.gold, one.owned], "the same outfit is paid once");
+  const mat = bases[3], pickOne = (n) => play(mat, ...Array(n).fill(next), { type: "enter", text: "" }), [given, finished] = [pickOne(1), pickOne(2)];
+  assert.deepEqual([merge(mat, given, given).gold, merge(mat, given, { ...given, spot: 1 }).gold, merge(mat, finished, { ...finished }).gold], [110, 110, 150], "the same thing on both placemats is paid once");
+  assert.equal(merge(mat, given, finished).gold, 160, "two different things are both paid");
   const early = fresh({ day: "2026-01-02", played: "2026-01-01", days: 6, phase: "link", gold: 1000, chain: [{ t: "a", held: true }] });
   const gifted = merge(early, play(early, ...x3(1)), again(early, ...x3(1)));
   assert.deepEqual([gifted.gold, gifted.days], [1720, 7], "the day gift is paid once");
@@ -248,6 +252,7 @@ const breaks = [
   ["filter(m=>!m.done&&(", "filter(m=>(", /done only once|it keeps/],
   ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices/],
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
+  ["paid(theirs,theirsFull)):0)+same;", "paid(theirs,theirsFull)):0);", /both placemats is paid once/],
   ["+refund-doubled", "-doubled", /outfit is paid once/],
   ["gift(Math.min(mine.days,theirs.days)):0", "0:0", /day gift is paid once/],
   ["...told,", "", /no statement is lost/],

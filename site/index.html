@@ -272,7 +272,8 @@ function merge(base,mine,theirs){
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
-  const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0);
+  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?DELIVERED:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?give(1):0);},0);
+  const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
   return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...mine.past,...told,...lost],
@@ -303,8 +304,11 @@ const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.s
 /* ---------- the online save: this browser first, then his account ---------- */
 const SYNC="climb-sync",OLD="https://yeoux.net/wireframes/865ae042-climb.html";
 /* base: what he and the account last agreed on. sent: a save on its way, with its own tag, so a lost answer is never counted twice. Always stored together with the game, so two open tabs never mix */
-let sync={me:crypto.randomUUID(),rev:0,marks:{},base:null,sent:null};
-try{const kept=JSON.parse(localStorage.getItem(SYNC));if(kept)sync={...sync,...kept,base:kept.base&&tidy(kept.base),sent:kept.sent&&{tag:kept.sent.tag,state:tidy(kept.sent.state)}};}catch{}
+/* every tab signs its own saves. Only the newest signatures are kept, the old pages' stay forever */
+const me=(()=>{try{const mine=sessionStorage.getItem("climb-tab")??crypto.randomUUID();sessionStorage.setItem("climb-tab",mine);return mine;}catch{return crypto.randomUUID();}})();
+const sign=(marks,tag)=>{const all=Object.entries(marks).filter(([k])=>k!==me),old=all.filter(([k])=>k.startsWith("old:"));return Object.fromEntries([...old,...all.filter(([k])=>!k.startsWith("old:")).slice(-40),[me,tag]]);};
+let sync={rev:0,marks:{},base:null,sent:null};
+try{const kept=JSON.parse(localStorage.getItem(SYNC));if(kept)sync={...sync,...kept,base:kept.base&&tidy(kept.base),sent:kept.sent&&{me:kept.sent.me,tag:kept.sent.tag,state:tidy(kept.sent.state)}};}catch{}
 const cloud={is:"off",who:"",busy:false,again:false,timer:0};
 const settled=()=>S===sync.base||JSON.stringify(S)===JSON.stringify(sync.base);
 const keepSync=()=>{try{localStorage.setItem(SYNC,JSON.stringify(sync));}catch{}};
@@ -317,7 +321,7 @@ async function call(body){
 }
 /* take what the account has and keep what was played here since */
 function meet({rev,doc}){
-  if(sync.sent&&doc?.marks?.[sync.me]===sync.sent.tag)sync.base=sync.sent.state;
+  if(sync.sent&&doc?.marks?.[sync.sent.me]===sync.sent.tag)sync.base=sync.sent.state;
   if(doc){const theirs=tidy(doc.state);S=step(merge(sync.base??fresh(),S,theirs),{type:"day",today:today()});sync={...sync,base:theirs,marks:{...sync.marks,...doc.marks}};}
   sync={...sync,rev,sent:null};save();
 }
@@ -331,7 +335,7 @@ async function push(){
     /* the last answer never came, so first ask whether that save arrived */
     if(sync.sent){const r=await call();if(r)catchUp(r);}
     if(!sync.sent&&!settled()){
-      const state=S,tag=crypto.randomUUID(),marks={...sync.marks,[sync.me]:tag};sync={...sync,sent:{tag,state}};save();
+      const state=S,tag=crypto.randomUUID(),marks=sign(sync.marks,tag);sync={...sync,sent:{me,tag,state}};save();
       const r=await call(JSON.stringify({rev:sync.rev,doc:{state,marks}}));
       if(r?.status===409){catchUp(r);cloud.again=true;}else if(r){sync={...sync,rev:r.rev,marks,base:state,sent:null};save();}
     }
