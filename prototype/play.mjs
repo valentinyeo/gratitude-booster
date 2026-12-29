@@ -668,7 +668,9 @@ const scenes = {
     online.out = false;
     await pc.reload();
     await until("it is saved after signing in", () => words(online.doc().state).includes("while signed out"));
-    await pc.press("Enter", "Escape", "ArrowLeft", "Enter");
+    const phase = () => pc.page.evaluate(() => document.body.dataset.phase);
+    for (let i = 0; i < 8 && (await phase()) !== "home"; i++) await pc.press({ link: "Escape", title: "Escape" }[await phase()] ?? "Enter");
+    await pc.press("ArrowLeft", "Enter");
     assert.match(await pc.page.locator("#help").textContent(), /Saved online for player@example.com/);
     await pc.page.screenshot({ path: "shots/save-settings.png" });
   },
