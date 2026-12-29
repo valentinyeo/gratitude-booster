@@ -20,7 +20,7 @@ It proves, within that bound:
 - the vortex can be reached
 - on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
 - on the placemat handing over pays, a done thing pays once more and only once, keeping pays nothing, and nothing falls off it (every placemat up to five things over three days)
-- when two devices play on from the same save, combining them keeps every statement, wheel, spoke and outfit, and counts dust, the day gift, a shared outfit and a shared wheel once (every pair of up to four moves against a seventh of the others, from three saves)
+- when two devices play on from the same save, combining them keeps every statement (also one taken back on the other device), wheel, spoke and outfit, and counts dust, the day gift, a shared outfit and a shared wheel once (every pair of up to four moves against a seventh of the others, from three saves)
 - a doctored save can only bring in numbers, known words and plain lists
 
 It then breaks the rules thirty-five ways on purpose and confirms each break is caught.
