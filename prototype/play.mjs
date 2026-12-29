@@ -134,7 +134,7 @@ const fits = async (g, name) => {
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
       // a small looking button still has to answer a thumb that lands a little above or below it
-      const hit = (dy) => document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy)?.closest("button") === el;
+      const hit = (dy) => { const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return top?.closest("button") === el || !!top?.closest("#card") && !el.closest("#card"); }; // an open card may lie over the notes
       if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
     }
     if (touch && !document.body.classList.contains("open") && !document.getElementById("sheet").open) {
