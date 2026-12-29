@@ -304,7 +304,7 @@ function step(s,e){
     case "spoke:enter":{const t=e.text.trim();if(!t)return s;const n=s.w.spokes.length+1,paid=n>s.w.peak?lap(n):0,d=daily(s);
       return roll({...d,gold:d.gold+paid,sel:s.w.from},{...s.w,spokes:[...s.w.spokes,{t,paid}],peak:Math.max(s.w.peak,n)});}
     case "spoke:move":if(e.by<1)return s;return roll(s,s.w.spokes.length?{...s.w,spokes:s.w.spokes.slice(0,-1)}:{...s.w,want:""});
-    case "after:enter":{const{no,want,from,spokes}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day}];
+    case "after:enter":{const{no,want,from,spokes,again}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day,...again&&{again}}];
       s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want}))]};}
     case "stacked:enter":return roll(s,blank);
     case "title:move":case "checkin:move":case "feel:move":case "after:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
@@ -340,11 +340,11 @@ function lay(base,mine,theirs){
 function merge(base,mine,theirs){
   if(played(mine)===played(base))return theirs;
   if(played(theirs)===played(base))return mine;
-  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),full=x=>base.w?.no?news(x).find(w=>w.no===base.w.no):null,mineFull=full(mine),theirsFull=full(theirs);
+  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),going=w=>w?.no===base.w?.no&&w?.again===base.w?.again,full=x=>base.w?.no?news(x).find(going):null,mineFull=full(mine),theirsFull=full(theirs);
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
-  const going=x=>x.w?.no===base.w?.no&&x.w?.again===base.w?.again,over=theirsFull&&going(mine),changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
+  const over=theirsFull&&going(mine.w),changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
-  const lost=left?extra(left.w.spokes,base.w&&going(left)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
+  const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once */
   const twice=mineFull&&theirsFull,wish=f=>f?f.want:base.w?.want,mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&c.want===wish(mineFull)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===wish(theirsFull)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
@@ -360,7 +360,7 @@ function merge(base,mine,theirs){
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
 const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
-const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText},TURNED={no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText},TURNED={again:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
 const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){

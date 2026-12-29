@@ -193,6 +193,9 @@ function devices(source) {
   assert.deepEqual([mixed.w.spokes.length, mixed.past.map((c) => c.t).sort()], [0, ["n0", "s0", "s1", "s2"]], "started over here and played on there keeps everything");
   const redo = (worry, ...t) => [worry, "c", "d", ...t].reduce((s, text) => step(s, { type: "enter", text }), over);
   for (const worry of ["b", idle.w.no]) assert.equal(merge(idle, over, redo(worry, "s0")).past.filter((c) => c.t === "s0").length, 2, "the same words on a new wheel are a new statement");
+  const enters = (s, ...t) => t.reduce((a, text) => step(a, { type: "enter", text }), s), nine = Array.from({ length: 9 }, (_, i) => "e" + i), eleven = Array.from({ length: 11 }, (_, i) => "f" + i);
+  const ended = enters(step(idle, x), ...nine, ""), ended2 = enters(over, idle.w.no, "", "other", "s0", ...eleven, "");
+  for (const o of [merge(idle, ended, ended2), merge(idle, ended2, ended)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").map((c) => c.want).sort()], [2, ["other", "w"]], "a wheel started over and finished is a wheel of its own");
   const trimmed = [...Array(3).fill(next), { type: "move", by: 1 }].reduce(step, step(idle, x)), afresh = ["n", "c", "w", "s0"].reduce((s, text) => step(s, { type: "enter", text }), step({ ...trimmed, phase: "home" }, { type: "new" }));
   assert.ok(merge(idle, over, afresh).past.filter((c) => c.t === "s0").length === 2, "also when the old wheel was emptied first");
   // nothing but numbers, known words and plain lists gets out of a doctored save
@@ -273,7 +276,7 @@ const breaks = [
   ["+refund-doubled", "-doubled", /outfit is paid once/],
   ["gift(Math.min(mine.days,theirs.days)):0", "0:0", /day gift is paid once/],
   ["...told,", "", /no statement is lost/],
-  ["over=theirsFull&&going(mine)", "over=false", /finished on one device|no spoke/],
+  ["over=theirsFull&&going(mine.w)", "over=false", /finished on one device|no spoke/],
   ["filter(o=>!twice||o!==theirsFull)", "slice()", /on the tower|finished once/],
   ["...news(mine)]", "...mine.wheels]", /on the tower/],
   ["num(k);for(const k of[\"sel\"", "clean[k]=s[k];for(const k of[\"sel\"", /where a number belongs/],
@@ -291,8 +294,8 @@ const breaks = [
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
   ["{...roll(s,{...blank,again:(s.w.again??0)+1}),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
-  ["base.w&&going(left)?", "base.w?", /a new statement/],
-  ["&&x.w?.again===base.w?.again", "", /a new statement/],
+  ["base.w&&going(left.w)?", "base.w?", /a new statement/],
+  ["&&w?.again===base.w?.again", "", /a new statement/],
   ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
