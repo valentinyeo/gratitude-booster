@@ -202,6 +202,9 @@ function devices(source) {
   assert.ok(merge(idle, over, afresh).past.filter((c) => c.t === "s0").length === 2, "also when the old wheel was emptied first");
   const reread = (s) => tidy(JSON.parse(JSON.stringify(s))), afreshEnded = reread(enters(afresh, ...eleven, "")), endedToo = reread(ended);
   for (const o of [merge(idle, endedToo, afreshEnded), merge(idle, afreshEnded, endedToo)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").length], [2, 2], "the same words with the same wish on two finished wheels are two statements");
+  // the same new wheel, word for word, started on two devices that save in turns
+  const [here, there] = [1, 2].map(() => enters(over, "k", "", "l", "s0")), first = merge(idle, there, here), second = merge(here, enters(here, ...eleven, ""), first), third = merge(first, enters(first, ...eleven, ""), second);
+  for (const [o, wheels] of [[first, 0], [second, 1], [third, 2]]) assert.deepEqual([o.wheels.length, [...o.past, ...(o.w?.spokes ?? [])].filter((c) => c.t === "s0").length], [wheels, 3], "equal wheels started on two devices stay two wheels");
   // nothing but numbers, known words and plain lists gets out of a doctored save
   const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
@@ -296,14 +299,15 @@ const breaks = [
   ["n>s.w.peak?lap(n):0", "lap(n)", /each spot on the wheel pays once/],
   ["s=daily(s);return {...s,phase:\"stacked\"", "return {...s,phase:\"stacked\"", /counts as playing today/],
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
-  ["s.w??newWheel(s)", "newWheel(s)", /unfinished wheel is never lost|only taking a statement back/],
-  ["{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,again:s.w.again??0}))]}", "roll(s,newWheel(s))", /only taking a statement back|keeps every statement/],
+  ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
+  ["{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,id:s.w.id??0}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
   ["base.w&&going(left.w)?", "base.w?", /a new statement/],
-  ["1+Math.max(0,", "Math.max(0,", /new statement|of its own|one after it|emptied first/],
-  ["&&(w?.again??0)===(base.w?.again??0)", "", /a new statement/],
+  ["1+Math.floor(Math.random()*2**52)", "0", /new statement|of its own|one after it|emptied first/],
+  ["1+Math.floor(Math.random()*2**52)", "1", /one after it|started on two devices/],
+  ["&&(w?.id??0)===(base.w?.id??0)", "", /a new statement/],
   ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
-  ["c.want!==undefined&&(c.again??0)===(base.w?.again??0)", "c.want===base.w?.want", /two finished wheels/],
-  ["want:isText,again:isNum},TURNED", "want:isText},TURNED", /read back exactly|two finished wheels/],
+  ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
+  ["want:isText,id:isNum},TURNED", "want:isText},TURNED", /read back exactly|two finished wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],

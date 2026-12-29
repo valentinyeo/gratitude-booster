@@ -264,8 +264,8 @@ const before=day=>new Date(Date.parse(day+"T12:00Z")-864e5).toISOString().slice(
 const streak=s=>s.played===s.day||s.played===before(s.day)?s.days:0;
 /* focus wheel: s.w is the wheel he is on, s.wheels the finished tower. The next question always follows from what the wheel still lacks */
 const SPOKES=12,lap=n=>10+5*Math.floor((n-1)/3),bonus=k=>200*Math.min(k,5),wheelsToday=s=>s.wheels.filter(w=>w.day===s.day).length;
-/* every new wheel gets the next number, so two devices never take a new one for the old one */
-const newWheel=s=>({no:"",from:0,want:"",spokes:[],peak:0,again:1+Math.max(0,s.w?.again??0,...s.wheels.map(w=>w.again??0))});
+/* a wheel gets its own random number with its worry, so two devices never take one wheel for another. Wheels from before that have none and count as 0 */
+const blank={no:"",from:0,want:"",spokes:[],peak:0},number=()=>1+Math.floor(Math.random()*2**52);
 const lacks=w=>!w.no?"no":!w.from?"feel":!w.want?"want":w.spokes.length<SPOKES?"spoke":"after";
 const roll=(s,w)=>({...s,w,phase:lacks(w)});
 /* placemat: what he hands to the Universe pays, more every five on one day. What he keeps is only for today. A thing the Universe did pays once more, a thing he did himself pays a little */
@@ -286,8 +286,8 @@ function step(s,e){
   if(e.type==="day")return dawn(s,e.today);
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+5)%5};
-    case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??newWheel(s)):{...s,phase:"title"};
-    case "home:new":return s.w?.no?{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,again:s.w.again??0}))]}:s;
+    case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
+    case "home:new":return s.w?.no?{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,id:s.w.id??0}))]}:s;
     case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
@@ -299,15 +299,15 @@ function step(s,e){
       const d=daily(s);return {...d,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day}:m),gold:d.gold+DID};}
     case "mat:enter":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return hand(s,[...s.mat,{t,day:s.day,by:"universe",on:s.day}]);if(!it)return s;
       const put=now=>s.mat.map((m,i)=>i===it.i?{...m,...now}:m);return it.by==="me"?hand(s,put({by:"universe",on:s.day})):{...daily(s),spot:0,mat:put({done:s.day}),gold:daily(s).gold+DELIVERED};}
-    case "no:enter":{const no=e.text.trim();return no?roll(s,{...s.w,no}):s;}
+    case "no:enter":{const no=e.text.trim();return no?roll(s,{...s.w,no,id:number()}):s;}
     case "feel:enter":return roll(s,{...s.w,from:s.sel});
     case "want:enter":{const want=e.text.trim();return want?roll(s,{...s.w,want}):s;}
     case "spoke:enter":{const t=e.text.trim();if(!t)return s;const n=s.w.spokes.length+1,paid=n>s.w.peak?lap(n):0,d=daily(s);
       return roll({...d,gold:d.gold+paid,sel:s.w.from},{...s.w,spokes:[...s.w.spokes,{t,paid}],peak:Math.max(s.w.peak,n)});}
     case "spoke:move":if(e.by<1)return s;return roll(s,s.w.spokes.length?{...s.w,spokes:s.w.spokes.slice(0,-1)}:{...s.w,want:""});
-    case "after:enter":{const{no,want,from,spokes,again}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day,...again&&{again}}];
-      s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want,again:again??0}))]};}
-    case "stacked:enter":return roll(s,newWheel(s));
+    case "after:enter":{const{no,want,from,spokes,id}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day,...id&&{id}}];
+      s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want,id:id??0}))]};}
+    case "stacked:enter":return roll(s,blank);
     case "title:move":case "checkin:move":case "feel:move":case "after:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,beats:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
     case "link:enter":{const t=e.text.trim();if(!t)return s;const deep=depth(s),paid=pay(s.chain.length+1,deep),chain=[...s.chain,{t,level:s.level,held:false,deep,paid}];
@@ -341,13 +341,13 @@ function lay(base,mine,theirs){
 function merge(base,mine,theirs){
   if(played(mine)===played(base))return theirs;
   if(played(theirs)===played(base))return mine;
-  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),going=w=>w?.no===base.w?.no&&(w?.again??0)===(base.w?.again??0),full=x=>base.w?.no?news(x).find(going):null,mineFull=full(mine),theirsFull=full(theirs);
+  const news=x=>extra(x.wheels,base.wheels,JSON.stringify),going=w=>w?.no===base.w?.no&&(w?.id??0)===(base.w?.id??0),full=x=>base.w?.no?news(x).find(going):null,mineFull=full(mine),theirsFull=full(theirs);
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
   const over=theirsFull&&going(mine.w),changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
-  const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want,again:left.w.again??0})):[];
+  const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want,id:left.w.id??0})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once. Every statement carries the number of its wheel, so equal words on another wheel are never mistaken for it */
-  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.again??0)===(base.w?.again??0),mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&its(c)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(its(c)&&had.delete(c.t)));
+  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.id??0)===(base.w?.id??0),mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&its(c)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(its(c)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
@@ -361,7 +361,7 @@ function merge(base,mine,theirs){
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
 const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
-const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText,again:isNum},TURNED={again:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText,id:isNum},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
 const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){
@@ -371,7 +371,7 @@ function tidy(s){
   clean.starts=Array.isArray(s.starts)?s.starts.filter(isLevel):[];const known=new Set(WARDROBE.map(i=>i.id));clean.owned=Array.isArray(s.owned)?s.owned.filter(o=>known.has(o)):[];
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
-  const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.again)&&{again:w.again}}:null;
+  const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.id)&&{id:w.id}}:null;
   const fits=p=>["title","link","mat"].includes(p)||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings"].includes(s.phase)?s.phase:"home";
   return clean;
