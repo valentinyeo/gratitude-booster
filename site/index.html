@@ -120,7 +120,7 @@ button:active{transform:scale(.96)}
 html,body{overscroll-behavior:none}
 body{position:fixed;inset:var(--vt,0px) 0 var(--kb,0px);height:auto;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) auto}
 #log{position:static;width:auto;grid-area:1/1/2/3;flex-direction:row;align-items:center;justify-content:space-between;padding:max(6px,env(safe-area-inset-top)) 12px 4px}
-#purse{padding:0;font-size:16px}
+#purse{padding:0 10px 0 0;font-size:16px}
 #purse b{font-size:30px}
 #bar{display:flex;gap:8px}
 #back{display:block;flex:none;width:46px;margin-right:12px;padding:0;font-size:22px}
@@ -178,7 +178,7 @@ body.open[data-side=feel] #scale li{font-size:clamp(11px,1.95vh,17px)}
 #switches button:last-child:nth-child(odd){grid-column:1/-1}
 #said{overscroll-behavior:contain}
 }
-@media (max-width:360px){#purse span{display:none}#bar button,#tabs button{padding-inline:8px}#purse b{font-size:24px}#back{margin-right:8px}}
+@media (max-width:360px){#purse span{display:none}#bar button{padding-inline:8px}#tabs{gap:4px}#tabs button{padding-inline:6px;font-size:15px}#purse b{font-size:24px}#back{margin-right:8px}}
 @media (max-height:520px) and (pointer:coarse){
 #gate,body[data-phase=spoke] #help{display:none}
 #keys button{min-height:44px;padding-block:0}
