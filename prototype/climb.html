@@ -84,6 +84,7 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 body[data-phase=home]{--dock:216px}
 body[data-scale=off]{--rail:0px}
 body[data-scale=off] #rail{display:none}
+@media (min-width:1001px){body[data-game=wheel] #toast{left:24px;translate:none;max-width:min(300px,30%)}}
 #words .tag{white-space:normal;font-size:16px;line-height:1.25;padding:.3em .7em;border-radius:.9em;background:var(--ink)}
 #words .hub{background:none;color:var(--ink);text-align:center;font-size:16px;line-height:1.15;padding:0;overflow:hidden}
 #bar,#keys,#switches,#leap,#veil{display:none}
@@ -105,6 +106,8 @@ body{position:fixed;inset:var(--vt,0px) 0 var(--kb,0px);height:auto;display:grid
 #scale li{font-size:clamp(9px,1.6vh,13px);gap:5px;padding:0 5px}
 body:is([data-phase=link],[data-phase=shop]) #map{display:none}
 #games{flex-direction:column;gap:8px}
+#games button{flex:none}
+#bar button,#purse span{white-space:nowrap}
 #games [data-n="2"]{display:none}
 #keys{flex-wrap:wrap}
 #dock{position:relative;inset:auto;height:auto;grid-area:4/1/5/3;justify-content:flex-start;padding:18px 14px max(12px,env(safe-area-inset-bottom))}
@@ -130,6 +133,7 @@ body.open #veil{opacity:1;visibility:visible}
 #switches{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
 #said{overscroll-behavior:contain}
 }
+@media (max-width:360px){#purse span{display:none}}
 @media (max-height:520px) and (pointer:coarse){
 #gate,body:is([data-phase=link],[data-phase=no],[data-phase=want],[data-phase=spoke]) #keys{display:none}
 #purse b{font-size:24px}
@@ -386,14 +390,14 @@ const dayName=day=>!day?"Earlier":day===S.day?"Earlier today":day===before(S.day
 const recap=l=>`${dayName(l.day)}: ${l.n} ${l.n===1?"statement":"statements"}, ${name(l.from)} to ${name(l.to)}. All saved. Today starts fresh`;
 function paint(){
   const s=S,choosing=chooses(s),typing=writes(s),turn=wheeling(s),n=s.chain.length,d=document.body.dataset;
-  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.scale=ph(s)==="home"||turn&&!choosing?"off":"on";const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
+  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.game=rolling(s)?"wheel":"climb";d.scale=ph(s)==="home"||turn&&!choosing?"off":"on";const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
   [...list.children].forEach((li,i)=>{li.classList.toggle("here",turn?s.phase==="after"&&i+1===s.w.from:i+1===s.level&&ph(s)!=="title");li.setAttribute("aria-selected",choosing&&i+1===s.sel);});
   list.setAttribute("aria-activedescendant",choosing?"s"+s.sel:"");
   const deep=depth(s);
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
   $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||s.phase==="home"?week(s):turn?`${s.phase==="spoke"?Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join("")+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
-  $("say").hidden=!typing;$("games").hidden=s.phase!=="home";
+  $("say").hidden=!typing;$("games").hidden=s.phase!=="home";$("leap").textContent=!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
     const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=it.price-s.gold,locked=!own&&it.days;
@@ -745,16 +749,16 @@ function sky(){
     [view.a,view.b].forEach((n,i)=>{const[,a,b,c,d,sun,has]=PLACES[n];[a,b,c,d].forEach((x,j)=>u.c.value[i*4+j].copy(raw(x)));u.s.value[i].set(...sun);u.f.value.set(has,i*8);});
   };
   /* focus wheel: an upright wheel he balances on, above a tower of the finished ones */
-  const RIM=1.7,LAY=.42,MID=1.95,cream=mat("#fff3dc"),wood=mat("#e9b872"),yard=new T.Group(),wheel=new T.Group(),disc=new T.Group();scene.add(yard);yard.add(wheel);wheel.add(disc);
+  const RIM=1.7,LAY=.42,MID=1.95,wood=mat("#e9b872"),yard=new T.Group(),wheel=new T.Group(),disc=new T.Group();scene.add(yard);yard.add(wheel);wheel.add(disc);
   const part=(geo,m,p,x=0,y=0,z=0)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);p.add(q);return q;},tyre=new T.TorusGeometry(RIM,.15,14,64),bar=new T.BoxGeometry(RIM,.09,.09),cap=new T.CylinderGeometry(.98,.98,.26,40).rotateX(Math.PI/2),pod=new T.SphereGeometry(.25,20,14);
-  part(tyre,wood,disc);part(cap,cream,disc);
+  part(tyre,wood,disc);part(cap,new T.MeshBasicMaterial({color:"#fff3dc",fog:false}),disc);
   const slot=i=>Math.PI/2-i*Math.PI/6,pods=Array.from({length:SPOKES},(_,i)=>{const a=slot(i),b=part(bar,wood,disc,Math.cos(a)*RIM/2,Math.sin(a)*RIM/2,-.02);b.rotation.z=a;return part(pod,mat("#ffffff",{transparent:true,emissive:"#ffb020",emissiveIntensity:0}),disc,Math.cos(a)*RIM,Math.sin(a)*RIM,.06);});
   const layers=Array.from({length:16},(_,k)=>{const g=new T.Group(),m=mat("#ffffff"),dots=mat("#ffd35e",{emissive:"#ffb020",emissiveIntensity:.35});part(new T.CylinderGeometry(RIM+.12,RIM+.12,LAY-.1,40),m,g);for(let i=0;i<SPOKES;i++)part(pod,dots,g,Math.cos(slot(i))*(RIM+.06),0,Math.sin(slot(i))*(RIM+.06)).scale.setScalar(.7);g.rotation.y=k*.21;yard.add(g);return{g,m};});
   const ground=part(new T.CylinderGeometry(2.5,2,.6,40),mat("#8fd08a"),yard),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
   const tip=()=>ph(S)==="stacked"?smooth((V.wheel.done-.95)/.75):0;
   function rider(q){
     const R=V.wheel,a=clamp(R.ride/.85,0,1),up=Math.sin(a*Math.PI),turn=smooth(a)*Math.PI*2,f=R.fall<1.7?R.fall/1.7:0,land=ph(S)==="stacked"?clamp(R.done/1.9,0,1):0;
-    if(a<1){q.lift=up*1;q.arms=Math.max(q.arms,up);q.squash=1+up*.12;if(R.kind===1)q.yaw=turn;if(R.kind===2)q.flip=turn;if(R.kind===3)q.roll=-turn;if(!R.kind)q.yaw=turn*2;}
+    if(a<1){q.lift=up*.7;q.arms=Math.max(q.arms,up);q.squash=1+up*.12;if(R.kind===1)q.yaw=turn;if(R.kind===2)q.flip=turn;if(R.kind===3)q.roll=-turn;if(!R.kind)q.yaw=turn*2;}
     if(f){q.roll=f*Math.PI*4;q.arms=1;q.lift=.5;}
     if(land&&land<1){q.lift=1.2*Math.sin(land*Math.PI);q.yaw=smooth(land)*Math.PI*4;q.arms=1;}
     return q;
@@ -768,7 +772,7 @@ function sky(){
     ground.position.y=-Math.min(count,16)*LAY-.3+drop;
     const f=R.fall<1.7?R.fall/1.7:0,topY=(MID+RIM+.13)*(1-k)+(LAY+.02)*k,side=f?Math.sin(f*Math.PI)*2.7:0,dip=f?Math.sin(Math.min(1,f*1.15)*Math.PI)*3.2-Math.sin(f*Math.PI)*.4:0;
     h.g.position.set(side,topY+q.lift-dip+Math.sin(V.t*2)*.02,.05);h.g.rotation.y=Math.sin(V.t*.7)*.12;
-    const z=V.zoom,far=(lying?8.6+Math.min(7,count*.32)*k:9.4)*(1+R.cut*.5),mid=lying?2.6-(1.2+Math.min(3,count*.16))*k:2.42;
+    const z=V.zoom,far=(lying?8.6+Math.min(7,count*.32)*k:10)*(1+R.cut*.5),mid=lying?2.75-(1.35+Math.min(3,count*.16))*k:2.75;
     const sway=Math.sin(V.t*.25)*.7;cam.position.set(sway,mid+.5+R.cut*2,far).lerp(tmp.set(sway*.4,topY+1.1,5.2),z);look.set(0,mid,0).lerp(tmp.set(0,topY+.62,0),z);cam.lookAt(look);
   }
   const o=new T.Object3D(),bg=new T.Color(),plain=new T.Color("#fff7e8"),amber=new T.Color("#ffb71f"),low=new T.Color("#7f8cb8"),pos=vec(),tmp=vec(),look=vec(),size=new T.Vector2();let top=V.cam*RISE+10;

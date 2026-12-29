@@ -77,7 +77,7 @@ function wheel(source) {
   assert.ok(stacked > 0, "a wheel can be finished");
   // both games share one day gift, and a new round or a new day keeps the tower
   const x = { type: "enter", text: "x" };
-  const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01", sel: 3 }));
+  const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01" }));
   const climbed = [{ type: "esc" }, { type: "move", by: -1 }, { type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
   assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 10, 1], "one day gift across both games");
   const round = step(step({ ...climbed, wheels: [{ day: "2026-01-01" }] }, { type: "esc" }), { type: "enter" });
