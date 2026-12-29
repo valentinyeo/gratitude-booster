@@ -131,7 +131,7 @@ const scenes = {
     await g.seed({ past, phase: "link", sel: 6, level: 6, start: 16, starts: [16, 14], best: 32, checked: 30, trail, chain });
     await g.shot("long");
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 38, "every statement is listed, earlier climbs too");
-    await g.press("PageDown", 6);
+    await g.press("PageDown", 12);
     await g.page.waitForTimeout(1200);
     const oldest = g.page.getByText("an earlier good thing, number 1", { exact: true });
     const [row, box] = [await oldest.boundingBox(), await g.page.locator("#said").boundingBox()];
