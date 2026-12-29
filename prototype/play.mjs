@@ -914,6 +914,53 @@ const scenes = {
     assert.ok(!without.offered && without.errors.length, "without its app description Chrome says no");
     await own.close();
   },
+  // Pictures of the clickable drawing of a floating phone layout, which is not part of the game
+  async wireframe() {
+    const page = await browser.newPage({ viewport: { width: 360, height: 416 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    page.on("pageerror", (e) => problems.push(String(e)));
+    const shot = async (name) => { await page.waitForTimeout(400); await page.screenshot({ path: `shots/wire-${name}.png` }); };
+    await page.goto(new URL("floating.html", import.meta.url).href);
+    await page.waitForTimeout(1500);
+    await shot("mat-keys");
+    await page.locator("#text").fill("Find me the perfect flat in the sun");
+    await page.locator("#go").tap();
+    await page.waitForTimeout(430);
+    await page.screenshot({ path: "shots/wire-mat-fly.png" });
+    await page.waitForTimeout(900);
+    assert.match(await page.locator("#theirs").textContent(), /perfect flat/);
+    await page.locator("#text").fill("Buy milk");
+    await page.locator("#me").tap();
+    await page.waitForTimeout(1300);
+    assert.match(await page.locator("#mine").textContent(), /Buy milk/);
+    await page.evaluate(() => document.getElementById("full").click());
+    await shot("mat-many-keys");
+    await page.locator("#theirs .note").first().tap();
+    await shot("mat-card");
+    await page.locator("#card .gold").tap();
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.waitForTimeout(3000);
+    await shot("mat-many");
+    await page.locator("#theirs h2 button").tap();
+    await shot("mat-list");
+    await page.locator("#sheet .x").tap();
+    await page.locator("#back").tap();
+    await shot("games");
+    await page.locator("#sheet .pickgame").first().tap();
+    await shot("streak");
+    await page.setViewportSize({ width: 360, height: 416 });
+    for (let i = 0; i < 5; i++) { await page.locator("#text").fill("the sun on the kitchen table"); await page.locator("#go").tap(); if (i === 2) await shot("streak-keys"); }
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.waitForTimeout(2500);
+    await shot("streak-check");
+    await page.evaluate(() => show("wheel"));
+    await shot("wheel");
+    await page.setViewportSize({ width: 360, height: 416 });
+    await shot("wheel-keys");
+    const desk = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+    await desk.goto(new URL("floating.html", import.meta.url).href);
+    await desk.waitForTimeout(1500);
+    await desk.screenshot({ path: "shots/wire-desk.png" });
+  },
   async moving() {
     const g = await open({ reducedMotion: "reduce" });
     await g.press("Enter");
