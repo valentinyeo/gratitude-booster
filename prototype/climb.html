@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#1c2344">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Climb to the vortex</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,21 +65,73 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 @keyframes beckon{to{transform:scale(1.3)}}
 #pips span{margin-left:6px}
 #ask{margin:0;font-size:25px;line-height:1.2;font-weight:700;text-wrap:balance}
-#thought{width:100%;background:var(--ink2);border:2px solid var(--soft);border-radius:12px;color:var(--paper);font:inherit;font-size:21px;padding:8px 14px;caret-color:var(--gold);outline:none}
+#say{display:flex;gap:10px;margin:0}
+#thought{flex:1;min-width:0;background:var(--ink2);border:2px solid var(--soft);border-radius:12px;color:var(--paper);font:inherit;font-size:21px;padding:8px 14px;caret-color:var(--gold);outline:none}
 #thought:focus{border-color:var(--gold)}
 #thought::placeholder{color:var(--soft)}
 #help{font-size:16px;color:var(--soft);margin:0}
 kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border-radius:5px;padding:0 .4em}
 [hidden]{display:none!important}
 @media(max-width:1000px){:root{--rail:180px;--log:180px;--dock:200px}#trip,#mo{display:none}#ask{font-size:20px}#dock{padding:12px 14px}}
+#panel{display:contents}
+#bar,#keys,#switches,#leap,#veil{display:none}
+button{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border:2px solid var(--soft);border-radius:12px;min-height:46px;padding:4px 14px;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+button.main{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+button:active{transform:scale(.96)}
+@media (pointer:coarse),(max-width:760px){
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:var(--vt,0px) 0 var(--kb,0px);height:auto;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) auto}
+#log{position:static;width:auto;grid-area:1/1/2/3;flex-direction:row;align-items:center;justify-content:space-between;padding:max(6px,env(safe-area-inset-top)) 12px 4px}
+#purse{padding:0;font-size:16px}
+#purse b{font-size:30px}
+#bar{display:flex;gap:8px}
+#bar button{padding:4px 12px;font-size:16px}
+#rail{display:contents}
+#gate{grid-area:2/1/3/3;text-align:center;font-size:16px;padding:0 8px 6px}
+#stage{position:relative;inset:auto;grid-area:3/1/4/2}
+#map{grid-area:3/2/4/3;width:158px;touch-action:none;user-select:none}
+#scale li{font-size:clamp(9px,1.6vh,13px);gap:5px;padding:0 5px}
+body:is([data-phase=link],[data-phase=shop]) #map{display:none}
+#dock{position:relative;inset:auto;height:auto;grid-area:4/1/5/3;justify-content:flex-start;padding:18px 14px max(12px,env(safe-area-inset-bottom))}
+#ask{font-size:20px}
+#pips{flex-wrap:wrap;gap:4px 7px;font-size:15px}
+#pips i{width:13px;height:13px}
+#pips span{margin:0;flex-basis:100%}
+#mo{display:block;top:14px;right:14px;font-size:15px}
+#help{font-size:15px}
+#help:empty,#more{display:none!important}
+#keys{display:flex;gap:8px}
+#keys button{flex:1}
+#keys button.step{flex:0 0 58px}
+#leap{display:block}
+#trip{display:none}
+#toast{top:10px;font-size:17px;width:max-content;max-width:92%}
+#words span{font-size:15px;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+#panel{display:flex;flex-direction:column;position:fixed;z-index:4;top:0;right:0;bottom:0;width:min(340px,88vw);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)) 14px;background:var(--ink);transform:translateX(100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.9,.3,1),visibility .28s}
+#veil{display:block;position:fixed;z-index:3;inset:0;background:#0b1028b3;opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
+body.open #panel{transform:none;visibility:visible}
+body.open #veil{opacity:1;visibility:visible}
+#mute{display:none}
+#switches{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+#said{overscroll-behavior:contain}
+}
+@media (max-height:520px) and (pointer:coarse){
+#gate,body[data-phase=link] #ask,body[data-phase=link] #keys{display:none}
+#purse b{font-size:24px}
+#log{padding-block:2px}
+#dock{padding:14px 14px 8px;gap:6px}
+#ask{font-size:17px}
+}
+@media (max-height:430px) and (orientation:landscape) and (pointer:coarse){#map{display:none}}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="toast" role="status"></div></div>
-<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p></aside>
+<aside id="log"><div id="purse"><b id="gold">0</b><span>gold dust</span></div><div id="bar"><button data-do="shop">Wardrobe</button><button data-do="panel" aria-controls="panel" aria-expanded="false">My list</button></div><div id="panel"><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p><div id="switches"></div></div></aside>
+<div id="veil" data-do="panel"></div>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
-<main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" aria-labelledby="ask" placeholder="I appreciate…"><p id="help"></p></main>
+<main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><form id="say"><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-labelledby="ask" placeholder="I appreciate…"><button id="leap" class="main">Leap</button></form><p id="help"></p><div id="keys"></div></main>
 <script type="module">
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
 const N=22,CHECK=5,EDGE=7,FLY=3,HOLD=17;
@@ -166,7 +219,7 @@ function drawFace(g,f,R,t){
 }
 
 /* ---------- sound: made here, no files ---------- */
-const $=id=>document.getElementById(id),list=$("scale");
+const $=id=>document.getElementById(id),list=$("scale"),phone=matchMedia("(pointer:coarse),(max-width:760px)");
 let ear,bus,quiet=false;try{quiet=localStorage.getItem("climb-quiet")==="1";}catch{}
 function wake(){
   try{
@@ -196,6 +249,8 @@ function rung(level,up){
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
+  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+`<button data-do="panel" class="main">Close</button>`;
+  if(tube===null)$("tube").textContent=`Music starts with your first ${phone.matches?"tap":"key"}`;
   $("deck").hidden=!songs||tube==="failed";fit();
 }
 
@@ -261,6 +316,12 @@ function trip(s){
   svg.innerHTML=out;
 }
 const ph=s=>s.phase==="shop"?s.back:s.phase;
+const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"]};
+/* keys to press on a computer, buttons to tap on a phone */
+function hints(note,...keys){
+  $("help").innerHTML=phone.matches?note:[...keys.map(([ks,label])=>ks.map(K).join(" ")+" "+label),note].filter(Boolean).join("&emsp;");
+  $("keys").innerHTML=keys.flatMap(([ks,label])=>ks.map(k=>ks.length>1?`<button class="step" data-do="${DO[k][1]}" aria-label="${DO[k][0]}">${k}</button>`:`<button class="${k==="Enter"?"main":""}" data-do="${DO[k][1]}">${label[0].toUpperCase()+label.slice(1)}</button>`)).join("");
+}
 function week(s){
   const run=streak(s),done=s.played===s.day,at=done?run:run+1,from=Math.floor((at-1)/7)*7,prize=WARDROBE.find(w=>w.days>=at&&!s.owned.includes(w.id));
   return Array.from({length:7},(_,i)=>`<i class="${from+i<run?"on":from+i===run&&!done?"now":""}"></i>`).join("")+`<span>${done?`Day ${run} done. Tomorrow pays ${gift(run+1)}`:`Day ${at}. Your first statement pays ${gift(at)}`}${prize?`. ${prize.name} on day ${prize.days}`:""}</span>`;
@@ -276,24 +337,26 @@ function paint(){
   $("gate").textContent=deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
   $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"?week(s):Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
-  $("thought").hidden=!typing;
+  $("say").hidden=!typing;
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
     const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=it.price-s.gold,locked=!own&&it.days;
     $("ask").textContent=own?`${it.name}. ${on?"He's wearing it":"It's yours"}`:locked?`${it.name}, a gift for ${it.days} days in a row`:`${it.name}, ${it.price} dust`;
-    $("help").innerHTML=`${K("←")} ${K("→")} browse&emsp;`+(own?`${K("Enter")} ${on?"take off":"wear"}`:locked?`You are on day ${streak(s)}`:short>0?`${short} more dust to go`:`${K("Enter")} buy`)+`&emsp;${K("Esc")} back`;
+    const can=own?on?"take off":"wear":!locked&&short<=0?"buy":"";
+    hints(can?"":locked?`You are on day ${streak(s)}`:`${short} more dust to go`,[["←","→"],"browse"],...(can?[[["Enter"],can]]:[]),[["Esc"],"back"]);
   }
-  if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;$("help").innerHTML=`${K("↑")} ${K("↓")} choose honestly&emsp;${K("Enter")} start climbing`+(s.best?`&emsp;Longest chain: ${s.best}`:"");}
-  if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;$("help").innerHTML=(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.")+`&emsp;${K("↑")} ${K("↓")} choose&emsp;${K("Enter")} confirm`;}
-  if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];$("help").innerHTML=`${K("Enter")} leap&emsp;`+`${K("Esc")} finish`;}
+  if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;hints(s.best?`Longest chain: ${s.best}`:"",[["↑","↓"],"choose honestly"],[["Enter"],"start climbing"]);}
+  if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;hints(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.",[["↑","↓"],"choose"],[["Enter"],"confirm"]);}
+  if(typing){const set=PROMPTS.find(([l])=>s.level>=l)[1];$("ask").textContent=set[n%set.length];hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),[["Esc"],"finish"]);}
   if(s.phase==="finish"){
     const top=jumps(s).reduce((a,b)=>b.up>(a?.up??0)?b:a,null),total=s.start-s.level,set=Math.round(s.starts.reduce((a,b)=>a+b)/s.starts.length);
     const flow=s.chain.filter(c=>c.deep).length;$("ask").textContent=`${n} ${n===1?"statement":"statements"}${flow?`, ${flow} in the vortex`:""}. ${name(s.start)} to ${name(s.level)}${total>0?`, up ${total}`:""}.`;
-    $("help").innerHTML=(top?`Biggest jump: ${name(top.from)} to ${name(top.to)}, up ${top.up}. `:"")+`Your set point so far: ${name(set)}.<br>${K("Enter")} new round&emsp;${K("Esc")} keep going`;
+    hints((top?`Biggest jump: ${name(top.from)} to ${name(top.to)}, up ${top.up}. `:"")+`Your set point so far: ${name(set)}.`,[["Enter"],"new round"],[["Esc"],"keep going"]);
   }
   trip(s);said(s);focus();
 }
-function focus(){const t=S.phase==="link"?$("thought"):list;if(document.activeElement!==t)t.focus({preventScroll:true});}
+let shown="";
+function focus(){const same=shown===S.phase;shown=S.phase;if(phone.matches&&(same||S.phase!=="link"))return;const t=S.phase==="link"?$("thought"):list;if(document.activeElement!==t)t.focus({preventScroll:true});}
 let drawn=[],seen=-1;
 function said(s){
   if(drawn[0]===s.chain&&drawn[1]===s.past)return;
@@ -312,7 +375,7 @@ function send(e){
   if(was.phase==="shop"&&S.owned.length>was.owned.length){settle();toast(`${WARDROBE[S.pick].name} is his forever`);tune([0,4,7,12,16,19],.08,.24,1.8);V.joy=1;V.gust=1.4;world?.pop(V.n,160);}
   else if(was.phase==="shop"&&S.phase==="shop")bell(e.type==="enter"?12:CLIMB[S.pick%5]+5,0,.2,.8);
   const can=s=>WARDROBE.filter(w=>!w.days&&w.price<=s.gold&&!s.owned.includes(w.id)).at(-1);
-  if(S.gold>was.gold&&can(S)&&can(S)!==can(was)){const it=can(S);setTimeout(()=>toast(`You can afford the ${it.name.toLowerCase()}. Press ← with an empty box`),5200);}
+  if(S.gold>was.gold&&can(S)&&can(S)!==can(was)){const it=can(S);setTimeout(()=>toast(`You can afford the ${it.name.toLowerCase()}. ${phone.matches?"Open the wardrobe":"Press ← with an empty box"}`),5200);}
   save();
   if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),power=POWERS.find(([at])=>at===S.chain.length),gift=S.chain.length%10?"":`, and ${S.chain.length*10} extra dust`,r=power?`${S.chain.length} statements. He gets ${power[1]}${gift}`:gift?`${S.chain.length} statements${gift}`:(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);}
   if(e.type==="move"&&was.phase!=="shop"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
@@ -328,6 +391,19 @@ function send(e){
   paint();
 }
 let lastEnter=0,lastKey=Date.now();
+function enter(){const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;if(S.phase==="link")$("thought").value="";send({type:"enter",text});}
+const turn=open=>{document.body.classList.toggle("open",open);document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);if(open)$("thought").blur();fit();};
+const TAP={up:()=>send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter,esc:()=>send({type:"esc"}),
+  shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),music,effects:()=>effects(true),next:()=>playing()&&tube.nextVideo()};
+const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
+addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
+addEventListener("click",e=>{const act=e.target.closest("[data-do]")?.dataset.do;if(!act)return;if(act!=="music")rouse();else wake();TAP[act]();});
+$("say").addEventListener("submit",e=>{e.preventDefault();rouse();enter();});
+const pick=e=>{if(!["title","checkin"].includes(S.phase)||!e.buttons)return;const b=list.getBoundingClientRect(),by=clamp(Math.floor((e.clientY-b.top)/b.height*N)+1,1,N)-S.sel;if(by)send({type:"move",by});};
+list.addEventListener("pointerdown",e=>{list.setPointerCapture(e.pointerId);rouse();pick(e);});list.addEventListener("pointermove",pick);
+function room(){const v=visualViewport,css=document.documentElement.style;if(!v||v.scale>1.01)return;css.setProperty("--vt",v.offsetTop+"px");css.setProperty("--kb",Math.max(0,innerHeight-v.offsetTop-v.height)+"px");}
+visualViewport?.addEventListener("resize",room);visualViewport?.addEventListener("scroll",room);room();
+phone.addEventListener("change",()=>{turn(false);paint();effects();});
 function morning(){if(S.day===today())return false;clearTimeout(toastT);send({type:"day",today:today()});if(S.last)toast(recap(S.last),9000);return true;}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)morning();});
 addEventListener("keydown",e=>{
@@ -335,7 +411,7 @@ addEventListener("keydown",e=>{
   V.quiet=0;if(e.key!=="Escape"){wake();if(songs&&!tube&&e.key!=="Tab")spin();}
   if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const typing=S.phase==="link";
-  if(e.key==="Enter"){e.preventDefault();if(e.repeat||e.timeStamp-lastEnter<220)return;lastEnter=e.timeStamp;const text=$("thought").value;if(typing)$("thought").value="";send({type:"enter",text});}
+  if(e.key==="Enter"){e.preventDefault();if(!e.repeat)enter();}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();$("said").scrollBy(0,(e.key==="PageUp"?-.8:.8)*$("said").clientHeight);}
@@ -408,7 +484,7 @@ function words(){
     const p=world.where(i);el.style.background=c.held?"var(--gold)":"";el.style.color=c.held?"var(--ink)":"";el.style.opacity=k?.75:1;
     el.style.transform=`translate(${clamp(p.x-el.offsetWidth/2,8,w-el.offsetWidth-8)}px,${clamp(p.y+16,8,h-40)}px) scale(${k?.8:.95})`;
   });
-  const want=V.in>.35?S.chain.slice(0,V.n).slice(-8):[];
+  const want=V.in>.35?S.chain.slice(0,V.n).slice(w<520?-4:-8):[];
   while(orbit.length<want.length){const el=document.createElement("span");box.append(el);orbit.push(el);}
   orbit.forEach((el,i)=>{
     const c=want[i];el.hidden=!c;if(!c)return;if(el.textContent!==c.t)el.textContent=c.t;
@@ -540,13 +616,13 @@ function hero(){
 function points(count,vertex,fragment){
   const geo=new T.BufferGeometry(),r=new Float32Array(count*4);for(let i=0;i<r.length;i++)r[i]=Math.random();
   geo.setAttribute("position",new T.BufferAttribute(new Float32Array(count*3),3));geo.setAttribute("r",new T.BufferAttribute(r,4));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:0},y:{value:0},px:{value:Math.min(devicePixelRatio,2)}},
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:0},y:{value:0},px:{value:Math.min(devicePixelRatio,phone.matches?1.5:2)}},
     vertexShader:`attribute vec4 r;uniform float t,k,y,px;varying vec4 R;varying float A;void main(){R=r;A=1.;vec3 p;float s;${vertex}vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=px*s*(300./-v.z);}`,
     fragmentShader:`uniform float k;varying vec4 R;varying float A;void main(){${fragment}}`});
   const p=new T.Points(geo,m);p.frustumCulled=false;return p;
 }
 function sky(){
-  const gl=new T.WebGLRenderer({canvas:$("c3"),antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));
+  const gl=new T.WebGLRenderer({canvas:$("c3"),antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,phone.matches?1.5:2));
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.1,220),RISE=.82,TURN=.46,RAD=4.4;scene.fog=new T.Fog("#ffffff",18,56);
   scene.add(new T.HemisphereLight("#fff3dd","#4a5590",2.1));const sun=new T.DirectionalLight("#fff0d0",2.2);sun.position.set(6,12,8);scene.add(sun);
   const at=(n,up=0)=>vec(Math.sin(n*TURN)*RAD,n*RISE+up,Math.cos(n*TURN)*RAD);

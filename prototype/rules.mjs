@@ -9,7 +9,7 @@ const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="
 const LONGEST = 11;
 const events = [
   { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "beat" }, { type: "esc" }, { type: "shop" },
-  { type: "move", by: 1 }, { type: "move", by: -1 },
+  { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "move", by: 9 }, { type: "move", by: -21 },
 ];
 const due = (s) => s.chain.filter((c) => !c.held).length;
 const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, due(s), s.beats % 4, s.pick, s.owned, s.wear.body, s.wear.head, s.gold >= 20, s.gold >= 60, s.phase === "shop" && s.back].join();
@@ -52,6 +52,7 @@ function explore(source) {
       assert.ok(!inside(s) || (s.checked >= 5 && s.level <= 5), "the vortex needs a check-in");
       assert.ok(s.phase !== "checkin" || (s.chain.length && s.chain.length % 5 === 0), "check-ins open only on every fifth statement");
       for (const e of events) {
+        if (Math.abs(e.by) > 1 && s.phase !== "checkin") continue; // the page only lets you drag while choosing a feeling
         const n = step(s, e);
         assert.ok(said(n) >= said(s), "no statement is ever lost");
         const bought = n.owned.length - s.owned.length, price = bought && [20, 60][s.pick];

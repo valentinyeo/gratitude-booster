@@ -9,7 +9,7 @@ description: Exhaustively check the climb rules (check-ins, chain, vortex gate) 
 
 It proves, within that bound:
 
-- the feeling always stays on the 22-step scale
+- the feeling always stays on the 22-step scale, one step at a time by key or many at once by dragging
 - the chain never shrinks during a climb, and no statement is lost when a new climb starts
 - only a confirmed check-in moves you on the scale
 - only a confirmed check-in opens the vortex, with at least 5 statements and Optimism or higher

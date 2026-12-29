@@ -1,11 +1,12 @@
 import { chromium } from "playwright";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 mkdirSync("shots", { recursive: true });
-const url = pathToFileURL("prototype/climb.html").href;
+// A page opened as a file:// loses localStorage on about 4 reloads in 10 here, a served one on none. Always serve it.
+const server = createServer((q, r) => { r.setHeader("content-type", "text/html"); r.statusCode = q.url === "/" ? 200 : 204; r.end(q.url === "/" ? readFileSync("prototype/climb.html") : ""); }).listen(8123);
+const url = "http://localhost:8123/";
 const key = "climb-prototype-2";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who calls back", "that long walk", "how the air smelled", "having time today", "music in the morning", "learning new things", "a good night's sleep", "everything ahead", "this very moment"];
@@ -222,11 +223,8 @@ const scenes = {
     await g.page.waitForTimeout(2600);
     await g.shot("daily-gift");
     assert.deepEqual([(await g.d()).days, (await g.d()).gold], ["2", "710"], "day two pays 200");
-    const kept = () => g.page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); return JSON.stringify({ now: new Date().toLocaleDateString("sv"), day: s.day, played: s.played, phase: s.phase, chain: s.chain.length, past: s.past.length, gold: s.gold, last: s.last }); }, key);
-    console.log("before the reload", await kept());
     await g.page.reload();
     await g.ready();
-    console.log("after the reload", await kept());
     assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "a reload the same day keeps the session");
     await g.press("Escape");
     await g.shot("daily-finish");
@@ -363,10 +361,7 @@ const scenes = {
     assert.match(await label(), /music is off/);
   },
   async youtube() {
-    const server = createServer((_, r) => { r.setHeader("content-type", "text/html"); r.end(readFileSync("prototype/climb.html")); }).listen(8123);
     const g = await open({ youtube: true });
-    await g.page.goto("http://localhost:8123/");
-    await g.ready();
     await g.press("ArrowDown");
     await g.press("Enter");
     await g.page.waitForSelector("#deck iframe", { timeout: 20000 });
@@ -377,7 +372,83 @@ const scenes = {
     const text = await g.page.frameLocator("#deck iframe").locator("body").innerText().catch((e) => String(e));
     console.log("player says:", text.replace(/\s+/g, " ").slice(0, 300));
     problems.length = 0;
-    server.close();
+  },
+  async phone() {
+    const g = await open({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const tap = async (what) => { await g.page.locator(what).tap(); await g.page.waitForTimeout(450); };
+    const fits = async (name) => {
+      await g.shot(name);
+      const bad = await g.page.evaluate(() => {
+        const out = [], w = innerWidth, h = innerHeight;
+        if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
+        for (const el of document.querySelectorAll("button,#ask,#help,#pips,#thought,#gate,#purse")) {
+          const b = el.getBoundingClientRect(), c = getComputedStyle(el);
+          if (!b.width || c.visibility === "hidden") continue;
+          const label = el.id || el.textContent;
+          if (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1) out.push(`${label} is off the screen`);
+          if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
+          if (el.tagName === "BUTTON" && b.height < 44) out.push(`${label} is too small to tap`);
+        }
+        const stage = document.getElementById("stage").getBoundingClientRect();
+        if (stage.height < 90) out.push(`only ${stage.height} left for the world`);
+        return out;
+      });
+      assert.deepEqual(bad, [], name);
+    };
+    const typing = () => g.page.evaluate(() => document.activeElement.id === "thought");
+    const row = async (level) => { await g.page.locator(`#s${level}`).tap(); await g.page.waitForTimeout(400); };
+    await g.page.waitForTimeout(1500);
+    await fits("phone-start");
+    await row(12);
+    await tap("#keys [data-do=down]");
+    await tap("#keys [data-do=up]");
+    await tap("#keys [data-do=enter]");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).level], ["link", "12"], "tap a feeling, then Start climbing");
+    assert.ok(await typing(), "starting opens the keyboard");
+    assert.ok(await g.page.evaluate(() => window.deck?.log.includes("volume 35")), "the first tap starts the music");
+    await fits("phone-climb");
+    await g.page.setViewportSize({ width: 412, height: 480 });
+    for (const [i, t] of thoughts.slice(0, 5).entries()) {
+      await g.page.keyboard.type(t);
+      if (i % 2) await g.page.keyboard.press("Enter"); else await g.page.locator("#leap").tap();
+      await g.page.waitForTimeout(300);
+      assert.equal((await g.d()).links, String(i + 1), "Leap and the keyboard's own Enter both work");
+      if (i < 4) assert.ok(await typing(), "the keyboard stays open between statements");
+      if (i === 1) { await g.page.waitForTimeout(700); await fits("phone-keyboard"); }
+    }
+    await g.page.setViewportSize({ width: 412, height: 839 });
+    await g.landed();
+    await row(3);
+    await fits("phone-checkin");
+    await tap("#keys [data-do=enter]");
+    assert.deepEqual([(await g.d()).level, (await g.d()).inside], ["3", "true"]);
+    await g.page.waitForTimeout(5000);
+    await fits("phone-vortex");
+    await tap("#bar [data-do=panel]");
+    await fits("phone-list");
+    assert.equal(await g.page.locator("#said li:not(.head)").count(), 5);
+    await tap("#switches [data-do=music]");
+    assert.equal(await g.page.evaluate(() => window.deck.log.at(-1)), "pause", "music can be switched off by touch");
+    await tap("#switches [data-do=effects]");
+    assert.match(await g.page.locator("#switches").textContent(), /Music is off.*Effects are off/);
+    await tap("#switches .main");
+    assert.equal(await g.page.evaluate(() => document.body.classList.contains("open")), false);
+    await tap("#bar [data-do=shop]");
+    await tap("#keys [data-do=right]");
+    await fits("phone-wardrobe");
+    await tap("#keys [data-do=esc]");
+    assert.equal((await g.d()).phase, "link", "Back returns to the climb");
+    await tap("#keys [data-do=esc]");
+    await fits("phone-finish");
+    await tap("#keys [data-do=enter]");
+    assert.equal((await g.d()).phase, "title", "a new round");
+    for (const [width, height] of [[360, 640], [320, 568], [839, 412]]) {
+      await g.page.setViewportSize({ width, height });
+      await g.page.waitForTimeout(700);
+      await fits(`phone-${width}x${height}`);
+    }
+    await tap("#keys [data-do=enter]");
+    await fits("phone-wide-climb");
   },
   async moving() {
     const g = await open({ reducedMotion: "reduce" });
@@ -413,3 +484,4 @@ await scenes[scene]();
 assert.deepEqual(problems, []);
 console.log(`ok ${scene}`);
 await browser.close();
+server.close();
