@@ -22,6 +22,10 @@ const problems = [], requests = [];
 
 async function open({ youtube = false, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
+  await page.addInitScript((k) => {
+    const day = new Date().toLocaleDateString("sv");
+    if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ phase: "title", chain: [], gold: 0, day, played: day, days: 1 }));
+  }, key);
   await page.addInitScript(() => {
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (to, ...rest) {
@@ -64,7 +68,10 @@ async function open({ youtube = false, ...options } = {}) {
     say: async (t) => { await page.keyboard.type(t); await press("Enter"); },
     landed: () => page.waitForFunction(() => document.body.dataset.step === document.body.dataset.links && document.body.dataset.busy === "false", null, { timeout: 60000 }),
     seed: async (state) => {
-      await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [key, state]);
+      await page.evaluate(([k, s]) => {
+        const day = new Date().toLocaleDateString("sv");
+        localStorage.setItem(k, JSON.stringify({ day, played: day, days: 1, ...s }));
+      }, [key, state]);
       await page.reload();
       await ready();
       await page.waitForTimeout(2500);
@@ -174,7 +181,7 @@ const scenes = {
   },
   async wardrobe() {
     const g = await open();
-    const items = ["strawberry", "flowers", "scarf", "straw", "melon", "shades", "bee", "balloon", "cape", "wizard", "candy", "gold", "rainbow"];
+    const items = ["strawberry", "flowers", "scarf", "straw", "melon", "shades", "bee", "balloon", "cape", "wizard", "candy", "gold", "rainbow", "bow", "party", "angel", "star"];
     await g.seed({ phase: "link", sel: 6, level: 6, start: 12, starts: [12], best: 4, checked: 0, gold: 400, trail: [{ level: 6, at: 0 }], chain: thoughts.slice(0, 4).map((t) => ({ t, level: 6, held: true })) });
     await g.page.keyboard.type("ab");
     await g.press("ArrowLeft");
@@ -189,7 +196,7 @@ const scenes = {
     assert.deepEqual([(await g.d()).gold, (await g.d()).owned], ["250", "1"], "the strawberry costs 150");
     await g.press("ArrowLeft");
     await g.press("Enter");
-    assert.deepEqual([(await g.d()).gold, (await g.d()).owned], ["250", "1"], "the rainbow is too expensive");
+    assert.deepEqual([(await g.d()).gold, (await g.d()).owned], ["250", "1"], "a day gift cannot be bought");
     await g.press("ArrowRight", 2);
     await g.press("Enter");
     await g.press("Escape");
@@ -200,6 +207,41 @@ const scenes = {
     await g.ready();
     const s = await g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
     assert.deepEqual([s.owned, s.wear], [["strawberry", "flowers"], { body: "strawberry", head: "flowers" }], "outfits survive a reload");
+  },
+  async daily() {
+    const g = await open();
+    const ago = (n) => g.page.evaluate((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv"), n);
+    const old = { phase: "link", sel: 6, level: 6, start: 14, starts: [14], best: 4, checked: 0, gold: 500, trail: [{ level: 14, at: 0 }], chain: thoughts.slice(0, 4).map((t) => ({ t, level: 6, held: true })) };
+    await g.seed({ ...old, day: undefined, played: undefined, days: undefined });
+    assert.deepEqual([(await g.d()).phase, (await g.d()).links, (await g.d()).gold], ["title", "0", "500"], "yesterday is wrapped up and the dust stays");
+    assert.equal(await g.page.locator("#said li.head").textContent(), "Yesterday");
+    assert.equal(await g.page.locator("#said li:not(.head)").count(), 4);
+    await g.shot("daily-morning");
+    await g.press("Enter");
+    await g.say(thoughts[5]);
+    await g.page.waitForTimeout(2600);
+    await g.shot("daily-gift");
+    assert.deepEqual([(await g.d()).days, (await g.d()).gold], ["2", "710"], "day two pays 200");
+    await g.page.reload();
+    await g.ready();
+    assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "a reload the same day keeps the session");
+    await g.press("Escape");
+    await g.shot("daily-finish");
+    await g.press("Enter");
+    await g.shot("daily-done");
+    await g.press("Enter");
+    await g.say(thoughts[6]);
+    assert.equal((await g.d()).gold, "720", "the day gift comes once a day");
+    await g.seed({ ...old, day: await ago(1), played: await ago(1), days: 6 });
+    await g.press("Enter");
+    await g.say(thoughts[7]);
+    await g.page.waitForTimeout(2600);
+    await g.shot("daily-seven");
+    assert.deepEqual([(await g.d()).days, (await g.d()).gold, (await g.d()).owned], ["7", "1210", "1"], "day seven pays 700 and a party hat");
+    await g.seed({ ...old, day: await ago(3), played: await ago(3), days: 6 });
+    await g.press("Enter");
+    await g.say(thoughts[8]);
+    assert.equal((await g.d()).days, "1", "after a missed day the row starts again");
   },
   async powers() {
     const g = await open();

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [climb, edge, momentum, places7, places4, places1, wardrobe, powers, faces, long, sound, music, youtube, moving]
+        scene: [climb, edge, momentum, places7, places4, places1, wardrobe, daily, powers, faces, long, sound, music, youtube, moving]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

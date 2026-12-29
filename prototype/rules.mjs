@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const page = readFileSync("prototype/climb.html", "utf8");
 const constants = page.match(/^const N=.*$/m)[0];
-const wardrobe = `const WARDROBE=[{id:"a",slot:"body",price:20},{id:"b",slot:"head",price:60}];`;
+const wardrobe = `const WARDROBE=[{id:"a",slot:"body",price:20},{id:"b",slot:"head",price:60},{id:"c",slot:"neck",price:0,days:3}];`;
 const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="));
 
 const LONGEST = 11;
@@ -15,11 +15,35 @@ const due = (s) => s.chain.filter((c) => !c.held).length;
 const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, due(s), s.beats % 4, s.pick, s.owned, s.wear.body, s.wear.head, s.gold >= 20, s.gold >= 60, s.phase === "shop" && s.back].join();
 const said = (s) => s.past.length + s.chain.length;
 
+function month(source) {
+  const { fresh, step } = new Function(`${source};return{fresh,step}`)();
+  const day = (n) => new Date(Date.UTC(2026, 0, 28 + n, 12)).toISOString().slice(0, 10);
+  const play = (s) => [{ type: "enter", text: "" }, { type: "enter", text: "x" }, { type: "enter", text: "y" }].reduce(step, s);
+  let s = fresh();
+  for (let n = 1; n <= 40; n++) {
+    const old = s;
+    s = step(s, { type: "day", today: day(n) });
+    assert.deepEqual([s.phase, s.chain.length, s.gold, said(s)], ["title", 0, old.gold, said(old)], "a new day starts fresh and keeps dust and statements");
+    assert.equal(step(s, { type: "day", today: day(n) }), s, "a day begins once");
+    assert.equal(step(s, { type: "day", today: day(n - 1) }), s, "a clock set back changes nothing");
+    const p = play(s);
+    assert.deepEqual([p.days, p.gold - s.gold], [n, 20 + 100 * Math.min(n, 7)], "each day in a row pays once, more each day up to seven");
+    assert.equal(p.owned.includes("c"), n >= 3, "the day gift comes on its day");
+    s = play(step(step(p, { type: "esc" }), { type: "enter" }));
+    assert.equal(s.gold - p.gold, 20, "a second round the same day has no second day gift");
+  }
+  const missed = play(step(s, { type: "day", today: day(42) }));
+  assert.deepEqual([missed.days, missed.gold - s.gold, missed.owned], [1, 120, s.owned], "missing a day starts the row again and takes nothing away");
+  const legacy = step({ ...fresh(), phase: "link", chain: [{ t: "x" }], gold: 5 }, { type: "day", today: day(5) });
+  assert.deepEqual([legacy.phase, legacy.gold, legacy.past[0].day, play(legacy).days], ["title", 5, day(4), 2], "a session from before days counts as yesterday");
+}
+
 function explore(source) {
+  month(source);
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
-    const first = step(fresh({ sel: start }), { type: "enter", text: "" });
+    const first = step(fresh({ sel: start, day: "2026-01-01" }), { type: "enter", text: "" });
     const seen = new Set([id(first)]), queue = [first];
     for (const s of queue) {
       states++;
@@ -37,7 +61,7 @@ function explore(source) {
         assert.ok(n.gold >= s.gold - price, "gold dust is never lost");
         if (n.chain.length > s.chain.length) {
           const deep = s.checked && s.level <= 7 ? 8 - s.level : 0;
-          assert.equal(n.gold - s.gold, (10 + 5 * Math.floor(s.chain.length / 5)) * (1 + deep) + (n.chain.length % 10 ? 0 : 10 * n.chain.length), "statements pay by chain and by depth");
+          assert.equal(n.gold - s.gold, (10 + 5 * Math.floor(s.chain.length / 5)) * (1 + deep) + (n.chain.length % 10 ? 0 : 10 * n.chain.length) + (s.played === s.day ? 0 : 100), "statements pay by chain and by depth");
         }
         else if (bought) assert.equal(s.gold - n.gold, price, "an outfit costs its price");
         else assert.equal(n.gold - s.gold, e.type === "beat" && n !== s ? 10 * due(s) + (n.beats % 4 ? 0 : 40) : 0, "a beat pays every statement in it, and nothing else pays");
@@ -62,10 +86,12 @@ const source = constants + wardrobe + rules;
 console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
 
 const breaks = [
-  ["past:[...s.past,...s.chain],", "", /no statement is ever lost/],
-  ["if(!own&&s.gold<it.price)return s;", "", /never goes below zero/],
-  ["owned:s.owned,", "", /his forever/],
-  ["gold:s.gold,", "", /gold dust is never lost/],
+  ["past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],", "", /keeps dust and statements/],
+  ["if(!own&&(it.days||s.gold<it.price))return s;", "", /never goes below zero/],
+  ["owned:s.owned,", "", /day gift comes/],
+  ["gold:s.gold,", "", /keeps dust and statements/],
+  ["s.played!==s.day,days", "true,days", /pays once/],
+  ["s.played===before(s.day)?", "true?", /missing a day/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
   ["if(!due)return s;", "", /a stair turns gold once/],
   ["HELD_PAY*due", "HELD_PAY", /a beat pays every statement/],
