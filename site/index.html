@@ -88,7 +88,7 @@ body[data-phase=home] #games{display:grid;grid-template-columns:repeat(6,minmax(
 body[data-phase=home] #games button{grid-column:span 2}
 body[data-phase=home] #games :is([data-n="3"],[data-n="4"]){grid-column:span 3;padding-block:6px}
 body[data-phase=home] #games :is([data-n="3"],[data-n="4"]) span{display:none}
-#mat{position:absolute;left:50%;bottom:16px;translate:-50% 0;width:min(680px,calc(100% - 32px));height:54%;display:grid;grid-template-columns:2fr 3fr;background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 0 0 6px var(--paper),0 0 0 8px var(--ink2)}
+#mat{position:absolute;left:50%;bottom:16px;translate:-50% 0;width:min(680px,calc(100% - 32px));height:49%;display:grid;grid-template-columns:2fr 3fr;background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 0 0 6px var(--paper),0 0 0 8px var(--ink2)}
 #mat[hidden]{display:none}
 #mat section{min-height:0;min-width:0;display:flex;flex-direction:column;padding:8px 12px}
 #mat section+section{border-left:3px dashed var(--ink2)}
@@ -102,7 +102,7 @@ body[data-phase=home] #games :is([data-n="3"],[data-n="4"]) span{display:none}
 #mat .none{color:var(--ink2)}
 body[data-scale=off]{--rail:0px}
 body[data-scale=off] #rail{display:none}
-@media (min-width:1001px){body[data-game=wheel] #toast{left:24px;translate:none;max-width:min(300px,30%)}}
+@media (min-width:1001px){body:is([data-game=wheel],[data-game=mat]) #toast{left:24px;translate:none;max-width:min(300px,30%)}}
 #words .tag{white-space:normal;font-size:16px;line-height:1.25;padding:.3em .7em;border-radius:.9em;background:var(--ink)}
 #words .hub{background:none;color:var(--ink);text-align:center;font-size:16px;line-height:1.15;padding:0;overflow:hidden}
 #bar,#keys,#switches,#leap,#veil{display:none}
@@ -970,7 +970,7 @@ function sky(){
       o.position.set(away*k,(.5+v*2)*k+1.2*(1-k)+Math.sin(k*Math.PI)*1.2*(k<1),-1.5-u*1.5*k);o.rotation.set(V.t*.6+i,V.t*.8+i,0);o.scale.setScalar((m.done?1.7:1)*(1+Math.sin(V.t*2+i)*.12)*(k<1?1.6-k*.6:1));o.updateMatrix();stars.setMatrixAt(i,o.matrix);stars.setColorAt(i,m.done?lit:dull);});
     stars.instanceMatrix.needsUpdate=true;stars.instanceColor.needsUpdate=true;
     layers.forEach(l=>l.g.visible=false);ground.position.y=-.3;h.g.position.set(0,.02+q.lift+Math.sin(V.t*2)*.02,.05);h.g.rotation.y=Math.sin(V.t*.7)*.12;
-    const low=S.phase==="mat"?-1.45:.8,sway=Math.sin(V.t*.25)*.6;cam.position.set(sway,2.3+R.cut*2,9.2*(1+R.cut*.5)).lerp(tmp.set(sway*.4,1.1,5.2),z);look.set(0,low,0).lerp(tmp.set(0,.62,0),z);cam.lookAt(look);
+    const low=S.phase==="mat"?-1.15:.8,sway=Math.sin(V.t*.25)*.6;cam.position.set(sway,2.3+R.cut*2,9.2*(1+R.cut*.5)).lerp(tmp.set(sway*.4,1.1,5.2),z);look.set(0,low,0).lerp(tmp.set(0,.62,0),z);cam.lookAt(look);
   }
   function ride(q,w,hh){
     const R=V.wheel,on=R.on;yard.visible=on;h.g.scale.setScalar(on?.8:1);wheel.visible=!R.mat;stars.visible=R.mat;if(!on)return;
