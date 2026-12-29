@@ -343,7 +343,9 @@ function merge(base,mine,theirs){
   const news=x=>extra(x.wheels,base.wheels,JSON.stringify),full=x=>base.w?.no?news(x).find(w=>w.no===base.w.no):null,mineFull=full(mine),theirsFull=full(theirs);
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
   const over=theirsFull&&mine.w?.no===base.w?.no,changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
-  const lost=left?extra(left.w.spokes,left.w.no===base.w?.no?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
+  /* started over: the old spokes already went to his statements, so everything on this wheel is new */
+  const anewed=x=>extra(x.past,base.past,line).some(c=>c.t===base.w.spokes[0]?.t&&c.want===base.w.want);
+  const lost=left?extra(left.w.spokes,left.w.no===base.w?.no&&!anewed(left)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once */
   const twice=mineFull&&theirsFull,wish=f=>f?f.want:base.w?.want,mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&c.want===wish(mineFull)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===wish(theirsFull)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */

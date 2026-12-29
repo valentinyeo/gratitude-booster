@@ -191,8 +191,8 @@ function devices(source) {
   assert.equal(merge(idle, over, { ...over, gold: 110 }).past.length, 3, "started over on both, the statements are kept once");
   const mixed = merge(idle, over, more);
   assert.deepEqual([mixed.w.spokes.length, mixed.past.map((c) => c.t).sort()], [0, ["n0", "s0", "s1", "s2"]], "started over here and played on there keeps everything");
-  const redo = (...t) => ["b", "c", "d", ...t].reduce((s, text) => step(s, { type: "enter", text }), over);
-  assert.ok(merge(idle, over, redo("s0")).past.filter((c) => c.t === "s0").length === 2, "the same words on a new wheel are a new statement");
+  const redo = (worry, ...t) => [worry, "c", "d", ...t].reduce((s, text) => step(s, { type: "enter", text }), over);
+  for (const worry of ["b", idle.w.no]) assert.equal(merge(idle, over, redo(worry, "s0")).past.filter((c) => c.t === "s0").length, 2, "the same words on a new wheel are a new statement");
   // nothing but numbers, known words and plain lists gets out of a doctored save
   const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
@@ -289,7 +289,8 @@ const breaks = [
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
   ["{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
-  ["left.w.no===base.w?.no?base.w.spokes:[]", "base.w?.spokes??[]", /a new statement/],
+  ["left.w.no===base.w?.no&&!anewed(left)?", "base.w?", /a new statement/],
+  ["&&!anewed(left)", "", /a new statement/],
   ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
