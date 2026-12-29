@@ -29,7 +29,7 @@ button:active{transform:scale(.95)}
 #top svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #dust{height:44px;padding:0 14px 0 12px;display:flex;align-items:center;gap:7px;color:var(--gold);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;margin-right:auto}
 #dust::before{content:"";width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fffbe6 15%,#ffc94d 55%);box-shadow:0 0 8px #ffc94d}
-.side{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 54px);bottom:96px;width:calc(50% - 62px);display:flex;flex-direction:column;gap:6px;z-index:2}
+.side{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 54px);bottom:74px;width:calc(50% - 62px);display:flex;flex-direction:column;gap:6px;z-index:2}
 #mine{left:10px;align-items:flex-start}
 #theirs{right:10px;align-items:flex-end}
 .side h2{margin:0}
@@ -47,6 +47,7 @@ button:active{transform:scale(.95)}
 #say input{flex:1;min-width:0;height:44px;border:0;outline:none;background:none;padding:0 8px;font-size:17px;caret-color:var(--gold)}
 #say input::placeholder{color:var(--soft);opacity:1}
 #say button,.act{height:44px;border:0;border-radius:22px;padding:0 14px;font-weight:700;font-size:15px;white-space:nowrap}
+#say #me{background:none;color:var(--soft);padding:0 6px;font-size:13px;line-height:1.15;font-weight:400;white-space:nowrap}
 .gold{background:var(--gold);color:var(--ink)}.plain{background:var(--ink2);color:var(--paper)}
 #say:focus-within{box-shadow:0 0 0 2px var(--gold)}
 #card{position:absolute;left:10px;right:10px;bottom:76px;z-index:6;background:var(--paper);color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 6px 24px #0b102866}
@@ -101,7 +102,7 @@ body{overflow:auto}
 <div id="toast" role="status"></div>
 <ul id="scale" class="glass" hidden></ul>
 <div id="card" hidden></div>
-<div id="dock"><div id="info" class="glass"></div><form id="say" class="glass"><button type="button" id="me" class="plain">Me</button><input id="text" maxlength="90" autocomplete="off" enterkeyhint="send"><button id="go" class="gold"></button></form><button id="confirm" class="act gold" hidden>That's how I feel</button></div>
+<div id="dock"><div id="info" class="glass"></div><form id="say" class="glass"><input id="text" maxlength="90" autocomplete="off" enterkeyhint="send"><button type="button" id="me" hidden>I'll<br>do it</button><button id="go" class="gold"></button></form><button id="confirm" class="act gold" hidden>That's how I feel</button></div>
 <div id="sheet" role="dialog" hidden></div>
 </div>
 <div id="keyboard" class="on">phone keyboard</div>
@@ -153,11 +154,11 @@ function say(){
 }
 function draw(){
   game.dataset.game=kind;$("world").innerHTML=WORLD[kind]();const mat=kind==="mat",check=kind==="streak"&&shown==="check";
-  $("mine").hidden=$("theirs").hidden=!mat;$("me").hidden=!mat;$("say").hidden=check;$("confirm").hidden=!check;$("scale").hidden=!check;
+  $("mine").hidden=$("theirs").hidden=!mat;$("me").hidden=!mat||!$("text").value.trim();$("say").hidden=check;$("confirm").hidden=!check;$("scale").hidden=!check;
   $("hero").style.translate=check?"-88px 0":"";
-  $("text").placeholder=mat?"Type a to-do":"A positive statement";$("text").setAttribute("aria-label",mat?"What can the Universe take care of?":"Enter your positive statement");
-  $("go").textContent=mat?"Universe":kind==="wheel"?"Stick it on":"Leap";
-  const info=$("info");info.replaceChildren();
+  $("text").placeholder=mat?"What can the Universe do?":"A positive statement";$("text").setAttribute("aria-label",mat?"What can the Universe take care of?":"Enter your positive statement");
+  $("go").textContent=mat?"Hand over":kind==="wheel"?"Stick it on":"Leap";
+  const info=$("info");info.replaceChildren();info.hidden=mat&&game.clientHeight<520;
   if(mat)info.append("Next one pays 10");else if(check)info.append("How do you feel now?");
   else if(kind==="streak"){for(let i=0;i<5;i++)info.append(el("i",i<links%5?"on":""));info.append("next pays 10");}
   else info.append(`${spokes} of 12, next pays 15`);
@@ -170,6 +171,7 @@ function place(){const h=game.clientHeight,w=game.clientWidth,k=Math.max(w/360,h
 function show(k){kind=k;shown=null;links=0;$("sheet").hidden=$("card").hidden=true;draw();}
 $("back").onclick=()=>{const s=sheet("What do you want to play?");for(const [k,t] of [["streak","Gratitude streak"],["wheel","Focus wheel"],["mat","Placemat"]]){const b=el("button","pickgame",t);b.setAttribute("aria-pressed",k===kind);b.onclick=()=>show(k);s.append(b);}};
 $("shop").onclick=()=>toast("Opens the wardrobe, as now");$("menu").onclick=()=>toast("Opens the full screen menu, as now");
+$("text").oninput=()=>$("me").hidden=kind!=="mat"||!$("text").value.trim();
 $("me").onclick=()=>hand("mine");$("say").onsubmit=e=>{e.preventDefault();kind==="mat"?hand("theirs"):say();};
 $("confirm").onclick=()=>{shown=null;toast(`${FEEL[feel-1]}. On you go`);draw();};
 document.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>show(b.dataset.show));

@@ -929,6 +929,7 @@ const scenes = {
     await page.waitForTimeout(900);
     assert.match(await page.locator("#theirs").textContent(), /perfect flat/);
     await page.locator("#text").fill("Buy milk");
+    await shot("mat-typed");
     await page.locator("#me").tap();
     await page.waitForTimeout(1300);
     assert.match(await page.locator("#mine").textContent(), /Buy milk/);
