@@ -801,6 +801,14 @@ const scenes = {
     const row = async (level) => { await g.page.locator(`#s${level}`).tap(); await g.page.waitForTimeout(400); };
     await g.page.waitForTimeout(1500);
     await fits(g, "phone-start");
+    const asked = () => g.page.locator("#ask").textContent(), feeling = await asked();
+    await tap("#bar [data-do=panel]");
+    await tap("#tabs [data-side=feel]");
+    await row(3);
+    assert.equal(await asked(), feeling, "looking at the feelings changes nothing");
+    await g.page.keyboard.press("Escape");
+    await g.page.waitForTimeout(400);
+    assert.deepEqual([await g.page.evaluate(() => document.body.classList.contains("open")), (await g.d()).phase], [false, "title"], "Escape closes the menu and leaves the game alone");
     await row(12);
     await tap("#keys [data-do=down]");
     await tap("#keys [data-do=up]");
