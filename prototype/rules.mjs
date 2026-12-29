@@ -205,6 +205,9 @@ function devices(source) {
   // the same new wheel, word for word, started on two devices that save in turns
   const [here, there] = [1, 2].map(() => enters(over, "k", "", "l", "s0")), first = merge(idle, there, here), second = merge(here, enters(here, ...eleven, ""), first), third = merge(first, enters(first, ...eleven, ""), second);
   for (const [o, wheels] of [[first, 0], [second, 1], [third, 2]]) assert.deepEqual([o.wheels.length, [...o.past, ...(o.w?.spokes ?? [])].filter((c) => c.t === "s0").length], [wheels, 3], "equal wheels started on two devices stay two wheels");
+  // both devices already know the same words from an earlier wheel with the same wish that day
+  const known = enters(afresh, ...eleven, "", ""), repeat = enters(known, "k", "", "w", "s0", ...eleven, "", ""), elsewhere = step(known, { type: "esc" }), busy = { ...elsewhere, gold: elsewhere.gold + 10, past: [...elsewhere.past, { t: "p2", day: "2026-01-02" }] };
+  for (const o of [merge(known, busy, repeat), merge(known, repeat, busy)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").length, o.past.some((c) => c.t === "p2")], [2, 2, true], "words he already said that day count again on a new wheel");
   // nothing but numbers, known words and plain lists gets out of a doctored save
   const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
@@ -308,6 +311,7 @@ const breaks = [
   ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
   ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
   ["want:isText,id:isNum},TURNED", "want:isText},TURNED", /read back exactly|two finished wheels/],
+  ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
