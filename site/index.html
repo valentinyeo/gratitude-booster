@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script>
 // Chrome offers the install once, often before the game has loaded, so the offer is kept here for the Menu button
-var offer=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();offer=e;});
+var installer=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installer=e;});
 </script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Sans+Libre:wght@400;700&display=swap">
@@ -453,7 +453,7 @@ function rung(level,up){
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
-  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(offer?`<button data-do="install">Install the app</button>`:"")+`<button data-do="panel" class="main">Close</button>`;
+  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"")+`<button data-do="panel" class="main">Close</button>`;
   if(tube===null)$("tube").textContent=`Music starts with your first ${phone.matches?"tap":"key"}`;
   $("deck").hidden=!songs||tube==="failed";fit();if(S.phase==="settings")games(S);
 }
@@ -718,8 +718,8 @@ let lastEnter=0,lastKey=Date.now();
 function enter(type="enter"){const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;if(writes(S))$("thought").value="";send({type,text});}
 const turn=open=>{document.body.classList.toggle("open",open);document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);if(open)$("thought").blur();fit();};
 const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot}),esc:()=>send({type:"esc"}),
-  shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=offer;offer=null;ask?.prompt();effects();}};
-for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")offer=null;effects();});
+  shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
+for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
 addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
 addEventListener("click",e=>{const on=e.target.closest("[data-do]"),act=on?.dataset.do;if(!act)return;if(act!=="music")rouse();else wake();TAP[act](on);});

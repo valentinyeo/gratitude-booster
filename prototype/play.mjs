@@ -840,6 +840,9 @@ const scenes = {
     const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
     // Test pages run in a private window, the one thing Chrome may complain about here
     assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== "in-incognito"), [], "Chrome can install the game");
+    await g.page.evaluate(() => { document.querySelector("link[rel=manifest]").href = "/none"; });
+    await g.page.waitForTimeout(500);
+    assert.ok((await chrome.send("Page.getInstallabilityErrors")).installabilityErrors.some((e) => e.errorId !== "in-incognito"), "without its app description Chrome says no");
     const install = g.page.locator("#switches [data-do=install]");
     const offered = () => g.page.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.asked = (window.asked ?? 0) + 1; }; dispatchEvent(e); });
     await g.page.evaluate(() => dispatchEvent(new Event("appinstalled")));
