@@ -159,7 +159,7 @@ function devices(source) {
         assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length - (twice ? 1 : 0), "every finished wheel is on the tower");
         assert.ok([...mine.owned, ...theirs.owned].every((o) => both.owned.includes(o)), "every outfit is kept");
         assert.ok(both.days >= Math.max(mine.days, theirs.days), "the days in a row survive");
-        for (const list of [mine.mat, theirs.mat]) for (const m of list) assert.ok(both.mat.some((o) => o.t === m.t && o.day === m.day && (!m.done || o.done) && (m.by === "me" || o.by === "universe")), "nothing falls off the placemat between two devices");
+        for (const list of [mine.mat, theirs.mat]) for (const m of list) assert.ok(both.mat.some((o) => o.t === m.t && o.day === m.day && (!m.done || o.done) && (m.by === "me" || o.by === "universe" || o.done)), "nothing falls off the placemat between two devices");
         assert.equal(both.mat.length, mine.mat.length + theirs.mat.length - base.mat.length, "no thing is on the placemat twice");
         const at = both.phase === "shop" ? both.back : both.phase;
         if (["no", "feel", "want", "spoke", "after"].includes(at)) assert.equal(at, both.w && lacks(both.w), "the wheel asks what it lacks");
@@ -174,7 +174,8 @@ function devices(source) {
   const mat = bases[3], pickOne = (n) => play(mat, ...Array(n).fill(next), { type: "enter", text: "" }), [given, finished] = [pickOne(1), pickOne(2)];
   assert.deepEqual([merge(mat, given, given).gold, merge(mat, given, { ...given, spot: 1 }).gold, merge(mat, finished, { ...finished }).gold], [110, 110, 150], "the same thing on both placemats is paid once");
   const own = play(mat, next, { type: "keep", text: "" });
-  assert.deepEqual([own.gold, merge(mat, own, { ...own, gold: own.gold, spot: 1 }).gold, merge(mat, own, given).mat.filter((m) => m.done).length], [110, 110, 1], "his own thing, crossed off on both devices, is paid once");
+  assert.deepEqual([own.gold, merge(mat, own, { ...own, gold: own.gold, spot: 1 }).gold, merge(mat, own, given).gold, merge(mat, given, own).gold], [110, 110, 110, 110], "his own thing, crossed off on both devices or handed over on one, is paid once");
+  for (const o of [merge(mat, own, given), merge(mat, given, own)]) assert.deepEqual(o.mat.map((m) => [m.t, m.by, !!m.done, !!m.on]), [["u", "universe", false, true], ["m", "me", true, false]], "and he did it himself");
   assert.equal(merge(mat, given, finished).gold, 160, "two different things are both paid");
   const early = fresh({ day: "2026-01-02", played: "2026-01-01", days: 6, phase: "link", gold: 1000, chain: [{ t: "a", held: true }] });
   const gifted = merge(early, play(early, ...x3(1)), again(early, ...x3(1)));
@@ -190,6 +191,8 @@ function devices(source) {
   assert.equal(merge(idle, over, { ...over, gold: 110 }).past.length, 3, "started over on both, the statements are kept once");
   const mixed = merge(idle, over, more);
   assert.deepEqual([mixed.w.spokes.length, mixed.past.map((c) => c.t).sort()], [0, ["n0", "s0", "s1", "s2"]], "started over here and played on there keeps everything");
+  const redo = (...t) => ["b", "c", "d", ...t].reduce((s, text) => step(s, { type: "enter", text }), over);
+  assert.ok(merge(idle, over, redo("s0")).past.filter((c) => c.t === "s0").length === 2, "the same words on a new wheel are a new statement");
   // nothing but numbers, known words and plain lists gets out of a doctored save
   const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
@@ -286,6 +289,8 @@ const breaks = [
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
   ["{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
+  ["left.w.no===base.w?.no?base.w.spokes:[]", "base.w?.spokes??[]", /a new statement/],
+  ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],

@@ -331,9 +331,10 @@ const spoken=s=>[...s.past,...s.chain.map(c=>({...c,day:s.day}))];
 const extra=(all,had,name)=>{const left=new Map();for(const x of had)left.set(name(x),(left.get(name(x))??0)+1);return all.filter(x=>{const n=left.get(name(x))??0;if(n)left.set(name(x),n-1);return !n;});};
 const line=c=>JSON.stringify([c.t,c.day,c.want]);
 const played=s=>JSON.stringify([s.gold,spoken(s),s.wheels,s.mat,s.w,s.owned,s.wear,s.level,s.checked]);
-/* the same thing on both placemats: handed over or done on either device counts */
+/* the same thing on both placemats: handed over or done on either device counts. What he did himself on one is no longer the Universe's on the other */
+const byHim=(x,y)=>x?.done&&x.by==="me"&&y?.by==="universe"&&!y.done;
 function lay(base,mine,theirs){
-  const name=m=>JSON.stringify([m.t,m.day]),left=[...mine],both=theirs.map(m=>{const i=left.findIndex(o=>name(o)===name(m));if(i<0||!base.some(o=>name(o)===name(m)))return m;const[o]=left.splice(i,1);return {...m,...o,by:[m.by,o.by].includes("universe")?"universe":"me",...(m.on||o.on)&&{on:m.on??o.on},...(m.done||o.done)&&{done:m.done??o.done}};});
+  const name=m=>JSON.stringify([m.t,m.day]),left=[...mine],both=theirs.map(m=>{const i=left.findIndex(o=>name(o)===name(m));if(i<0||!base.some(o=>name(o)===name(m)))return m;const[o]=left.splice(i,1);const his=byHim(m,o)||byHim(o,m),{on:_,...both}={...m,...o};return {...both,by:!his&&[m.by,o.by].includes("universe")?"universe":"me",...!his&&(m.on||o.on)&&{on:m.on??o.on},...(m.done||o.done)&&{done:m.done??o.done}};});
   return [...both,...left];
 }
 function merge(base,mine,theirs){
@@ -342,13 +343,13 @@ function merge(base,mine,theirs){
   const news=x=>extra(x.wheels,base.wheels,JSON.stringify),full=x=>base.w?.no?news(x).find(w=>w.no===base.w.no):null,mineFull=full(mine),theirsFull=full(theirs);
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
   const over=theirsFull&&mine.w?.no===base.w?.no,changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
-  const lost=left?extra(left.w.spokes,base.w?.spokes??[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
+  const lost=left?extra(left.w.spokes,left.w.no===base.w?.no?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once */
   const twice=mineFull&&theirsFull,wish=f=>f?f.want:base.w?.want,mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&c.want===wish(mineFull)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===wish(theirsFull)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
-  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?a.by==="universe"&&b.by==="universe"?DELIVERED:DID:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?give(1):0);},0);
+  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?a.by==="universe"&&b.by==="universe"?DELIVERED:DID:byHim(a,b)||byHim(b,a)?DID:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?give(1):0);},0);
   const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
@@ -863,7 +864,7 @@ async function dictate(){
     clearTimeout(m.timer);stream.getTracks().forEach(t=>t.stop());m.writing=true;m.timer=setTimeout(()=>m.gone.abort(),35e3);tools();
     const sound=await wave(new Blob(parts,{type:rec.mimeType}));if(mic!==m)return;if(!sound)return fail(UNHEARD);
     const r=await fetch("/api/hear",{method:"POST",body:sound,redirect:"manual",signal:m.gone.signal,headers:{"content-type":"audio/wav","x-game":"1","x-requested-with":"XMLHttpRequest"}});
-    if(r.type==="opaqueredirect"||r.status===401)return fail("You're signed out. Reload the page to sign in, nothing is lost");
+    if(r.type==="opaqueredirect"||r.status===401){deaf();return toast("You're signed out. Reload the page to sign in, nothing is lost",9000,true);}
     if(!r.ok)return fail(r.status===429?"Too many at once. Wait a moment and try again":MUTE);
     const said=(await r.json()).text.replace(/\s+/g," ").trim().replace(/([^.])\.$/,"$1");if(mic!==m)return;if(!said)return fail(UNHEARD);
     deaf();const box=$("thought"),all=`${box.value.trim()} ${said}`.trim(),most=box.maxLength;
