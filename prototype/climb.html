@@ -116,13 +116,13 @@ body.open #veil{opacity:1;visibility:visible}
 #said{overscroll-behavior:contain}
 }
 @media (max-height:520px) and (pointer:coarse){
-#gate,body[data-phase=link] #ask,body[data-phase=link] #keys{display:none}
+#gate,body[data-phase=link] #keys{display:none}
 #purse b{font-size:24px}
 #log{padding-block:2px}
 #dock{padding:14px 14px 8px;gap:6px}
 #ask{font-size:17px}
 }
-@media (max-height:430px) and (orientation:landscape) and (pointer:coarse){#map{display:none}}
+@media (max-height:430px) and (pointer:coarse){#map,body[data-phase=link] #ask{display:none}}
 </style>
 </head>
 <body>
@@ -659,7 +659,7 @@ function sky(){
     },
     where(i,flying){const c=$("c3");tmp.copy(flying?h.g.position:at(i)).project(cam);return{x:(tmp.x+1)/2*c.clientWidth,y:(1-tmp.y)/2*c.clientHeight};},
     frame(dt){
-      const c=$("c3"),w=c.clientWidth,hh=c.clientHeight;gl.getSize(size);if(size.x!==w||size.y!==hh){gl.setSize(w,hh,false);cam.aspect=w/hh;cam.updateProjectionMatrix();}
+      const c=$("c3"),w=c.clientWidth,hh=c.clientHeight;gl.getSize(size);if(size.x!==w||size.y!==hh){gl.setSize(w,hh,false);cam.aspect=w/hh;cam.fov=2*Math.atan(Math.tan(.4014)*Math.max(1,.62/cam.aspect))*57.2958;cam.updateProjectionMatrix();}
       const q=pose(),a=V.act,moving=a&&!a.cheer,go=moving?V.n+q.go:V.n,e=V.in*V.in*(3-2*V.in),base=V.cam*RISE;
       const[r,g,b]=tone(V.p);bg.setRGB(r/255,g/255,b/255,T.SRGBColorSpace).lerp(WHITE,.16+V.in*.1);scene.background=bg;scene.fog.color.copy(bg);scene.fog.near=18+V.in*30;scene.fog.far=56+V.in*60;
       top=ease(top,base+10.5-3*V.power-V.edge*(4+V.pull*12),dt,V.in>.05?.4:2);
