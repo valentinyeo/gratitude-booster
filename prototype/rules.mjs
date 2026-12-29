@@ -77,6 +77,9 @@ function wheel(source) {
   assert.ok(stacked > 0, "a wheel can be finished");
   // both games share one day gift, and a new round or a new day keeps the tower
   const x = { type: "enter", text: "x" };
+  const full = { ...fresh({ day: "2026-01-01", played: "2026-01-01", days: 1, sel: 3 }), phase: "after", w: { no: "x", from: 9, want: "x", spokes: Array(12).fill({ t: "x" }), peak: 12 } };
+  const next = [{ type: "day", today: "2026-01-02" }, { type: "move", by: 1 }, x, x].reduce(step, full);
+  assert.deepEqual([next.phase, next.days, next.gold], ["stacked", 2, 400], "finishing yesterday's wheel counts as playing today");
   const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01" }));
   const climbed = [{ type: "esc" }, { type: "move", by: -1 }, { type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
   assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 10, 1], "one day gift across both games");
@@ -144,6 +147,7 @@ const breaks = [
   ["if(s.played===s.day)return s;", "", /pays once/],
   ["w:s.w,wheels:s.wheels,", "", /waits for the next day|stays in the tower/],
   ["n>s.w.peak?lap(n):0", "lap(n)", /each spot on the wheel pays once/],
+  ["s=daily(s);return {...s,phase:\"stacked\"", "return {...s,phase:\"stacked\"", /counts as playing today/],
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],

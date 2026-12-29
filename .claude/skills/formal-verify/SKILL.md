@@ -20,7 +20,7 @@ It proves, within that bound:
 - the vortex can be reached
 - on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
 
-It then breaks the rules twenty ways on purpose and confirms each break is caught.
+It then breaks the rules twenty-one ways on purpose and confirms each break is caught.
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 
@@ -29,4 +29,4 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 3. Push. The `rules` job in `.github/workflows/play.yml` runs the check.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `be4b0d6`, where run 52491438566 printed `ok rules`. To see whether the rules moved since, diff the part of `prototype/climb.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
+Last confirmed: commit `1c79f0c`, green `rules` job in run 52492080277. To see whether the rules moved since, diff the part of `prototype/climb.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.

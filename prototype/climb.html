@@ -135,12 +135,14 @@ body.open #veil{opacity:1;visibility:visible}
 }
 @media (max-width:360px){#purse span{display:none}}
 @media (max-height:520px) and (pointer:coarse){
-#gate,body:is([data-phase=link],[data-phase=no],[data-phase=want],[data-phase=spoke]) #keys{display:none}
+#gate,body[data-phase=spoke] #help{display:none}
+#keys button{min-height:44px;padding-block:0}
 #purse b{font-size:24px}
 #log{padding-block:2px}
 #dock{padding:14px 14px 8px;gap:6px}
 #ask{font-size:17px}
 }
+@media (max-height:340px) and (pointer:coarse){body:is([data-phase=link],[data-phase=no],[data-phase=want],[data-phase=spoke]) #keys{display:none}}
 @media (max-height:430px) and (pointer:coarse){#map,body[data-phase=link] #ask{display:none}}
 </style>
 </head>
@@ -194,7 +196,7 @@ function step(s,e){
       return roll({...d,gold:d.gold+paid,sel:s.w.from},{...s.w,spokes:[...s.w.spokes,{t,paid}],peak:Math.max(s.w.peak,n)});}
     case "spoke:move":if(e.by<1)return s;return roll(s,s.w.spokes.length?{...s.w,spokes:s.w.spokes.slice(0,-1)}:{...s.w,want:""});
     case "after:enter":{const{no,want,from,spokes}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day}];
-      return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want}))]};}
+      s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want}))]};}
     case "stacked:enter":return roll(s,blank);
     case "title:move":case "checkin:move":case "feel:move":case "after:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,beats:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
@@ -204,7 +206,7 @@ function step(s,e){
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
     case "link:beat":{const due=s.chain.filter(c=>!c.held).length;if(!due)return s;const beats=s.beats+1;
       return {...s,beats,chain:s.chain.map(c=>c.held?c:{...c,held:true}),gold:s.gold+HELD_PAY*due+(beats%WAVE?0:WAVE_PAY)};}
-    case "title:shop":case "link:shop":case "finish:shop":case "spoke:shop":case "stacked:shop":return {...s,phase:"shop",back:s.phase};
+    case "home:shop":case "title:shop":case "link:shop":case "checkin:shop":case "finish:shop":case "no:shop":case "feel:shop":case "want:shop":case "spoke:shop":case "after:shop":case "stacked:shop":return {...s,phase:"shop",back:s.phase};
     case "shop:move":return {...s,pick:(s.pick+e.by+WARDROBE.length)%WARDROBE.length};
     case "shop:esc":return {...s,phase:s.back};
     case "shop:enter":{const it=WARDROBE[s.pick],own=s.owned.includes(it.id);if(!own&&(it.days||s.gold<it.price))return s;
@@ -397,7 +399,7 @@ function paint(){
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
   $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||s.phase==="home"?week(s):turn?`${s.phase==="spoke"?Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join("")+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`;
-  $("say").hidden=!typing;$("games").hidden=s.phase!=="home";$("leap").textContent=!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
+  $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=s.phase!=="home";$("leap").textContent=!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
     const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=it.price-s.gold,locked=!own&&it.days;
@@ -418,7 +420,7 @@ function paint(){
   }
   trip(s);said(s);focus();
 }
-let shown="";
+let shown="",draft="";
 function focus(){const same=shown===S.phase;shown=S.phase;if(phone.matches&&(same||!writes(S)))return;const t=writes(S)?$("thought"):list;if(document.activeElement!==t)t.focus({preventScroll:true});}
 let drawn=[],seen=-1;
 function said(s){
@@ -459,7 +461,7 @@ function send(e){
 }
 /* the wheel answers: a hop and a turn for every statement, a tumble when one doesn't stick, a crash landing when it's full */
 function turned(was){
-  const n=spun(S),had=spun(was),pay=S.gold-was.gold,R=V.wheel;
+  const n=spun(S),had=spun(was),pay=S.gold-was.gold-(S.played!==was.played?gift(S.days):0),R=V.wheel;
   if(ph(was)==="stacked"&&ph(S)!=="stacked"){R.done=0;R.sink=1;}
   if(S.wheels.length>was.wheels.length){
     R.done=0;tune([0,4,7,12,16,19,24,28],.07,.2,2);bell(-24,1.65,.6,1.6);bell(-17,1.67,.35,1.2);const k=S.wheels.length;
@@ -467,8 +469,8 @@ function turned(was){
   }
   if(was.phase==="spoke"&&n!==had){
     if(n>had){
-      const day=S.played!==was.played?gift(S.days):0,c=S.w.spokes[n-1];launch(c.t,0,false);R.ride=0;R.kind=n%4;V.quiet=0;const k=n-1;bell(CLIMB[k%5]+12*Math.floor(k/5)-5,.25,.3,1.2);bell(CLIMB[k%5]+12*Math.floor(k/5)+2,.36,.22,1.5);
-      if(n===SPOKES)tune([0,4,7,12,16],.09,.24,1.8);setTimeout(()=>{if(pay-day>0)payout(pay-day);V.joy=1;V.gust=.6;world?.pop(0,n%3?40:90);},650);
+      const c=S.w.spokes[n-1];launch(c.t,0,false);R.ride=0;R.kind=n%4;V.quiet=0;const k=n-1;bell(CLIMB[k%5]+12*Math.floor(k/5)-5,.25,.3,1.2);bell(CLIMB[k%5]+12*Math.floor(k/5)+2,.36,.22,1.5);
+      if(n===SPOKES)tune([0,4,7,12,16],.09,.24,1.8);setTimeout(()=>{if(pay>0)payout(pay);V.joy=1;V.gust=.6;world?.pop(0,n%3?40:90);},650);
       if(n%3===0&&n<SPOKES)setTimeout(()=>toast([,"A quarter round. It's starting to roll","Halfway round. Feel the difference?","Three more and it's full"][n/3]),900);
     }else{R.fall=0;V.quiet=0;tune([9,5,2,-3,-8],.07,.22,.6);toast("That one didn't stick. Try something softer");}
   }else if(["no","feel","want"].includes(was.phase)&&S.phase!=="home"&&S.phase!==was.phase){tune([0,7],.09,.2,1.2);world?.pop(0,24);}

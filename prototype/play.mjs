@@ -431,11 +431,13 @@ const scenes = {
     assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "5"], "a reload keeps the wheel");
     await g.page.waitForTimeout(2500);
     await g.shot("wheel-five");
+    await g.page.keyboard.type("half a thought");
     await g.press("Escape");
     assert.match(await g.page.locator("#games").textContent(), /Carry on: 5 of 12/);
     await g.press("ArrowLeft");
     await g.press("Enter");
     await g.press("Enter");
+    assert.equal(await g.page.locator("#thought").inputValue(), "", "half a thought does not follow him into the other game");
     await g.say(thoughts[0]);
     assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "the other game in between");
     for (const k of ["Escape", "Enter", "Escape", "ArrowRight", "Enter"]) await g.press(k);
@@ -469,18 +471,22 @@ const scenes = {
     const say = async (t) => { await g.page.keyboard.type(t); await tap("#leap"); };
     await tap("#keys [data-do=esc]");
     await fits(g, "wheelphone-games");
+    const wardrobe = async (from) => { await tap("#bar [data-do=shop]"); assert.equal((await g.d()).phase, "shop", `the wardrobe opens from ${from}`); await tap("#keys [data-do=esc]"); assert.equal((await g.d()).phase, from); };
+    await wardrobe("home");
     await tap("#games [data-n='1']");
     assert.ok((await g.d()).phase === "no" && await typing(), "one tap starts the wheel and opens the keyboard");
     await fits(g, "wheelphone-no");
     await say("I don't want to be late");
     await g.page.locator("#s14").tap();
     await fits(g, "wheelphone-feel");
+    await wardrobe("feel");
     await tap("#keys [data-do=enter]");
     await g.page.setViewportSize({ width: 412, height: 480 });
     await say("I want an easy morning");
     for (let i = 1; i <= 4; i++) { await say(`true thing number ${i}`); assert.ok(await typing(), "the keyboard stays open"); }
     await g.page.waitForTimeout(1200);
     await fits(g, "wheelphone-keyboard");
+    assert.ok(await g.page.locator("#keys [data-do=down]").isVisible(), "taking one back works with the keyboard open");
     await g.page.setViewportSize({ width: 412, height: 839 });
     await g.page.waitForTimeout(700);
     await fits(g, "wheelphone-spoke");
@@ -488,6 +494,7 @@ const scenes = {
     assert.equal((await g.d()).spokes, "3", "one can be taken back by touch");
     for (let i = 4; i <= 12; i++) await say(`true thing number ${i}`);
     await fits(g, "wheelphone-after");
+    await wardrobe("after");
     await tap("#keys [data-do=enter]");
     await g.page.waitForTimeout(4000);
     await fits(g, "wheelphone-stacked");
