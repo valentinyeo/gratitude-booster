@@ -806,6 +806,10 @@ const scenes = {
     await tap("#tabs [data-side=feel]");
     await row(3);
     assert.equal(await asked(), feeling, "looking at the feelings changes nothing");
+    for (let i = 0; i < 12; i++) {
+      await g.page.keyboard.press("Tab");
+      assert.ok(await g.page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest("#panel,#map")), "Tab stays inside the menu");
+    }
     await g.page.keyboard.press("Escape");
     await g.page.waitForTimeout(400);
     assert.deepEqual([await g.page.evaluate(() => document.body.classList.contains("open")), (await g.d()).phase], [false, "title"], "Escape closes the menu and leaves the game alone");

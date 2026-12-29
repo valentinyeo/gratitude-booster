@@ -737,7 +737,7 @@ function enter(type="enter"){const now=performance.now();if(now-lastEnter<220)re
 /* the phone's own back gesture closes the menu too, where the browser can tell us */
 let closer=null;
 const turn=(open,side="said")=>{
-  document.body.classList.toggle("open",open);document.body.dataset.side=side;document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);
+  document.body.classList.toggle("open",open);document.body.dataset.side=side;for(const id of ["stage","dock","back","bar"])$(id).inert=open;document.querySelector("#bar [data-do=panel]").setAttribute("aria-expanded",open);
   document.querySelectorAll("#tabs [data-side]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.side===side));
   if(open){$("thought").blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
   trip(S);fit();
