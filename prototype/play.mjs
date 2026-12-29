@@ -644,6 +644,7 @@ const scenes = {
   async hear() {
     await online.hears();
     const context = await browser.newContext({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true, permissions: ["microphone"] }), page = await context.newPage();
+    page.on("console", (m) => m.type() === "info" && console.log("the page says", m.text()));
     page.on("pageerror", (e) => problems.push(String(e)));
     await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
     await page.addInitScript((k) => { const day = new Date().toLocaleDateString("sv"); if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ phase: "mat", wheels: [], chain: [], gold: 0, day, played: day, days: 1 })); localStorage.setItem("climb-moved", "1");
@@ -655,6 +656,7 @@ const scenes = {
     const box = () => page.locator("#thought").inputValue(), hint = () => page.locator("#thought").getAttribute("placeholder"), log = () => page.evaluate(() => window.deck.log.at(-1)), toast = () => page.locator("#toast").textContent();
     const quiet = () => page.evaluate(() => window.lines.every((t) => t.readyState === "ended"));
     const back = () => page.waitForFunction(() => document.getElementById("mic").getAttribute("aria-label") === "Dictate", null, { timeout: 15000 });
+    console.log("the browser has", await page.evaluate(async () => { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }), r = new MediaRecorder(s); r.start(); r.stop(); s.getTracks().forEach((t) => t.stop()); return "a microphone, " + r.mimeType; } catch (e) { return `${e.name}, ${e.message}`; } }));
     await tap("#mat section:first-child h2 button"); // the first tap starts the music
     await page.keyboard.press("Escape");
     await page.waitForTimeout(700);

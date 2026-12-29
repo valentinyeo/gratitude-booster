@@ -170,7 +170,7 @@ body[data-low=true][data-phase=mat] #pips,body[data-low=true][data-phase=want] #
 body[data-phase=link] #mo:not(:empty){display:block!important;position:static;order:3;color:var(--gold)}
 body[data-typing=true] #beat{display:flex!important;position:static;order:5;flex:0 0 calc(100% - 32px);height:5px;border-radius:3px;overflow:hidden}
 body[data-typing=true] #keys{flex:0 1 auto;order:3}
-#say{order:6;align-items:center;gap:6px;padding:0 7px 0 6px;border-radius:23px;background:var(--glass)}
+#say{order:6;min-width:0;align-items:center;gap:6px;padding:0 7px 0 6px;border-radius:23px;background:var(--glass)}
 #say:focus-within{box-shadow:0 0 0 2px var(--gold)}
 #thought{height:44px;padding:0 8px;border:0;background:none;font-size:17px}
 #thought::placeholder{font-size:15.5px;opacity:1}
@@ -690,7 +690,7 @@ function paint(){
     const can=own?on?"take off":"wear":!locked&&short<=0?"buy":"";
     hints(can?"":locked?`You are on day ${streak(s)}`:`${short} more dust to go`,[["←","→"],"browse"],...(can?[[["Enter"],can]]:[]),[["Esc"],"back"]);
   }
-  const idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"What can the Universe do?"}[s.phase]??"":"";
+  const idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"Ask the Universe"}[s.phase]??"":"";
   if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>2?"open":"play"]]));}
   if(s.phase==="settings"){games(s);$("ask").textContent="Settings";hints(plain(account()),[["←","→"],"choose"],[["Enter"],"change"],[["Esc"],"back"]);}
   if(WHEEL_ASK[s.phase]){const[ask,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;
@@ -851,7 +851,7 @@ async function dictate(){
     const said=(await r.json()).text.replace(/\s+/g," ").trim().replace(/([^.])\.$/,"$1");if(mic!==m)return;if(!said)return fail(UNHEARD);
     deaf();const box=$("thought"),all=`${box.value.trim()} ${said}`.trim(),most=box.maxLength;
     box.value=all.length>most?all.slice(0,most+1).replace(/\s+\S*$/,"").slice(0,most):all;if(all.length>most)toast("That was long, so I kept the first part",5000);V.tap=1;tools();
-  }catch(e){fail(e.name==="NotAllowedError"?"Allow the microphone for this page, then tap it again":e.name==="NotFoundError"?"I can't find a microphone":navigator.onLine?MUTE:"Dictation needs the internet");}
+  }catch(e){if(mic===m)console.info(`dictation: ${e.name}, ${e.message}`);fail(e.name==="NotAllowedError"?"Allow the microphone for this page, then tap it again":e.name==="NotFoundError"?"I can't find a microphone":navigator.onLine?MUTE:"Dictation needs the internet");}
 }
 /* whatever the phone recorded, as plain 16 kHz speech. Nothing when it was silent */
 async function wave(blob){
