@@ -278,7 +278,7 @@ const breaks = [
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
   ["if(!due)return s;", "", /a stair turns gold once/],
   ["HELD_PAY*due", "HELD_PAY", /a beat pays every statement/],
-  ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth/],
+  ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth|read back exactly/],
   ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in/],
   ["*(1+deep)", "", /by chain and by depth/],
   ["CHECK=5", "CHECK=6", /every fifth/],
