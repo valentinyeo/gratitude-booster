@@ -68,7 +68,8 @@ function wheel(source) {
         const count = s.w.spokes.length + 1, first = s.played === s.day ? 0 : 100;
         assert.equal(n.gold - s.gold, first + (count > s.w.peak ? 10 + 5 * Math.floor((count - 1) / 3) : 0), "each spot on the wheel pays once");
       } else assert.equal(n.gold, s.gold, "nothing else on the wheel pays");
-      if (at === "home:new" && s.w?.no) assert.ok(n.phase === "no" && !n.w.no && !n.w.spokes.length && kept(n) === kept(s), "starting over gives an empty wheel and keeps every statement");
+      if (e.type === "new" && !(["home", "feel", "want", "spoke", "after"].includes(s.phase) && s.w?.no)) assert.equal(n, s, "there is nothing to start over");
+      else if (e.type === "new") assert.ok(n.phase === "no" && !n.w.no && !n.w.spokes.length && kept(n) === kept(s), "starting over gives an empty wheel and keeps every statement");
       if (s.w && !n.w) assert.equal(at, "after:enter", "an unfinished wheel is never lost");
       if (n.wheels.length > 2 || seen.has(name(n))) continue;
       seen.add(name(n));
@@ -313,6 +314,7 @@ const breaks = [
   ["want:isText,id:isNum},TURNED", "want:isText},TURNED", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
+  ['case "spoke:new":', "", /starting over gives/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],

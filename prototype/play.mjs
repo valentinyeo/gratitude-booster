@@ -923,6 +923,36 @@ const scenes = {
     await g.press("n");
     assert.deepEqual([(await g.d()).phase, (await g.d()).spokes, (await g.d()).gold, (await g.d()).wheels, await g.page.locator("#thought").inputValue()], ["no", "0", dust, "1", ""], "a fresh wheel, nothing lost");
     assert.ok((await saved()).past.some((c) => c.t === "my shoulders are warm" && c.want === "to feel at ease"), "the statement stays in his list");
+    // starting over from inside the wheel, by keyboard and by mouse
+    const over = g.page.locator("#over");
+    assert.equal(await over.isVisible(), false, "nothing to start over on an empty wheel");
+    await g.say("my inbox is full");
+    assert.ok(await over.isVisible(), "the button is there from the first answer on");
+    await g.shot("wheel-over-feel");
+    await g.press("ArrowDown");
+    await g.press("Enter");
+    await g.say("to feel on top of it");
+    await g.say("one mail at a time");
+    await g.page.waitForTimeout(1500);
+    await g.page.keyboard.type("half");
+    await g.press("Shift+Enter");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "2"], "with words in the box they are sent, as ever");
+    await g.press("Shift+Enter");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "2"], "one press only asks");
+    await g.shot("wheel-over-ask");
+    const kept = (await g.d()).gold;
+    await g.press("Shift+Enter");
+    await g.shot("wheel-over-done");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).spokes, (await g.d()).gold], ["no", "0", kept], "the second press gives a fresh wheel");
+    assert.ok((await saved()).past.some((c) => c.t === "one mail at a time"), "and keeps the statements");
+    await g.say("too many meetings");
+    await over.click();
+    assert.equal((await g.d()).phase, "feel", "one click only asks");
+    await g.page.waitForTimeout(4300);
+    await over.click();
+    assert.equal((await g.d()).phase, "feel", "a late second click asks again");
+    await over.click();
+    assert.equal((await g.d()).phase, "no", "two clicks start over");
     const s = await saved();
     await g.seed({ ...s, phase: "stacked", w: null, wheels: Array.from({ length: 9 }, (_, i) => ({ no: "a", want: "to enjoy my work", from: 14, to: 1 + i * 2, day: "2026-01-01" })) });
     await g.shot("wheel-tower");
@@ -971,6 +1001,18 @@ const scenes = {
     await fits(g, "wheelphone-stacked");
     assert.equal((await g.d()).wheels, "1");
     for (const [width, height] of [[320, 568], [839, 412]]) { await g.page.setViewportSize({ width, height }); await tap("#back"); await g.page.waitForTimeout(500); await fits(g, `wheelphone-games-${width}`); await tap("#games [data-n='1']"); await fits(g, `wheelphone-no-${width}`); await g.page.keyboard.press("Escape"); await tap("#games [data-n='0']"); }
+    // starting over by touch, on the smallest phone with a full purse
+    const w = { no: "I am always late", from: 14, want: "an easy morning", spokes: [{ t: "I know the way", paid: 10 }], peak: 1 };
+    for (const [width, height] of [[320, 568], [360, 416], [412, 839]]) {
+      await g.page.setViewportSize({ width, height });
+      await g.seed({ phase: "spoke", sel: 14, gold: 12345, past: [], chain: [], w });
+      await fits(g, `wheelphone-over-${width}`);
+      await tap("#bar [data-do=over]");
+      assert.equal((await g.d()).spokes, "1", "one tap only asks");
+      await fits(g, `wheelphone-over-ask-${width}`);
+      await tap("#bar [data-do=over]");
+      assert.deepEqual([(await g.d()).phase, (await g.d()).gold, await g.page.locator("#bar [data-do=over]").isVisible()], ["no", "12345", false], "two taps give a fresh wheel");
+    }
   },
   async phone() {
     const g = await open({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

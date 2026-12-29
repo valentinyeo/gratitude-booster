@@ -28,7 +28,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `moving`: the world moves by itself, a stair turns gold after 17 seconds, and progress survives a reload
    - `phone`: a whole round by touch at 412 px, with the keyboard open, on smaller phones and on its side. Nothing may leave the screen, nothing that floats may cover anything else, and every button answers a thumb over 44 px. While he plays, leaving is only the small arrow at the top. Every view of the full screen Menu (statements, feelings with the jumps, more) is checked on five screen sizes with a five digit purse, and the install button is pressed
    - `install`: the full Chrome must offer to install the game as an app, and must not without the app description. A real install is not covered: that needs a real phone
-   - `wheel`: the focus wheel from the choice of games to a finished wheel on the tower, with a statement taken back, a reload and the other game in between. Enter alone never answers how it feels, and a wheel can be started over without losing a statement
+   - `wheel`: the focus wheel from the choice of games to a finished wheel on the tower, with a statement taken back, a reload and the other game in between. Enter alone never answers how it feels, and a wheel can be started over without losing a statement, from the choice of games or right on the wheel with a second press
    - `wheelphone`: the focus wheel by touch, with the same screen and button checks as `phone`
 3. Read the run result once with `gh api "repos/valentinyeo/gratitude-booster/actions/runs?per_page=1"`.
 4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-booster -D <empty dir>`.
