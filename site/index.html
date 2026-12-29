@@ -287,7 +287,7 @@ function step(s,e){
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+5)%5};
     case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??newWheel(s)):{...s,phase:"title"};
-    case "home:new":return s.w?.no?{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}:s;
+    case "home:new":return s.w?.no?{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,again:s.w.again??0}))]}:s;
     case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
@@ -306,7 +306,7 @@ function step(s,e){
       return roll({...d,gold:d.gold+paid,sel:s.w.from},{...s.w,spokes:[...s.w.spokes,{t,paid}],peak:Math.max(s.w.peak,n)});}
     case "spoke:move":if(e.by<1)return s;return roll(s,s.w.spokes.length?{...s.w,spokes:s.w.spokes.slice(0,-1)}:{...s.w,want:""});
     case "after:enter":{const{no,want,from,spokes,again}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day,...again&&{again}}];
-      s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want}))]};}
+      s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want,again:again??0}))]};}
     case "stacked:enter":return roll(s,newWheel(s));
     case "title:move":case "checkin:move":case "feel:move":case "after:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,beats:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
@@ -345,9 +345,9 @@ function merge(base,mine,theirs){
   /* one wheel goes on. If the other device already finished it, only his new spokes are left to keep */
   const over=theirsFull&&going(mine.w),changed=JSON.stringify(mine.w)!==JSON.stringify(base.w),take=over||!changed,w=take?theirs.w:mine.w,left=over?mine:changed&&theirs.w?theirs:null;
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
-  const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want})):[];
-  /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once */
-  const twice=mineFull&&theirsFull,wish=f=>f?f.want:base.w?.want,mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&c.want===wish(mineFull)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(c.want===wish(theirsFull)&&had.delete(c.t)));
+  const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:left.day,want:left.w.want,again:left.w.again??0})):[];
+  /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once. Every statement carries the number of its wheel, so equal words on another wheel are never mistaken for it */
+  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.again??0)===(base.w?.again??0),mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&its(c)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(its(c)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
@@ -361,7 +361,7 @@ function merge(base,mine,theirs){
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
 const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
-const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText},TURNED={again:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText,again:isNum},TURNED={again:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
 const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){

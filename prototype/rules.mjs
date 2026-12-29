@@ -200,6 +200,8 @@ function devices(source) {
   for (const o of [merge(idle, ended, twiceOn), merge(idle, twiceOn, ended)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").map((c) => c.want).sort()], [3, ["other", "w"]], "and so is the one after it");
   const trimmed = [...Array(3).fill(next), { type: "move", by: 1 }].reduce(step, step(idle, x)), afresh = ["n", "c", "w", "s0"].reduce((s, text) => step(s, { type: "enter", text }), step({ ...trimmed, phase: "home" }, { type: "new" }));
   assert.ok(merge(idle, over, afresh).past.filter((c) => c.t === "s0").length === 2, "also when the old wheel was emptied first");
+  const reread = (s) => tidy(JSON.parse(JSON.stringify(s))), afreshEnded = reread(enters(afresh, ...eleven, "")), endedToo = reread(ended);
+  for (const o of [merge(idle, endedToo, afreshEnded), merge(idle, afreshEnded, endedToo)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").length], [2, 2], "the same words with the same wish on two finished wheels are two statements");
   // nothing but numbers, known words and plain lists gets out of a doctored save
   const bad = ["<img src=x onerror=1>", null, {}, { length: "<img>" }, [], [null, "<img>", { t: 1 }, { t: "ok", level: "<img>", day: "<img>" }], -1, 1e9, NaN, true], shape = fresh();
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
@@ -295,11 +297,13 @@ const breaks = [
   ["s=daily(s);return {...s,phase:\"stacked\"", "return {...s,phase:\"stacked\"", /counts as playing today/],
   ["bonus(wheelsToday(s)+1)", "bonus(1)", /pays more than the last/],
   ["s.w??newWheel(s)", "newWheel(s)", /unfinished wheel is never lost|only taking a statement back/],
-  ["{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want}))]}", "roll(s,newWheel(s))", /only taking a statement back|keeps every statement/],
+  ["{...roll(s,newWheel(s)),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,again:s.w.again??0}))]}", "roll(s,newWheel(s))", /only taking a statement back|keeps every statement/],
   ["base.w&&going(left.w)?", "base.w?", /a new statement/],
   ["1+Math.max(0,", "Math.max(0,", /new statement|of its own|one after it|emptied first/],
   ["&&(w?.again??0)===(base.w?.again??0)", "", /a new statement/],
   ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
+  ["c.want!==undefined&&(c.again??0)===(base.w?.again??0)", "c.want===base.w?.want", /two finished wheels/],
+  ["want:isText,again:isNum},TURNED", "want:isText},TURNED", /read back exactly|two finished wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
