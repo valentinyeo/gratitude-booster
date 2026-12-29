@@ -756,7 +756,7 @@ function fit(){$("more").hidden=$("said").scrollHeight<=$("said").clientHeight+1
 function send(e){
   /* the first arrow only shows where he is, the next ones move */
   if(e.type==="move"&&unpicked(S)){picked=S.phase;rung(S.sel,true);return paint();}
-  const was=S;S=step(S,e);
+  const was=S;S=step(S,e);if(sure&&S!==was)unsure();
   if(S===was){if(S.phase==="shop"&&e.type==="enter"){bell(-5,0,.2);const it=WARDROBE[S.pick];toast(it.days?`Play ${it.days} days in a row and it's his`:`${it.price-S.gold} more dust and it's his`);}return;}
   if(S.played!==was.played&&S.played===S.day){const g=gift(S.days),won=WARDROBE.find(w=>w.days&&S.owned.includes(w.id)&&!was.owned.includes(w.id));setTimeout(()=>{toast(`Day ${S.days} in a row! ${g} dust for you${won?`, and a ${won.name.toLowerCase()}`:""}`,5000);payout(g);tune([0,4,7,12,16,19,24],.1,.2,2);world?.pop(V.n,120);},1900);}
   if(was.phase==="shop"&&S.owned.length>was.owned.length){settle();toast(`${WARDROBE[S.pick].name} is his forever`);tune([0,4,7,12,16,19],.08,.24,1.8);V.joy=1;V.gust=1.4;world?.pop(V.n,160);}
@@ -853,7 +853,7 @@ async function brighten(said,phase){
 const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain).at(-1)?.t===idea.said?idea:null;
 function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);tools();return true;}
 const anewWheel=()=>{const n=S.w?.spokes.length;send({type:"new"});toast(n?`A fresh wheel. Your ${times(n,"statement is","statements are")} kept`:"A fresh wheel");};
-/* starting over from inside the wheel asks for a second press, so a slip never takes the wheel away */
+/* starting over from inside the wheel asks for a second press, so a slip never takes the wheel away. Anything else he does in between takes the question back */
 const canRestart=s=>["feel","want","spoke","after"].includes(s.phase);let sure=0;
 function unsure(){clearTimeout(sure);sure=0;document.body.dataset.sure=false;}
 function restart(){

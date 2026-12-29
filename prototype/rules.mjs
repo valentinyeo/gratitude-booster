@@ -270,10 +270,14 @@ function explore(source) {
 }
 
 const source = constants + wardrobe + rules;
-console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
-
-console.log(`ok placemat: ${placemat(source)} states`);
-console.log(`ok two devices: ${devices(source)} pairs`);
+// "2/4" runs the second quarter of the deliberate breaks. The first part also checks the real rules, and without a part everything runs
+const [part, parts] = (process.argv[2] ?? "1/1").split("/").map(Number);
+assert.ok(part >= 1 && part <= parts, "part must look like 2/4");
+if (part === 1) {
+  console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
+  console.log(`ok placemat: ${placemat(source)} states`);
+  console.log(`ok two devices: ${devices(source)} pairs`);
+}
 
 const breaks = [
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
@@ -328,11 +332,13 @@ const breaks = [
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
 ];
 const wrong = [];
-for (const [from, to, broken] of breaks) {
+const mine = breaks.filter((_, i) => i % parts === part - 1);
+for (const [from, to, broken] of mine) {
   assert.equal(source.split(from).length, 2, `cannot break "${from}"`);
   let caught = "nothing";
   try { explore(source.replace(from, to)); } catch (e) { caught = e.message.split("\n")[0]; }
   if (!broken.test(caught)) wrong.push(`${from} -> ${to}: caught by "${caught}", expected ${broken}`);
 }
 assert.deepEqual(wrong, []);
-console.log(`ok all ${breaks.length} deliberate breaks are caught`);
+assert.ok(mine.length);
+console.log(`ok ${mine.length} of ${breaks.length} deliberate breaks are caught`);

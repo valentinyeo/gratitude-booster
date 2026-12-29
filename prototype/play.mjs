@@ -953,6 +953,11 @@ const scenes = {
     assert.equal((await g.d()).phase, "feel", "a late second click asks again");
     await over.click();
     assert.equal((await g.d()).phase, "no", "two clicks start over");
+    await g.say("too many calls");
+    await over.click();
+    await g.press("ArrowDown", 2);
+    await over.click();
+    assert.equal((await g.d()).phase, "feel", "doing something else in between takes the question back");
     const s = await saved();
     await g.seed({ ...s, phase: "stacked", w: null, wheels: Array.from({ length: 9 }, (_, i) => ({ no: "a", want: "to enjoy my work", from: 14, to: 1 + i * 2, day: "2026-01-01" })) });
     await g.shot("wheel-tower");
