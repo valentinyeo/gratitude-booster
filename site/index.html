@@ -91,10 +91,9 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 #games button[aria-pressed=true] span{color:var(--ink2)}
 body[data-phase=settings]{--dock:216px}
 body[data-phase=home]{--dock:262px}
-body[data-phase=home] #games{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-body[data-phase=home] #games button{grid-column:span 2}
-body[data-phase=home] #games :is([data-n="3"],[data-n="4"]){grid-column:span 3;padding-block:6px}
-body[data-phase=home] #games :is([data-n="3"],[data-n="4"]) span{display:none}
+body[data-phase=home] #games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+body[data-phase=home] #games :is([data-n="4"],[data-n="5"]){grid-column:span 2;padding-block:6px}
+body[data-phase=home] #games :is([data-n="4"],[data-n="5"]) span{display:none}
 #mat{position:absolute;left:50%;bottom:16px;translate:-50% 0;width:min(680px,calc(100% - 32px));height:49%;display:grid;grid-template-columns:2fr 3fr;background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 0 0 6px var(--paper),0 0 0 8px var(--ink2)}
 #mat[hidden]{display:none}
 #mat section{min-height:0;min-width:0;display:flex;flex-direction:column;padding:8px 12px}
@@ -112,7 +111,7 @@ body[data-pick=true] #scale li{color:var(--paper)}
 @keyframes choose{from{box-shadow:0 0 0 2px var(--gold)}to{box-shadow:0 0 0 4px var(--gold),0 0 26px #ffc94d99}}
 body[data-scale=off]{--rail:0px}
 body[data-scale=off] #rail{display:none}
-@media (min-width:1001px){body:is([data-game=wheel],[data-game=mat]) #toast{left:24px;translate:none;max-width:min(300px,30%)}}
+@media (min-width:1001px){body:is([data-game=wheel],[data-game=mat],[data-game=rich]) #toast{left:24px;translate:none;max-width:min(300px,30%)}}
 #words .tag{white-space:normal;font-size:16px;line-height:1.25;padding:.3em .7em;border-radius:.9em;background:var(--ink)}
 #words .hub{background:none;color:var(--ink);text-align:center;font-size:16px;line-height:1.15;padding:0;overflow:hidden}
 #bar,#keys,#switches,#leap,#back,#tabs,#mic,#me{display:none}
@@ -163,7 +162,7 @@ body:is([data-phase=title],[data-phase=checkin],[data-phase=feel],[data-phase=af
 #games button{flex:none}
 #purse span{white-space:nowrap}
 body[data-phase=home] #games{display:flex}
-body[data-phase=home] #games :is([data-n="3"],[data-n="4"]){display:none}
+body[data-phase=home] #games :is([data-n="4"],[data-n="5"]){display:none}
 #keys{display:flex;flex:1 0 100%;order:5;flex-wrap:wrap;gap:8px}
 #keys button{flex:1;min-height:44px;border-radius:22px;font-size:16px}
 #keys button.step{flex:0 0 54px}
@@ -246,6 +245,7 @@ body[data-tiny=true] #map{display:none}
 @media (max-width:340px){#log,#bar{gap:4px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:6px;font-size:15px}}
 @media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{flex-direction:row}body[data-phase=home] #games button{flex:1}}
+@media (max-height:620px) and (max-width:599px) and (pointer:coarse){body[data-phase=home] #games{display:grid;grid-template-columns:1fr 1fr}body[data-phase=home] #games button{padding:6px 10px}body[data-phase=home] #games button b{font-size:16px}body[data-phase=home] #games button span{font-size:13.5px}}
 @media (max-height:340px) and (pointer:coarse){body[data-typing=true] #keys{display:none}}
 </style>
 </head>
@@ -263,7 +263,7 @@ const POWERS=[[5,"a leaf"],[10,"wings"],[15,"a rainbow trail"],[20,"his own star
 const WARDROBE=[["strawberry","Strawberry","body",150],["flowers","Flower crown","head",200],["scarf","Cosy scarf","neck",300],["straw","Straw hat","head",400],["melon","Watermelon","body",500],["shades","Sunglasses","eyes",600],["bee","Honey bee","body",800],["balloon","Red balloon","hand",1000],["cape","Hero cape","back",1400],["wizard","Wizard hat","head",1800],["candy","Cotton candy galaxy","body",2500],["gold","Solid gold","body",3500],["rainbow","Rainbow","body",5000],["bow","Bow tie","neck",0,3],["party","Party hat","head",0,7],["angel","Angel halo","head",0,14],["star","Starlight","body",0,30]].map(([id,name,slot,price,days])=>({id,name,slot,price,days}));
 
 /* ---------- rules: (state, event) -> state ---------- */
-const fresh=(keep={})=>({phase:"home",menu:0,row:0,w:null,wheels:[],mat:[],spot:0,sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",day:"",played:"",days:0,last:null,...keep});
+const fresh=(keep={})=>({phase:"home",menu:0,row:0,w:null,wheels:[],mat:[],spot:0,buys:[],cart:"",spree:"",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",day:"",played:"",days:0,last:null,...keep});
 const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep)+(n%10?0:10*n),HELD_PAY=10,WAVE=4,WAVE_PAY=40;
 const depth=s=>s.checked&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>depth(s)>=FLY;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -279,11 +279,15 @@ const roll=(s,w)=>({...s,w,phase:lacks(w)});
 const DID=10,give=n=>10+5*Math.floor((n-1)/5),handed=s=>s.mat.filter(m=>m.on===s.day).length;
 const onMat=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>!m.done&&m.by==="me"&&m.day===s.day).reverse();
 const hand=(s,mat)=>{const d=daily(s);return {...d,mat,spot:0,gold:d.gold+give(handed(s)+1)};};
+/* prosperity game: pretend money to spend every day, 1,000 more each day he plays it. Everything follows from the list of what he bought. spree is the last day all of it was spent, so that pays once */
+const CASH=1000,SPREE=100,haul=s=>s.buys.filter(b=>b.day===s.day),cash=s=>CASH*(new Set(s.buys.map(b=>b.day).filter(d=>d<s.day)).size+1),wallet=s=>Math.max(0,cash(s)-haul(s).reduce((sum,b)=>sum+b.cost,0));
+/* "$1,500", "1.500", "12.50" or "1.5k" in whole dollars. 0 when there is no price in it */
+const dollars=t=>{const[,n,k]=t.match(/(\d[\d.,]*)\s*(k\b)?/i)??[];return n?Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,"").replace(",","."))*(k?1000:1)):0;};
 const daily=s=>{
   if(s.played>=s.day)return s;
   const days=streak(s)+1;return {...s,played:s.day,days,gold:s.gold+gift(days),owned:[...s.owned,...WARDROBE.filter(w=>w.days===days&&!s.owned.includes(w.id)).map(w=>w.id)]};
 };
-const anew=s=>fresh({phase:"title",w:s.w,wheels:s.wheels,mat:s.mat,past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],starts:s.starts,best:s.best,owned:s.owned,wear:s.wear,pick:s.pick,gold:s.gold,day:s.day,played:s.played,days:s.days,sel:s.level,level:s.level,start:s.level});
+const anew=s=>fresh({phase:"title",w:s.w,wheels:s.wheels,buys:s.buys,spree:s.spree,mat:s.mat,past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],starts:s.starts,best:s.best,owned:s.owned,wear:s.wear,pick:s.pick,gold:s.gold,day:s.day,played:s.played,days:s.days,sel:s.level,level:s.level,start:s.level});
 function dawn(s,today){
   if(s.day>=today)return s;
   const old=s.day||!s.chain.length&&!s.past.length?s:{...s,day:before(today),played:before(today),days:1};
@@ -292,8 +296,8 @@ function dawn(s,today){
 function step(s,e){
   if(e.type==="day")return dawn(s,e.today);
   switch(s.phase+":"+e.type){
-    case "home:move":return {...s,menu:(s.menu+e.by+5)%5};
-    case "home:enter":return s.menu===4?{...s,phase:"settings"}:s.menu===3?{...s,phase:"shop",back:"home"}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
+    case "home:move":return {...s,menu:(s.menu+e.by+6)%6};
+    case "home:enter":return s.menu===5?{...s,phase:"settings"}:s.menu===4?{...s,phase:"shop",back:"home"}:s.menu===3?{...s,phase:"buy",cart:""}:s.menu===2?{...s,phase:"mat",spot:0}:s.menu?roll(s,s.w??blank):{...s,phase:"title"};
     case "home:new":case "feel:new":case "want:new":case "spoke:new":case "after:new":return s.w?.no?{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:s.day,want:s.w.want,id:s.w.id??0}))]}:s;
     case "settings:move":return {...s,row:(s.row+e.by+4)%4};
     case "settings:enter":return {...s};
@@ -306,6 +310,11 @@ function step(s,e){
       const d=daily(s);return {...d,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day}:m),gold:d.gold+DID};}
     case "mat:enter":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return hand(s,[...s.mat,{t,day:s.day,by:"universe",on:s.day}]);if(!it)return s;
       return hand(s,s.mat.map((m,i)=>i===it.i?{...m,by:"universe",on:s.day}:m));}
+    case "buy:esc":return {...s,phase:"home",menu:3};
+    case "buy:enter":{const cart=e.text.trim();return !wallet(s)?{...s,phase:"home",menu:3}:cart?{...s,phase:"price",cart}:s;}
+    case "price:esc":return {...s,phase:"buy",cart:""};
+    case "price:keep":case "price:enter":{const rest=wallet(s),cost=e.type==="keep"&&!e.text.trim()?rest:dollars(e.text);if(!rest)return {...s,phase:"buy",cart:""};if(!cost||cost>rest)return s;
+      const d=daily(s),all=cost===rest&&s.spree!==s.day;return {...d,phase:"buy",cart:"",buys:[...s.buys,{t:s.cart,cost,day:s.day}],spree:all?s.day:s.spree,gold:d.gold+give(haul(s).length+1)+(all?SPREE:0)};}
     case "no:enter":{const no=e.text.trim();return no?roll(s,{...s.w,no,id:number()}):s;}
     case "feel:enter":return roll(s,{...s.w,from:s.sel});
     case "want:enter":{const want=e.text.trim();return want?roll(s,{...s.w,want}):s;}
@@ -323,7 +332,7 @@ function step(s,e){
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
     case "link:beat":{const due=s.chain.filter(c=>!c.held).length;if(!due)return s;const beats=s.beats+1;
       return {...s,beats,chain:s.chain.map(c=>c.held?c:{...c,held:true}),gold:s.gold+HELD_PAY*due+(beats%WAVE?0:WAVE_PAY)};}
-    case "home:shop":case "title:shop":case "link:shop":case "checkin:shop":case "finish:shop":case "no:shop":case "feel:shop":case "want:shop":case "spoke:shop":case "after:shop":case "stacked:shop":case "mat:shop":return {...s,phase:"shop",back:s.phase};
+    case "home:shop":case "title:shop":case "link:shop":case "checkin:shop":case "finish:shop":case "no:shop":case "feel:shop":case "want:shop":case "spoke:shop":case "after:shop":case "stacked:shop":case "mat:shop":case "buy:shop":case "price:shop":return {...s,phase:"shop",back:s.phase};
     case "shop:move":return {...s,pick:(s.pick+e.by+WARDROBE.length)%WARDROBE.length};
     case "shop:esc":return {...s,phase:s.back};
     case "shop:enter":{const it=WARDROBE[s.pick],own=s.owned.includes(it.id);if(!own&&(it.days||s.gold<it.price))return s;
@@ -338,7 +347,7 @@ function step(s,e){
 const spoken=s=>[...s.past,...s.chain.map(c=>({...c,day:s.day}))];
 const extra=(all,had,name)=>{const left=new Map();for(const x of had)left.set(name(x),(left.get(name(x))??0)+1);return all.filter(x=>{const n=left.get(name(x))??0;if(n)left.set(name(x),n-1);return !n;});};
 const line=c=>JSON.stringify([c.t,c.day,c.want]);
-const played=s=>JSON.stringify([s.gold,spoken(s),s.wheels,s.mat,s.w,s.owned,s.wear,s.level,s.checked]);
+const played=s=>JSON.stringify([s.gold,spoken(s),s.wheels,s.mat,s.buys,s.w,s.owned,s.wear,s.level,s.checked]);
 /* the same thing on both placemats: handed over or done on either device counts. What he did himself on one is no longer the Universe's on the other */
 const byHim=(x,y)=>x?.done&&x.by==="me"&&y?.by==="universe"&&!y.done;
 function lay(base,mine,theirs){
@@ -359,27 +368,27 @@ function merge(base,mine,theirs){
   const paid=(x,f)=>bonus(x.wheels.slice(0,x.wheels.indexOf(f)+1).filter(o=>o.day===f.day).length);
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
   const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?DID:byHim(a,b)||byHim(b,a)?DID:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?give(1):0);},0);
-  const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0)+same;
+  const doubled=(mine.spree===theirs.spree&&mine.spree!==base.spree?SPREE:0)+(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
-  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...mine.past,...told,...lost],
+  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),buys:[...theirs.buys,...extra(mine.buys,base.buys,JSON.stringify)],spree:mine.spree>theirs.spree?mine.spree:theirs.spree,spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...mine.past,...told,...lost],
     wheels:[...theirs.wheels.filter(o=>!twice||o!==theirsFull),...news(mine)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,
     phase:!moved?mine.phase:w?lacks(w):"home"};
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
 const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
-const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText,id:isNum},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,want:isText,id:isNum},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},BOUGHT={t:isText,cost:isNum,day:isDay},THING={t:isText,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
 const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){
   const clean=fresh(),num=(k,ok=isNum)=>{if(ok(s[k]))clean[k]=s[k];},below=n=>v=>Number.isInteger(v)&&v>=0&&v<n;
-  for(const k of["gold","best","days","beats","checked","spot"])num(k);for(const k of["sel","level","start"])num(k,isLevel);num("day",isDay);num("played",isDay);num("menu",below(5));num("row",below(4));num("pick",below(WARDROBE.length));
-  clean.chain=rows(s.chain,ENTRY,"t");clean.past=rows(s.past,ENTRY,"t");clean.trail=rows(s.trail,{level:isLevel,at:isNum},"level","at");clean.wheels=rows(s.wheels,TURNED,"from","to");clean.mat=rows(s.mat,THING,"t","by");
+  for(const k of["gold","best","days","beats","checked","spot"])num(k);for(const k of["sel","level","start"])num(k,isLevel);num("day",isDay);num("played",isDay);num("spree",isDay);num("cart",isText);num("menu",below(6));num("row",below(4));num("pick",below(WARDROBE.length));
+  clean.chain=rows(s.chain,ENTRY,"t");clean.past=rows(s.past,ENTRY,"t");clean.trail=rows(s.trail,{level:isLevel,at:isNum},"level","at");clean.wheels=rows(s.wheels,TURNED,"from","to");clean.mat=rows(s.mat,THING,"t","by");clean.buys=rows(s.buys,BOUGHT,"t","cost","day");
   clean.starts=Array.isArray(s.starts)?s.starts.filter(isLevel):[];const known=new Set(WARDROBE.map(i=>i.id));clean.owned=Array.isArray(s.owned)?s.owned.filter(o=>known.has(o)):[];
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
   const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.id)&&{id:w.id}}:null;
-  const fits=p=>["title","link","mat"].includes(p)||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
+  const fits=p=>["title","link","mat","buy"].includes(p)||p==="price"&&clean.cart!==""||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings"].includes(s.phase)?s.phase:"home";
   return clean;
 }
@@ -602,7 +611,7 @@ const K=k=>`<kbd>${k}</kbd>`,name=l=>SCALE[l-1][0];
 const jumps=s=>s.trail.slice(1).map((c,i)=>({from:s.trail[i].level,to:c.level,up:s.trail[i].level-c.level}));
 function trip(s){
   const svg=$("trip"),row=svg.clientHeight/N,y=l=>(l-.5)*row;
-  let pts=s.phase==="after"?[s.w.from,s.sel]:wheeling(s)||["title","home","mat"].includes(ph(s))?[]:s.trail.map(c=>c.level);if(s.phase==="checkin")pts=[...pts,s.sel];
+  let pts=s.phase==="after"?[s.w.from,s.sel]:wheeling(s)||["title","home","mat","buy","price"].includes(ph(s))?[]:s.trail.map(c=>c.level);if(s.phase==="checkin")pts=[...pts,s.sel];
   pts=pts.slice(-6);const gap=Math.min(30,118/Math.max(1,pts.length-1)),x=i=>136-(pts.length-1-i)*gap;let out="";
   pts.forEach((l,i)=>{if(!i)return;const p=pts[i-1],up=p-l,guess=i===pts.length-1&&s.phase==="checkin",col=up>=0?"#ffc94d":"#c3cbee";
     out+=`<path d="M${x(i-1)} ${y(p)}Q${x(i-1)+gap*.1} ${y(l)} ${x(i)} ${y(l)}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"${guess?' stroke-dasharray="3 6"':""}/>`;
@@ -611,19 +620,19 @@ function trip(s){
   svg.innerHTML=out;
 }
 const ph=s=>s.phase==="shop"?s.back:s.phase==="settings"?"home":s.phase;
-const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.includes(ph(s)),rolling=s=>wheeling(s)||ph(s)==="home"&&s.menu===1,matting=s=>ph(s)==="mat"||ph(s)==="home"&&s.menu===2,aside=s=>rolling(s)||matting(s);
-const writes=s=>["link","no","want","spoke","mat"].includes(s.phase),chooses=s=>["title","checkin","feel","after"].includes(s.phase),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
+const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.includes(ph(s)),rolling=s=>wheeling(s)||ph(s)==="home"&&s.menu===1,matting=s=>ph(s)==="mat"||ph(s)==="home"&&s.menu===2,buying=s=>["buy","price"].includes(ph(s))||ph(s)==="home"&&s.menu===3,gameOf=s=>rolling(s)?"wheel":matting(s)?"mat":buying(s)?"rich":"climb",aside=s=>gameOf(s)!=="climb";
+const writes=s=>["link","no","want","spoke","mat","price"].includes(s.phase)||s.phase==="buy"&&wallet(s)>0,chooses=s=>["title","checkin","feel","after"].includes(s.phase),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
 /* the feeling to show on his face and in the sky; on the wheel it lifts with every statement */
-const mood=s=>ph(s)==="mat"?Math.max(1,s.level-handed(s)):ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
+const mood=s=>ph(s)==="mat"?Math.max(1,s.level-handed(s)):["buy","price"].includes(ph(s))?Math.max(1,s.level-haul(s).length):ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
 /* the wheel asks how it feels right after a line he typed, so Enter alone never answers. He picks first */
 let picked="";const unpicked=s=>["feel","after"].includes(s.phase)&&picked!==s.phase;
-const SAY="Enter your positive statement";
+const SAY="Enter your positive statement",money=n=>"$"+n.toLocaleString("en-US"),spentPart=s=>1-wallet(s)/cash(s);
 const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 /* name, what it is now, how to change it */
 const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
 function games(s){
   const set=s.phase==="settings",at=set?s.row:s.menu,open=s.w?.spokes.length,card=(n,title,line)=>`<button data-do="play" data-n="${n}" aria-pressed="${at===n}"><b>${title}</b><span>${line}</span></button>`;
-  $("games").innerHTML=set?PREFS.map(([title,now],n)=>card(n,title,now())).join(""):card(0,"Gratitude streak",s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time")+card(1,"Focus wheel",s.w?.no?`Carry on: ${open} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels")+card(2,"Placemat",handed(s)?`${times(handed(s),"thing","things")} handed over today`:"A new one every day. Hand it all over")+card(3,"Wardrobe","Dress him up with gold dust")+card(4,"Settings","Music, sounds and AI");
+  $("games").innerHTML=set?PREFS.map(([title,now],n)=>card(n,title,now())).join(""):card(0,"Gratitude streak",s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time")+card(1,"Focus wheel",s.w?.no?`Carry on: ${open} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels")+card(2,"Placemat",handed(s)?`${times(handed(s),"thing","things")} handed over today`:"A new one every day. Hand it all over")+card(3,"Prosperity game",!wallet(s)?`All spent. ${money(cash(s)+CASH)} tomorrow`:haul(s).length?`${money(wallet(s))} left to spend today`:`${money(cash(s))} to spend today. Buy what you love`)+card(4,"Wardrobe","Dress him up with gold dust")+card(5,"Settings","Music, sounds and AI");
 }
 /* what the Universe took today. It is done with, so there is nothing left to pick */
 const given=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>m.on===s.day).reverse(),crossed=s=>s.mat.filter(m=>m.done===s.day&&m.by==="me").reverse(),didIt=s=>s.mat.filter(m=>m.done&&m.by==="me").length;
@@ -699,14 +708,14 @@ const recap=l=>`${dayName(l.day)}: ${l.n} ${l.n===1?"statement":"statements"}, $
 function paint(){
   if(picked&&picked!==S.phase)picked="";
   const s=S,choosing=chooses(s),typing=writes(s),turn=wheeling(s),n=s.chain.length,d=document.body.dataset;
-  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.game=rolling(s)?"wheel":matting(s)?"mat":"climb";d.handed=handed(s);d.typing=typing;d.over=canRestart(s);d.pick=unpicked(s);d.scale=ph(s)==="home"||ph(s)==="mat"||turn&&!choosing?"off":"on";placemat(s);const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=matting(s)?"Everything you hand over pays gold dust":rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
+  d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.game=gameOf(s);d.handed=handed(s);d.bought=s.buys.length;d.wallet=wallet(s);d.typing=typing;d.over=canRestart(s);d.pick=unpicked(s);d.scale=["home","mat","buy","price"].includes(ph(s))||turn&&!choosing?"off":"on";placemat(s);const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=buying(s)?"Pretend money. Spend it all, more comes tomorrow":matting(s)?"Everything you hand over pays gold dust":rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
   [...list.children].forEach((li,i)=>{li.classList.toggle("here",turn?s.phase==="after"&&i+1===s.w.from:i+1===s.level&&ph(s)!=="title");li.setAttribute("aria-selected",choosing&&!unpicked(s)&&i+1===s.sel);});
   list.setAttribute("aria-activedescendant",choosing&&!unpicked(s)?"s"+s.sel:"");
   const deep=depth(s);
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
-  $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s):s.phase==="mat"?`<span style="margin:0">${phone.matches?`Next one pays ${give(handed(s)+1)}`:`${handed(s)} handed over today. The next one pays ${give(handed(s)+1)}`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>Next pays ${pay(n+1,deep)}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`);
-  $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("leap").textContent=s.phase==="mat"?"Hand over":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
+  $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s):s.phase==="mat"?`<span style="margin:0">${phone.matches?`Next one pays ${give(handed(s)+1)}`:`${handed(s)} handed over today. The next one pays ${give(handed(s)+1)}`}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. Next one pays ${give(haul(s).length+1)}${s.spree===s.day||phone.matches?"":`, spending it all pays ${SPREE} more`}`:`You spent ${money(haul(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>Next pays ${pay(n+1,deep)}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`);
+  $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("thought").inputMode=s.phase==="price"?"decimal":"text";$("leap").textContent=s.phase==="mat"?"Hand over":s.phase==="price"?"Buy it":s.phase==="buy"?"Next":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
     const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=it.price-s.gold,locked=!own&&it.days;
@@ -714,14 +723,17 @@ function paint(){
     const can=own?on?"take off":"wear":!locked&&short<=0?"buy":"";
     hints(can?"":locked?`You are on day ${streak(s)}`:`${short} more dust to go`,[["←","→"],"browse"],...(can?[[["Enter"],can]]:[]),[["Esc"],"back"]);
   }
-  const idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"Ask the Universe"}[s.phase]??"":"";
-  if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";const going=!!s.w?.no;hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>2?"open":going&&s.menu===1?"carry on with this wheel":"play"]]),...(going&&(phone.matches||s.menu===1)?[[["N"],"start a new wheel"]]:[]));}
+  const idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"Ask the Universe",buy:"Something you'd love",price:"The price"}[s.phase]??"":"";
+  if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";const going=!!s.w?.no;hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>3?"open":going&&s.menu===1?"carry on with this wheel":"play"]]),...(going&&(phone.matches||s.menu===1)?[[["N"],"start a new wheel"]]:[]));}
   if(s.phase==="settings"){games(s);$("ask").textContent="Settings";hints(plain(account()),[["←","→"],"choose"],[["Enter"],"change"],[["Esc"],"back"]);}
   if(WHEEL_ASK[s.phase]){const[ask,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;
     hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,...(canRestart(s)&&!phone.matches?[[["Ctrl Enter"],"start over"]]:[]),[["Esc"],"games"]);}
   if(s.phase==="mat"&&phone.matches){$("ask").textContent="What can the Universe take care of?";hints("",[["Esc"],s.spot?"back":"games"]);}
   else if(s.phase==="mat"){const it=onMat(s)[s.spot-1];$("ask").textContent=it?it.t:"What can the Universe take care of?";
     hints("",...it?[[["Enter"],"hand it over"],[["Ctrl Enter"],`I did it, ${DID} dust`]]:[[["Enter"],"hand it over"],[["Ctrl Enter"],"I'll do it today"]],...(onMat(s).length?[[["↑","↓"],"pick one"]]:[]),[["Esc"],it?"back":"games"]);}
+  if(s.phase==="buy"){const more=wallet(s);$("ask").textContent=more?`What would you love to buy? You have ${money(more)}`:`All spent! Tomorrow you get ${money(cash(s)+CASH)}`;
+    hints("",...(!more?[[["Enter"],"choose a game"]]:phone.matches?[]:[[["Enter"],"next"]]),[["Esc"],"games"]);}
+  if(s.phase==="price"){$("ask").textContent=`What does it cost? ${s.cart}`;hints("",...(phone.matches?[]:[[["Enter"],"buy it"],[["Ctrl Enter"],`spend all ${money(wallet(s))} on it`]]),[["Esc"],"back"]);}
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;hints(s.best?`Longest chain: ${s.best}`:"",[["↑","↓"],"choose honestly"],[["Enter"],"start climbing"],[["Esc"],"games"]);}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;hints(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.",[["↑","↓"],"choose"],[["Enter"],"confirm"]);}
   if(s.phase==="link"){$("ask").textContent=SAY;hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),...lift,[["Esc"],"finish"]);}
@@ -737,14 +749,16 @@ function paint(){
 let hint="";const hears=!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
 function tools(){
   const box=$("thought"),full=!!box.value.trim(),b=$("mic");
-  $("me").hidden=!!mic||!full||S.phase!=="mat";b.hidden=!hears||full&&!mic;b.disabled=!!mic?.writing;b.setAttribute("aria-pressed",!!mic&&!mic.writing);b.setAttribute("aria-label",mic?"Stop and write it down":"Dictate");
+  const price=S.phase==="price";$("me").hidden=!!mic||(price?full:!full||S.phase!=="mat");$("me").textContent=price?`All ${money(wallet(S))}`:"I'll do it";b.hidden=!hears||price||full&&!mic;b.disabled=!!mic?.writing;b.setAttribute("aria-pressed",!!mic&&!mic.writing);b.setAttribute("aria-label",mic?"Stop and write it down":"Dictate");
   box.placeholder=!mic?hint:mic.writing?"Writing it down...":mic.rec?"Listening...":"One moment...";
 }
 let shown="",draft="";
 function focus(){const same=shown===S.phase;shown=S.phase;if(phone.matches&&(same||!writes(S)))return;const t=writes(S)?$("thought"):list;if(document.activeElement!==t)t.focus({preventScroll:true});}
 let drawn=[],seen=-1;
 function said(s){
+  if(buying(s))return owns(s);
   const live=s.w?.spokes;if(drawn[0]===s.chain&&drawn[1]===s.past&&drawn[2]===live)return;
+  if(drawn[0]==="rich")seen=-1;
   drawn=[s.chain,s.past,live];const box=$("said"),all=s.past.length+s.chain.length+(live?.length??0),added=seen>=0&&all>seen,top=added?0:box.scrollTop;seen=all;
   const item=(c,fresh)=>{const li=document.createElement("li"),dot=document.createElement("i"),t=document.createElement("span");dot.style.background=c.held?"var(--gold)":css(prog(c.level),.2);t.textContent=c.t;li.className=(c.held?"gold ":"")+(fresh?"new":"");li.append(dot,t);return li;};
   const rows=s.chain.map((c,i)=>item(c,added&&i===s.chain.length-1)).reverse();
@@ -753,6 +767,13 @@ function said(s){
   let group;[...s.past].reverse().forEach(c=>{const g=dayName(c.day)+(c.want?`. Wheel: ${c.want}`:"");if(g!==group){group=g;head(g);}rows.push(item(c));});
   box.replaceChildren(...rows);box.scrollTop=top;
   $("count").textContent=all?`${all} good ${all===1?"thing":"things"}`:"Your good things";fit();
+}
+/* in the prosperity game the same list shows everything he bought */
+function owns(s){
+  if(drawn[0]==="rich"&&drawn[1]===s.buys&&drawn[2]===s.day)return;
+  const added=drawn[0]==="rich"&&s.buys.length>drawn[1].length,n=s.buys.length;drawn=["rich",s.buys,s.day];let group;
+  $("said").innerHTML=s.buys.map((b,i)=>({...b,i})).reverse().map(b=>{const day=dayName(b.day),head=day===group?"":`<li class="head">${plain(day)}</li>`;group=day;return`${head}<li class="gold${added&&b.i===n-1?" new":""}"><i style="background:var(--gold)"></i><span>${plain(b.t)}, ${money(b.cost)}</span></li>`;}).join("");
+  $("said").scrollTop=0;$("count").textContent=n?`${times(n,"thing is","things are")} yours`:"Nothing bought yet";fit();
 }
 function fit(){$("more").hidden=$("said").scrollHeight<=$("said").clientHeight+1;}
 function send(e){
@@ -773,17 +794,27 @@ function send(e){
     toast(k?`${k*HOLD} seconds of momentum. ${made}`:`68 seconds of pure momentum! ${made}, +${WAVE_PAY} dust`);
     tune(k?[12,19,24].map(v=>v+k*2):[0,7,12,16,19,24,28,31],k?.12:.09,.18,2);payout(S.gold-was.gold);V.gust=k?.8:2;view.clock=99;world?.pop(V.n,k?50:200);
   }
-  if(e.type==="move"&&(S.menu!==was.menu||S.row!==was.row))bell(CLIMB[was.phase==="settings"?S.row:S.menu]+7,0,.2,.8);
+  if(e.type==="move"&&(S.menu!==was.menu||S.row!==was.row)){const k=was.phase==="settings"?S.row:S.menu;bell(CLIMB[k%5]+12*Math.floor(k/5)+7,0,.2,.8);}
   if(was.phase==="settings"&&e.type==="enter")PREFS[S.row][2]();
   if(e.type==="enter"&&["link","spoke"].includes(was.phase)&&e.text.trim()&&S!==was)brighten(e.text.trim(),was.phase);
   if(wheeling(S)||wheeling(was))turned(was);
   if(ph(S)==="mat"&&S.mat!==was.mat)laid(was);
+  if(S.buys.length>was.buys.length)bought(was);else if(was.phase==="buy"&&S.phase==="price")tune([0,7],.09,.2,1.2);
   if(S.phase==="title")V.hold=0;
   if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(depth(S)&&(!depth(was)||inside(S)&&!inside(was)))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0)toast(`Up ${up}`);}
   const deep=depth(S),had=depth(was);
   if(S.phase==="link"&&deep!==had)toast(deep>had?inside(S)?had>=FLY?`Deeper. Every statement pays ×${1+deep}`:`You're in the vortex. Every statement pays ×${1+deep}`:`The vortex has you. Every statement pays ×${1+deep}`:deep?`Still in the vortex. Every statement pays ×${1+deep}`:"You drifted out. You keep every stair");
   paint();
   if(phone.matches&&S.phase==="mat"&&was.phase==="mat"&&S.mat!==was.mat)flight(was);
+  /* going back from the price, he can still change what he wrote */
+  if(was.phase==="price"&&S.phase==="buy"&&e.type==="esc"){$("thought").value=was.cart;tools();}
+}
+/* what he bought falls out of the sky and stays */
+function bought(was){
+  const R=V.wheel,paid=S.gold-was.gold-(S.played!==was.played?gift(S.days):0),n=haul(S).length,b=S.buys.at(-1),all=S.spree!==was.spree;R.ride=0;R.kind=n%4;R.toss=0;V.quiet=0;V.joy=1;V.gust=.6;
+  launch(b.t,0,true);bell(CLIMB[(n-1)%5],0,.3,1.2);bell(CLIMB[(n-1)%5]+12,.12,.2,1.6);bell(-17,.62,.4,.8);
+  setTimeout(()=>{payout(paid);world?.pop(0,all?160:50);},600);
+  if(all){tune([0,4,7,12,16,19,24],.09,.22,2);V.gust=1.6;setTimeout(()=>toast(`All of it spent! ${SPREE} extra dust. Tomorrow you get ${money(cash(S)+CASH)}`,5000),700);}
 }
 /* the placemat answers: he throws it up and it becomes a star. */
 function laid(was){
@@ -869,6 +900,8 @@ function enter(type="enter"){if(sure)unsure();const now=performance.now();if(now
   if(mic){if(!mic.writing||!text.trim())return void(mic.writing||dictate());deaf();}
   if(phone.matches&&S.phase==="mat"&&!text.trim())return $("thought").focus();
   if(unpicked(S)){bell(-5,0,.2);toast(phone.matches?"Pick how it feels first":"Pick how it feels first, with ↑ and ↓");return;}
+  /* a price that can't be paid stays in the box, so he can change it */
+  if(S.phase==="price"&&(type!=="keep"||text.trim())){const cost=dollars(text),rest=wallet(S);if(rest&&(!cost||cost>rest)){bell(-5,0,.2);toast(cost?`You have ${money(rest)} left today`:"Type what it costs, like 200");return $("thought").focus();}}
   if(writes(S))$("thought").value="";send({type,text});tools();}
 /* ---------- dictation: he taps, speaks and taps again. The game's own server has the words written down, and he still sends them himself ---------- */
 const LONGEST=30e3,UNHEARD="I didn't hear anything. Tap the microphone and try again",MUTE="Dictation isn't working right now. Please type it";
@@ -909,7 +942,7 @@ const turn=(open,side="said")=>{
   if(open){$("thought").blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
   trip(S);fit();
 };
-const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>S.phase==="mat"&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),did:()=>send({type:"keep",text:""}),new:()=>anewWheel(),over:()=>restart(),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
+const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>["mat","price"].includes(S.phase)&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),did:()=>send({type:"keep",text:""}),new:()=>anewWheel(),over:()=>restart(),list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),dictate,esc:()=>send({type:"esc"}),
   shop:()=>send({type:S.phase==="shop"?"esc":"shop"}),panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
@@ -933,7 +966,7 @@ addEventListener("keydown",e=>{
   const ctrl=e.ctrlKey||e.metaKey;
   if(e.isComposing||e.altKey||(ctrl&&e.key!=="Enter"))return;
   const typing=writes(S);
-  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&ctrl&&!mic&&canRestart(S)&&!(typing&&$("thought").value.trim()))restart();else if(!e.repeat)enter(ctrl&&S.phase==="mat"?"keep":"enter");}
+  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&ctrl&&!mic&&canRestart(S)&&!(typing&&$("thought").value.trim()))restart();else if(!e.repeat)enter(ctrl&&["mat","price"].includes(S.phase)?"keep":"enter");}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value)||S.phase==="mat"&&$("thought").value)return;send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(S.phase==="home"&&S.w?.no&&!e.repeat&&e.key.toLowerCase()==="n"){e.preventDefault();anewWheel();}
@@ -948,13 +981,13 @@ const watch=new ResizeObserver(()=>layout());for(const id of ["stage","dock","lo
 addEventListener("focus",focus);addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME"){window.focus();focus();}},150));addEventListener("pointerup",()=>setTimeout(focus));addEventListener("resize",()=>{trip(S);fit();});
 
 /* ---------- motion: one leap per statement ---------- */
-const V={wheel:{rot:spun(S)*Math.PI/6,ride:9,kind:0,fall:9,done:9,sink:0,cut:0,toss:9,mat:matting(S),on:aside(S)},t:0,p:prog(mood(S)),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,pull:0,edge:0,spin:0,hold:0,spark:0,birth:new Map(),face:{...FACES[mood(S)-1]}};
+const V={wheel:{rot:spun(S)*Math.PI/6,ride:9,kind:0,fall:9,done:9,sink:0,cut:0,toss:9,game:gameOf(S),on:aside(S)},t:0,p:prog(mood(S)),power:0,in:0,n:S.chain.length,cam:S.chain.length,act:null,land:9,zoom:0,tap:0,quiet:0,cheer:0,joy:0,gust:0,pull:0,edge:0,spin:0,hold:0,spark:0,birth:new Map(),face:{...FACES[mood(S)-1]}};
 const MOVES=["leap","spin","flip","bounce","wheel"];
 const ease=(a,b,dt,r)=>a+(b-a)*(1-Math.exp(-dt*r));
 function advance(dt){
   const s=S,live=!["title","home"].includes(ph(s)),shown=mood(s),R=V.wheel,want=s.chain.length;
   V.t+=dt;V.land+=dt;V.quiet+=dt;V.tap=Math.max(0,V.tap-dt*5);V.joy=Math.max(0,V.joy-dt*.6);V.gust=Math.max(0,V.gust-dt*.9);
-  R.ride+=dt;R.fall+=dt;R.done+=dt;R.sink=Math.max(0,R.sink-dt*1.6);R.cut=Math.max(0,R.cut-dt*1.3);R.toss+=dt;if(R.on!==aside(s)){R.on=!R.on;R.cut=1;}else if(R.mat!==matting(s))R.cut=1;R.mat=matting(s);
+  R.ride+=dt;R.fall+=dt;R.done+=dt;R.sink=Math.max(0,R.sink-dt*1.6);R.cut=Math.max(0,R.cut-dt*1.3);R.toss+=dt;if(R.on!==aside(s)){R.on=!R.on;R.cut=1;}else if(R.game!==gameOf(s))R.cut=1;R.game=gameOf(s);
   {const goal=ph(s)==="stacked"?0:spun(s)*Math.PI/6;if(R.rot>goal+Math.PI)R.rot-=Math.PI*2;R.rot=ease(R.rot,goal,dt,R.fall<1.2?2:4.5);}
   if(want<V.n){V.n=want;V.act=null;V.birth.clear();settle();}
   if(!V.act&&V.n<want){const i=V.n+1,flying=inside(s);V.act={i,t:0,d:want-V.n>1?.7:1.45,kind:MOVES[i%5],flying,born:false};V.quiet=0;launch(s.chain[i-1].t,i,flying);}
@@ -964,9 +997,9 @@ function advance(dt){
     if(!a.born&&a.t>.34){a.born=true;V.birth.set(a.i,V.t);world?.pop(a.i,26);}
     if(a.t>=1){if(!a.cheer)V.n=a.i;V.act=null;if(!a.cheer)payout(S.chain[a.i-1]?.paid??10);V.land=0;V.joy=1;const deep=a.cheer?0:S.chain[a.i-1]?.deep??0;V.gust=(a.kind==="leap"?1:.45)+deep*.12;world?.pop(V.n,(a.kind==="leap"?90:34)+deep*14);}
   }
-  V.p=ease(V.p,prog(shown),dt,2.6);const deep=live?depth(s):0;V.pull=ease(V.pull,deep/EDGE,dt,1.6);V.edge=ease(V.edge,deep&&!inside(s)?1:0,dt,1.4);V.spin+=dt*(1+V.pull*1.6+V.gust*(deep?1.5:0));V.power=ease(V.power,wheeling(s)?spun(s)/SPOKES:ph(s)==="mat"?Math.min(1,handed(s)/15):live?Math.max(Math.min(1,want/10)*.5,deep?.6+.4*deep/EDGE:0):0,dt,2);V.in=ease(V.in,live&&inside(s)&&!(V.act&&!V.act.flying)?1:0,dt,1.1);
+  V.p=ease(V.p,prog(shown),dt,2.6);const deep=live?depth(s):0;V.pull=ease(V.pull,deep/EDGE,dt,1.6);V.edge=ease(V.edge,deep&&!inside(s)?1:0,dt,1.4);V.spin+=dt*(1+V.pull*1.6+V.gust*(deep?1.5:0));V.power=ease(V.power,wheeling(s)?spun(s)/SPOKES:ph(s)==="mat"?Math.min(1,handed(s)/15):buying(s)?spentPart(s):live?Math.max(Math.min(1,want/10)*.5,deep?.6+.4*deep/EDGE:0):0,dt,2);V.in=ease(V.in,live&&inside(s)&&!(V.act&&!V.act.flying)?1:0,dt,1.1);
   V.cam=ease(V.cam,V.n+(V.act&&!V.act.cheer?.6:0),dt,2.4);V.zoom=ease(V.zoom,(R.on?["feel","after","shop"].includes(s.phase):s.phase==="checkin"||s.phase==="shop"||!live)&&!V.act?1:0,dt,2.4);
-  const target=FACES[shown-1],lift=s.phase==="shop"||s.phase==="stacked"?.8:R.fall<1.4?0:["link","spoke","mat"].includes(s.phase)||V.act?Math.max(V.act&&V.act.t>.4?.75:0,V.joy*.55):0;
+  const target=FACES[shown-1],lift=s.phase==="shop"||s.phase==="stacked"?.8:R.fall<1.4?0:["link","spoke","mat","buy","price"].includes(s.phase)||V.act?Math.max(V.act&&V.act.t>.4?.75:0,V.joy*.55):0;
   for(const k of PARTS)V.face[k]=ease(V.face[k],target[k]+(FACES[2][k]-target[k])*lift,dt,9);
   const d=document.body.dataset;if(d.step!==String(V.n)||d.busy!==String(!!V.act)){d.step=V.n;d.busy=!!V.act;}
 }
@@ -978,7 +1011,7 @@ function momentum(dt){
     if(V.hold>=HOLD&&S.chain.some(c=>!c.held)){V.hold=0;send({type:"beat"});}
   }
   const k=S.beats%WAVE,shown=S.chain.length?V.hold/HOLD:0;
-  bars.forEach((b,i)=>{const p=(wheeling(S)?clamp(spun(S)/3-i,0,1)*100:ph(S)==="mat"?clamp(handed(S)/5-i,0,1)*100:i<k?100:i>k?0:shown*100).toFixed(1);if(b.dataset.p!==p){b.dataset.p=p;b.style.background=`linear-gradient(90deg,var(--gold) ${p}%,var(--ink2) ${p}%)`;}});
+  bars.forEach((b,i)=>{const p=(wheeling(S)?clamp(spun(S)/3-i,0,1)*100:ph(S)==="mat"?clamp(handed(S)/5-i,0,1)*100:buying(S)?clamp(spentPart(S)*4-i,0,1)*100:i<k?100:i>k?0:shown*100).toFixed(1);if(b.dataset.p!==p){b.dataset.p=p;b.style.background=`linear-gradient(90deg,var(--gold) ${p}%,var(--ink2) ${p}%)`;}});
   const text=S.chain.length&&S.phase!=="finish"?`Momentum ${Math.floor(k*HOLD+V.hold)}s`:"";if($("mo").textContent!==text)$("mo").textContent=text;
 }
 function pose(){
@@ -1014,8 +1047,14 @@ function tagWheel(){
     el.style.transform=`translate(${clamp(x,8,w-el.offsetWidth-8)}px,${clamp(y,free.t+8,h-el.offsetHeight-6)}px)`;
   });
 }
+const label=document.createElement("span");label.className="tag";label.hidden=true;$("words").append(label);
+/* the newest thing wears its name */
+function tagBuy(){
+  const b=S.buys.at(-1);label.hidden=!(["buy","price"].includes(S.phase)&&b?.day===S.day&&V.wheel.toss>.8&&V.zoom<.4);if(label.hidden)return;if(label.textContent!==b.t)label.textContent=b.t;
+  const box=$("words"),p=world.plot();label.style.maxWidth="200px";label.style.transform=`translate(${clamp(p.x-label.offsetWidth/2,8,box.clientWidth-label.offsetWidth-8)}px,${clamp(p.y-label.offsetHeight,free.t+8,box.clientHeight-free.b-label.offsetHeight-6)}px)`;
+}
 function words(){
-  tagWheel();
+  tagWheel();tagBuy();
   const box=$("words"),w=box.clientWidth-free.r,h=box.clientHeight-free.b,roof=free.t+8,calm=V.in<.2&&V.zoom<.4;
   labels.forEach((el,k)=>{
     const i=V.n-k,c=S.chain[i-1];el.hidden=!(c&&calm);if(el.hidden)return;if(el.textContent!==c.t)el.textContent=c.t;
@@ -1079,12 +1118,30 @@ void main(){
 }`;
 const view={a:0,b:0,m:0,clock:0,show:0};
 function scenery(dt){
-  const deep=wheeling(S)?Math.floor(spun(S)/SPOKES*EDGE):ph(S)==="mat"?Math.min(EDGE,Math.floor(handed(S)/2)):ph(S)==="title"?0:depth(S),from=Math.floor((deep-1)*5/6);view.show=ease(view.show,deep?.7+.3*deep/EDGE:0,dt,1.2);view.clock+=dt;
+  const deep=wheeling(S)?Math.floor(spun(S)/SPOKES*EDGE):ph(S)==="mat"?Math.min(EDGE,Math.floor(handed(S)/2)):buying(S)?Math.floor(spentPart(S)*EDGE):ph(S)==="title"?0:depth(S),from=Math.floor((deep-1)*5/6);view.show=ease(view.show,deep?.7+.3*deep/EDGE:0,dt,1.2);view.clock+=dt;
   if(deep&&view.show<.05&&!view.m){view.a=view.b=from;view.clock=0;}
   else if(deep&&!view.m&&(view.a<from||view.a>from+2||view.clock>HOLD)){view.b=view.a<from||view.a>=from+2?from:view.a+1;view.m=.001;view.clock=0;}
   if(view.m){view.m=Math.min(1,view.m+dt/4);if(view.m===1){view.a=view.b;view.m=0;}}
   const d=document.body.dataset,now=deep&&!view.m?PLACES[view.a][0]:"";if(d.place!==now)d.place=now;
 }
+
+/* ---------- things he can buy: the words decide what lands in his world, and anything unknown comes as a present ---------- */
+const THINGS=[
+  ["bag",/\b(boots|shoes?|sneakers|dress|clothes|clothing|shirts?|jackets?|coat|jeans|suit|hoodie|sweater|(hand)?bag|watch|jewell?ery|ring|necklace|schuhe?|kleid(er|ung)?|jacke|hemd|hose|uhr|kette|tasche)\b/i],
+  ["house",/(\b(house|home|villa|apartment|flat|cabin|cottage|castle|mansion|penthouse|studio|office|chalet|schloss)s?|haus|häuser|wohnung|büro)\b/i],
+  ["bike",/(\b(e-?bike|bike|bicycle|motorbike|motorcycle|scooter)s?|fahrrad|motorrad)\b/i],
+  ["car",/\b(cars?|autos?|tesla|porsche|bmw|mercedes|ferrari|audi|jeep|van|camper|truck|wohnmobil)\b/i],
+  ["boat",/(\b(boat|yacht|ship|kayak|canoe|cruise)s?|boot|schiff|yacht)\b/i],
+  ["plane",/(\b(trip|flight|plane|jet|travel|holiday|vacation|weekend|ticket|helicopter)s?|flug|flugzeug|reise|urlaub)\b/i],
+  ["pet",/\b(dogs?|pupp(y|ies)|cats?|kittens?|horses?|pony|rabbits?|hund|katze|pferd|hase)\b/i],
+  ["tree",/(\b(garden|tree|plant|flower|rose|park|forest|land)s?|garten|baum|bäume|blumen?|pflanzen?|wald)\b/i],
+  ["screen",/(\b(computer|laptop|macbook|phone|iphone|ipad|tablet|tv|television|camera|screen|monitor|playstation)s?|handy|fernseher|kamera)\b/i],
+  ["cake",/(\b(food|dinner|lunch|breakfast|brunch|cake|coffee|chocolate|pizza|sushi|restaurant|party|chef|groceries|wine)s?|essen|kuchen|kaffee|abendessen)\b/i],
+  ["books",/(\b(book|course|class|coaching|workshop|training|library|lesson)s?|buch|bücher|kurs)\b/i],
+];
+const thing=t=>THINGS.find(([,is])=>is.test(t))?.[0]??"gift";
+/* where they stand: beside him first, then further back. When all places are taken, the newest replaces the oldest */
+const PLOTS=[[1.9,.3],[-1.9,.3],[3.4,-.1],[-3.4,-.1],[1.05,-1.7],[-1.05,-1.7],[2.7,-1.8],[-2.7,-1.8],[4.4,-1.7],[-4.4,-1.7],[0,-3.3],[1.75,-3.4],[-1.75,-3.4],[3.5,-3.4],[-3.5,-3.4],[5.2,-3.1],[-5.2,-3.1],[.9,-4.9],[-.9,-4.9],[2.7,-4.9],[-2.7,-4.9],[4.4,-4.7],[-4.4,-4.7]];
 
 /* ---------- the world ---------- */
 let world;
@@ -1138,7 +1195,7 @@ function hero(){
   };
   const steam=Array.from({length:6},()=>add(ball(.11),new T.MeshBasicMaterial({color:"#ffffff",transparent:true,fog:false}),0,0,0,g));
   return{g,frame(q,dt){
-    const n=rolling(S)?spun(S):matting(S)?0:V.n,air=q.lift>.3,f=V.face;const look=dress(),hat=look.head;leaf.visible=n>=5&&n<30&&!hat;crown.position.y=hat==='wizard'||hat==='party'?.86:hat?.3:0;halo.forEach(r=>r.visible=n>=40);rays.visible=n>=50;rays.rotation.z=V.t*.25;
+    const n=rolling(S)?spun(S):aside(S)?0:V.n,air=q.lift>.3,f=V.face;const look=dress(),hat=look.head;leaf.visible=n>=5&&n<30&&!hat;crown.position.y=hat==='wizard'||hat==='party'?.86:hat?.3:0;halo.forEach(r=>r.visible=n>=40);rays.visible=n>=50;rays.rotation.z=V.t*.25;
     flock.forEach((f,i)=>{f.b.visible=n>=25;const A=V.t*.9+i*1.257;f.b.position.set(Math.cos(A)*1.45,1.1+Math.sin(V.t*1.7+i*2)*.45,Math.sin(A)*1.45);f.b.rotation.y=-A;f.w.forEach((w,q)=>{w.rotation.y=(q?1:-1)*(.3+Math.abs(Math.sin(V.t*11+i))*1.1);});});
     stars.visible=n>=20;stars.rotation.y=V.t*1.3;stars.position.y=Math.sin(V.t*2)*.1;crown.visible=n>=30;
     wings.forEach((w,i)=>{w.visible=n>=10;w.rotation.y=(i?1:-1)*-.35;w.rotation.z=(i?1:-1)*(.25+Math.sin(V.t*(air?26:5))*(air?.6:.2));});
@@ -1215,9 +1272,46 @@ function sky(){
     layers.forEach(l=>l.g.visible=false);ground.position.y=-.3;h.g.position.set(0,.02+q.lift+Math.sin(V.t*2)*.02,.05);h.g.rotation.y=Math.sin(V.t*.7)*.12;
     const low=S.phase==="mat"&&!phone.matches?-1.15:.8,sway=Math.sin(V.t*.25)*.6;cam.position.set(sway,2.3+R.cut*2,9.2*(1+R.cut*.5)).lerp(tmp.set(sway*.4,1.1,5.2),z);look.set(0,low,0).lerp(tmp.set(0,.62,0),z);cam.lookAt(look);
   }
+  /* prosperity game: his island, and everything he bought on it */
+  const models={},box=(x,y,z)=>new T.BoxGeometry(x,y,z),ballOf=r=>new T.SphereGeometry(r,18,14),rod=(a,b,l)=>new T.CylinderGeometry(a,b,l,18);
+  function model(kind,k){
+    return models[kind+k]??=(()=>{
+      const g=new T.Group(),tint=mat(["#ff7d6b","#4d8fe0","#ffc94d","#8f7be0"][k]),cream=mat("#fff3dc"),dark=mat("#39406b"),wood=mat("#b98352"),green=mat("#58b36a"),glass=mat("#bfe6ff",{roughness:.2}),put=(geo,m,x=0,y=0,z=0,turn)=>{const p=part(geo,m,g,x,y,z);if(turn)p.rotation.set(...turn);return p;},wheel=(x,y,z,r=.17)=>put(rod(r,r,.12),dark,x,y,z,[Math.PI/2,0,0]);
+      ({
+        house(){put(box(1.25,.85,1),cream,0,.43);put(new T.ConeGeometry(1.02,.68,4),tint,0,1.19,0,[0,Math.PI/4,0]);put(box(.27,.48,.06),wood,0,.24,.5);for(const x of[-.4,.4])put(box(.25,.25,.06),glass,x,.52,.5);put(box(.17,.42,.17),dark,.36,1.3,-.1);},
+        car(){put(box(1.35,.3,.68),tint,0,.32);put(box(.72,.29,.6),glass,-.06,.6);put(box(.76,.06,.64),tint,-.06,.77);for(const x of[-.42,.42])for(const z of[-.32,.32])wheel(x,.17,z);for(const z of[-.2,.2])put(ballOf(.07),cream,.67,.35,z);},
+        boat(){const hull=put(rod(.42,.24,1.3),tint,0,.26,0,[0,0,Math.PI/2]);hull.scale.z=.95;put(box(1.24,.06,.7),wood,0,.5);put(rod(.035,.035,1.25),wood,0,1.1);const sail=put(new T.ConeGeometry(.5,1,3),cream,.05,1.2,.03);sail.scale.z=.08;},
+        plane(){put(new T.CapsuleGeometry(.2,.95,6,16),cream,0,.72,0,[0,0,Math.PI/2]);put(box(.36,.05,1.5),tint,.02,.68);put(box(.2,.04,.62),tint,-.56,.78);put(box(.22,.36,.05),tint,-.58,.98);put(ballOf(.13),glass,.44,.83);put(rod(.05,.3,.5),mat("#ffffff"),0,.25);},
+        bike(){for(const x of[-.42,.42])put(new T.TorusGeometry(.28,.045,10,28),dark,x,.31);put(box(.66,.06,.06),tint,0,.62);put(box(.06,.42,.06),tint,-.24,.48,0,[0,0,.45]);put(box(.06,.5,.06),tint,.35,.55,0,[0,0,.25]);put(box(.62,.06,.06),tint,-.02,.43,0,[0,0,.5]);put(box(.24,.07,.14),dark,-.33,.74);put(box(.06,.06,.42),dark,.29,.82);},
+        tree(){put(rod(.09,.13,.6),wood,0,.3);put(ballOf(.46),green,0,.95);put(ballOf(.33),green,.28,.75,.1);put(ballOf(.3),green,-.28,.78,.1);for(let i=0;i<7;i++)put(ballOf(.07),tint,Math.cos(i*2.4)*.4,.8+i*.07,.3+Math.sin(i*2.4)*.12);for(const x of[-.5,.5]){put(rod(.02,.02,.24),green,x,.12,.35);put(ballOf(.09),tint,x,.28,.35);}},
+        pet(){const fur=mat(["#d9985a","#8d8fa8","#f3e2c4","#7b5a48"][k]);put(new T.CapsuleGeometry(.23,.4,6,14),fur,-.05,.44,0,[0,0,Math.PI/2]);put(ballOf(.25),fur,.42,.72);for(const x of[-.27,.17])for(const z of[-.13,.13])put(rod(.055,.055,.28),fur,x,.14,z);for(const z of[-.16,.16])put(new T.ConeGeometry(.08,.2,8),fur,.38,.98,z);put(ballOf(.05),dark,.67,.71);for(const z of[-.1,.1])put(ballOf(.035),dark,.62,.81,z);put(rod(.035,.045,.36),fur,-.52,.64,0,[0,0,.7]);},
+        screen(){put(box(1.05,.68,.07),dark,0,.72);put(box(.95,.58,.02),glass,0,.72,.04);put(rod(.05,.05,.3),dark,0,.25);put(box(.5,.05,.3),dark,0,.06);put(ballOf(.09),tint,.24,.82,.05).scale.z=.3;},
+        cake(){put(rod(.62,.62,.05),cream,0,.05);put(rod(.48,.48,.32),mat("#a8694a"),0,.23);put(rod(.5,.5,.09),tint,0,.42);put(rod(.3,.3,.24),cream,0,.57);for(let i=0;i<5;i++)put(ballOf(.07),mat("#f2566b"),Math.cos(i*1.257)*.39,.5,Math.sin(i*1.257)*.39);put(rod(.03,.03,.24),tint,0,.8);put(ballOf(.06),mat("#ffd35e",{emissive:"#ffb020",emissiveIntensity:.8}),0,.96);},
+        books(){[["#e2574c",0],["#4d8fe0",.12],["#58b36a",-.08]].forEach(([c,a],i)=>{put(box(.92,.17,.66),mat(c),0,.1+i*.19,0,[0,a,0]);put(box(.86,.11,.05),cream,0,.1+i*.19,.32,[0,a,0]);});put(ballOf(.13),tint,.1,.7);},
+        bag(){put(box(.72,.72,.34),tint,0,.36);put(box(.74,.1,.36),cream,0,.55);for(const z of[-.12,.12])put(new T.TorusGeometry(.17,.028,8,20,Math.PI),dark,0,.72,z);},
+        gift(){put(box(.8,.62,.8),tint,0,.31);put(box(.88,.15,.88),tint,0,.66);const ribbon=k===2?mat("#ff7d6b"):mat("#ffd35e");put(box(.16,.78,.9),ribbon,0,.37);put(box(.9,.78,.16),ribbon,0,.37);for(const x of[-1,1])put(new T.TorusGeometry(.14,.045,8,18),ribbon,x*.14,.86,0,[0,0,x*.5]);},
+      })[kind]();
+      return g;
+    })();
+  }
+  const plots=PLOTS.map(([x,z])=>{const g=new T.Group();g.visible=false;g.position.set(x,0,z);yard.add(g);return{g,x,z,is:null};});
+  function estate(q,w){
+    const R=V.wheel,all=S.buys,from=Math.max(0,all.length-PLOTS.length),z=V.zoom;
+    for(let i=from;i<all.length;i++){
+      const p=plots[i%PLOTS.length],drop=i===all.length-1&&R.toss<9?clamp(R.toss/.6,0,1):1,after=i===all.length-1?R.toss-.6:9;if(p.is!==all[i]){p.is=all[i];p.g.clear();p.g.add(model(thing(all[i].t),i%4).clone());p.g.rotation.y=-p.x*.09+(i%3-1)*.22;}
+      const bump=after>0&&after<1.5?Math.exp(-after*5)*Math.cos(after*16)*.28:0;p.g.position.y=7*(1-drop*drop);p.g.scale.set(1+bump,1-bump,1+bump);
+    }
+    plots.forEach((p,i)=>p.g.visible=i<all.length);layers.forEach(l=>l.g.visible=false);
+    ground.scale.set(2.55,1,1.75);ground.position.set(0,-.3,-1.6);
+    h.g.position.set(0,.02+q.lift+Math.sin(V.t*2)*.02,1.3);h.g.rotation.y=Math.sin(V.t*.7)*.12;
+    const far=(8.6+Math.min(4,all.length*.25))*clamp(tall/w,1,1.7)*(1+R.cut*.5),sway=Math.sin(V.t*.25)*.6;
+    cam.position.set(sway,far*.36+R.cut*2,far+1).lerp(tmp.set(sway*.4,1.1,6.4),z);look.set(0,.75,-.6).lerp(tmp.set(0,.62,1.3),z);cam.lookAt(look);
+  }
   function ride(q,w,hh){
-    const R=V.wheel,on=R.on;yard.visible=on;h.g.scale.setScalar(on?.8:1);wheel.visible=!R.mat;stars.visible=R.mat;if(!on)return;
-    if(R.mat){sky2(q);return;}
+    const R=V.wheel,on=R.on,rich=R.game==="rich";yard.visible=on;h.g.scale.setScalar(on?.8:1);wheel.visible=R.game==="wheel";stars.visible=R.game==="mat";if(!on)return;
+    if(rich){estate(q,w);return;}
+    plots.forEach(p=>p.g.visible=false);ground.scale.setScalar(1);ground.position.z=0;
+    if(R.game==="mat"){sky2(q);return;}
     const k=tip(),lying=ph(S)==="stacked",count=S.wheels.length-(lying?1:0),drop=R.sink*LAY;
     wheel.position.set(0,MID+(LAY/2-MID)*k,0);wheel.rotation.x=-Math.PI/2*k;disc.rotation.z=R.rot+(lying?smooth(R.done/1.1)*Math.PI*4:0);
     const n=spun(S);pods.forEach((p,i)=>{const full=i<n,next=i===n&&S.phase==="spoke";p.material.color.set(full?"#ffd35e":"#ffffff");p.material.emissiveIntensity=full?.4:0;p.material.opacity=full?1:next?.95:.5;p.scale.setScalar(full?1.12+(i===n-1?.5*Math.exp(-R.ride*3):0):next?.85+Math.sin(V.t*5)*.14:.6);});
@@ -1235,6 +1329,7 @@ function sky(){
       for(let j=0;j<n;j++){const b=bits[bit++%MAX],a=Math.random()*6.283,v=1.5+Math.random()*(big?6:3.5);b.c=GOLD;b.x=c.x;b.y=c.y;b.z=c.z;b.vx=Math.cos(a)*v*.7;b.vz=Math.sin(a)*v*.7;b.vy=2+Math.random()*(big?7:4);b.life=b.max=.7+Math.random()*.9;}
     },
     on(i){const c=$("c3"),a=slot(i)+V.wheel.rot,q=i<0?tmp.set(0,MID,.2):tmp.set(Math.cos(a)*RIM,MID+Math.sin(a)*RIM,.1);q.project(cam);return{x:(q.x+1)/2*c.clientWidth,y:(1-q.y)/2*c.clientHeight,side:Math.cos(a),up:Math.sin(a)};},
+    plot(){const c=$("c3"),n=S.buys.length-1,p=plots[n%PLOTS.length];tmp.set(p.x,1.75,p.z).project(cam);return{x:(tmp.x+1)/2*c.clientWidth,y:(1-tmp.y)/2*c.clientHeight};},
     size(){return tall/(2*Math.tan(cam.fov/114.59)*cam.position.z);},
     where(i,flying){const c=$("c3");tmp.copy(flying||V.wheel.on?h.g.position:at(i)).project(cam);return{x:(tmp.x+1)/2*c.clientWidth,y:(1-tmp.y)/2*c.clientHeight};},
     frame(dt){
@@ -1271,7 +1366,7 @@ function sky(){
       if(ringN){rings.instanceMatrix.needsUpdate=true;rings.instanceColor.needsUpdate=true;}
       const far=13.6-V.zoom*6.4+V.gust*.6,va=V.t*.09,vr=8.5-V.zoom*3;cam.position.set(Math.sin(ca)*far,base+3.7-V.zoom*1.9,Math.cos(ca)*far).lerp(tmp.set(Math.sin(va)*vr,top+7.6-V.zoom*2.6,Math.cos(va)*vr),e);
       const near=at(V.cam),m=.5+V.zoom*.5;look.set(near.x*m,base+2.1-V.zoom*1.15,near.z*m).lerp(tmp.set(0,top+2.9,0),e);cam.lookAt(look);
-      ride(q,w,hh);hang();gl.render(scene,cam);
+      ride(q,wide,hh);hang();gl.render(scene,cam);
     },
   };
 }

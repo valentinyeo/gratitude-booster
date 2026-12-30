@@ -53,7 +53,7 @@ function wheel(source) {
     for (const e of moves) {
       if (s.phase === "shop" && e.type === "enter") continue; // buying is explored with the climb
       const n = step(s, e), at = `${s.phase}:${e.type}`;
-      if (["link", "mat"].includes(n.phase)) continue; // the climb and the placemat are explored on their own
+      if (["link", "mat", "buy"].includes(n.phase)) continue; // the other games are explored on their own
       assert.ok(n.sel >= 1 && n.sel <= 22, "feeling stays on the scale");
       assert.ok(n.gold >= s.gold, "a wheel never costs dust");
       assert.ok(s.wheels.every((w, i) => n.wheels[i] === w), "a finished wheel stays in the tower forever");
@@ -122,9 +122,48 @@ function placemat(source) {
   return states;
 }
 
+// Every way to spend up to four times a day, over three days
+function prosperity(source) {
+  const { fresh, step, wallet, cash, dollars } = new Function(`${source};return{fresh,step,wallet,cash,dollars}`)();
+  for (const [t, n] of [["800", 800], ["$1,500", 1500], ["1.500 €", 1500], ["12.50", 13], ["12,40", 12], ["1.5k", 1500], ["2 k", 2000], ["about 300 dollars", 300], ["1,234,567.89", 1234568], ["free", 0], ["", 0], ["0", 0], ["-", 0]]) assert.equal(dollars(t), n, `a price is read as he means it: ${t}`);
+  const moves = [{ type: "enter", text: "a boat" }, { type: "enter", text: "" }, { type: "enter", text: "400" }, { type: "enter", text: "600" }, { type: "enter", text: "999999" }, { type: "keep", text: "" }, { type: "esc" }, { type: "shop" }];
+  const name = (s) => JSON.stringify([s.phase, s.phase === "shop" && s.back, s.cart, s.buys, s.played, s.spree, s.day]);
+  const start = fresh({ phase: "buy", day: "2026-01-01" }), seen = new Set([name(start)]), queue = [start], days = ["2026-01-02", "2026-01-03"];
+  const spent = (s, day) => s.buys.filter((b) => b.day === day).reduce((a, b) => a + b.cost, 0);
+  let states = 0;
+  for (const s of queue) {
+    states++;
+    for (const e of [...moves, ...days.filter((d) => d > s.day).slice(0, 1).map((today) => ({ type: "day", today }))]) {
+      if (s.phase === "home" && !["day", "enter"].includes(e.type)) continue;
+      if (s.phase === "shop" && e.type === "enter") continue;
+      const n = step(s.phase === "home" && e.type === "enter" ? { ...s, menu: 3 } : s, e), before = new Set(s.buys.map((b) => b.day).filter((d) => d < s.day)).size, first = s.played === s.day ? 0 : 100 * n.days, today = s.buys.filter((b) => b.day === s.day).length;
+      assert.ok(s.buys.every((b, i) => n.buys[i] === b), "what he bought is his forever");
+      assert.equal(cash(s), 1000 * (before + 1), "each day he plays brings 1,000 more than the last");
+      assert.ok(spent(n, n.day) <= cash(n) && wallet(n) === cash(n) - spent(n, n.day), "he never spends more than he has");
+      if (n.buys.length > s.buys.length) {
+        const b = n.buys.at(-1), all = !wallet(n);
+        assert.ok(s.phase === "price" && b.t === s.cart && b.t && b.cost > 0 && b.day === s.day && n.phase === "buy", "a thing is bought with its name and its price");
+        assert.ok(e.type === "keep" || e.text.trim(), "Enter alone never spends anything");
+        assert.equal(n.gold - s.gold, first + 10 + 5 * Math.floor(today / 5) + (all ? 100 : 0), "buying pays, and spending it all pays once more");
+        assert.equal(n.played, n.day, "buying counts as playing today");
+      } else assert.equal(n.gold, s.gold, "only buying pays");
+      if (s.phase === "price" && e.type === "enter" && !["400", "600"].includes(e.text)) assert.equal(n, s, "a price he can't pay changes nothing");
+      if (n.buys.filter((b) => b.day === n.day).length > 4 || n.buys.length > 6 || seen.has(name(n))) continue;
+      seen.add(name(n));
+      queue.push(n);
+    }
+  }
+  assert.ok(queue.some((s) => s.day === "2026-01-03" && cash(s) === 3000) && queue.some((s) => s.day === "2026-01-03" && cash(s) === 1000), "days he played and days he missed are both covered");
+  const again = step(fresh({ phase: "price", cart: "x", day: "2026-01-01", played: "2026-01-01", days: 1, spree: "2026-01-01" }), { type: "keep", text: "" });
+  assert.equal(again.gold, 10, "spending it all pays once a day, also when a second device brought new money");
+  const round = step({ ...queue.find((s) => s.buys.length > 2 && s.spree), phase: "finish" }, { type: "enter" });
+  assert.ok(round.buys.length > 2 && round.spree, "a new round keeps what he bought");
+  return states;
+}
+
 // Two devices start from the same save and each play on without the other. Every pair of plays is combined, in both directions
 function devices(source) {
-  const { fresh, step, merge, lacks, tidy } = new Function(`${source};return{fresh,step,merge,lacks,tidy}`)();
+  const { fresh, step, merge, lacks, tidy, wallet } = new Function(`${source};return{fresh,step,merge,lacks,tidy,wallet}`)();
   const x = { type: "enter", text: "x" }, esc = { type: "esc" }, next = { type: "move", by: 1 }, back = { type: "move", by: -1 }, shop = { type: "shop" }, beat = { type: "beat" }, keep = { type: "keep", text: "k" };
   const today = { day: "2026-01-02", played: "2026-01-02", days: 2, starts: [14] };
   const wheelAt = (n) => ({ no: "n", from: 9, want: "w", spokes: Array.from({ length: n }, (_, i) => ({ t: "s" + i })), peak: n });
@@ -133,13 +172,14 @@ function devices(source) {
     fresh({ ...today, phase: "spoke", w: wheelAt(11), wheels: [{ no: "z", want: "y", from: 9, to: 3, day: "2026-01-01" }], gold: 100 }),
     fresh({ ...today, day: "2026-01-02", played: "2026-01-01", days: 1, phase: "home", menu: 1, w: wheelAt(3), gold: 100, owned: ["b"] }),
     fresh({ ...today, phase: "mat", mat: [{ t: "u", day: "2026-01-01", on: "2026-01-01", by: "universe" }, { t: "m", day: "2026-01-02", by: "me" }], gold: 100 }),
+    fresh({ ...today, phase: "price", cart: "c", buys: [{ t: "b", cost: 5, day: "2026-01-01" }, { t: "b", cost: 5, day: "2026-01-02" }], gold: 100 }),
   ];
   const plays = [[]];
   for (const p of plays) if (p.length < 4) for (const e of [x, esc, next, back, shop, beat, keep]) plays.push([...p, e]);
   const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
   let pairs = 0;
   for (const base of bases) {
-    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && base.phase === "mat" ? { ...keep, text: "" } : e === beat && base.phase === "home" ? { type: "new" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" ? { type: "new" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
     for (const s of ends) {
       const kept = JSON.parse(JSON.stringify(s)), read = tidy(kept);
       assert.deepEqual(read, s.phase === "shop" ? kept : { ...kept, back: read.back }, "a real save is read back exactly"); // back only matters in the wardrobe
@@ -154,12 +194,17 @@ function devices(source) {
         for (const t of new Set(have)) assert.ok(count(have, t) <= count(all(mine), t) + count(all(theirs), t) - count(old, t) + (base.w ? 1 : 0), "no statement is doubled between two devices");
         const over = (s) => base.w && s.wheels.length > base.wheels.length, twice = over(mine) && over(theirs), gifts = mine.played === theirs.played && mine.played !== base.played, same = mine.owned.filter((o) => !base.owned.includes(o) && theirs.owned.includes(o)).length;
         const shared = base.mat.some((o) => [mine, theirs].every((d) => { const m = d.mat.find((n) => n.t === o.t); return m.by !== o.by || m.done !== o.done; }));
-        if (!twice && !gifts && !same && !shared) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
+        const spree = mine.spree && mine.spree === theirs.spree;
+        if (spree) assert.equal(both.gold, mine.gold + theirs.gold - base.gold - 100, "spending it all on both devices pays once");
+        else if (!twice && !gifts && !same && !shared) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
         assert.equal(merge(base, theirs, mine).gold, both.gold, "the order of saving does not change the dust");
         assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length - (twice ? 1 : 0), "every finished wheel is on the tower");
         assert.ok([...mine.owned, ...theirs.owned].every((o) => both.owned.includes(o)), "every outfit is kept");
         assert.ok(both.days >= Math.max(mine.days, theirs.days), "the days in a row survive");
         for (const list of [mine.mat, theirs.mat]) for (const m of list) assert.ok(both.mat.some((o) => o.t === m.t && o.day === m.day && (!m.done || o.done) && (m.by === "me" || o.by === "universe" || o.done)), "nothing falls off the placemat between two devices");
+        assert.equal(both.buys.length, mine.buys.length + theirs.buys.length - base.buys.length, "everything bought on either device is his, once");
+        for (const list of [mine.buys, theirs.buys]) for (const b of list) assert.ok(both.buys.some((o) => o.t === b.t && o.cost === b.cost && o.day === b.day), "nothing he bought is lost between two devices");
+        assert.ok(wallet(both) >= 0 && both.spree >= mine.spree && both.spree >= theirs.spree, "both devices share one wallet");
         assert.equal(both.mat.length, mine.mat.length + theirs.mat.length - base.mat.length, "no thing is on the placemat twice");
         const at = both.phase === "shop" ? both.back : both.phase;
         if (["no", "feel", "want", "spoke", "after"].includes(at)) assert.equal(at, both.w && lacks(both.w), "the wheel asks what it lacks");
@@ -178,6 +223,8 @@ function devices(source) {
   for (const o of [merge(mat, own, given), merge(mat, given, own)]) assert.deepEqual(o.mat.map((m) => [m.t, m.by, !!m.done, !!m.on]), [["u", "universe", false, true], ["m", "me", true, false]], "and he did it himself");
   const two = { ...mat, mat: [...mat.mat, { t: "m2", day: "2026-01-02", by: "me" }] }, giveAt = (n) => play(two, ...Array(n).fill(next), { type: "enter", text: "" });
   assert.equal(merge(two, giveAt(1), giveAt(2)).gold, 120, "two different things are both paid");
+  const purse = bases[4], spent = step(purse, { type: "keep", text: "" });
+  assert.deepEqual([spent.gold, merge(purse, spent, { ...spent, spot: 1 }).gold], [210, 220], "spending it all on both devices pays once");
   const early = fresh({ day: "2026-01-02", played: "2026-01-01", days: 6, phase: "link", gold: 1000, chain: [{ t: "a", held: true }] });
   const gifted = merge(early, play(early, ...x3(1)), again(early, ...x3(1)));
   assert.deepEqual([gifted.gold, gifted.days], [1720, 7], "the day gift is paid once");
@@ -214,8 +261,8 @@ function devices(source) {
   for (const base of [...bases, rich]) for (const k of Object.keys(shape)) for (const v of bad) {
     const s = tidy({ ...base, [k]: v });
     for (const n of ["gold", "best", "days", "sel", "level", "start", "pick", "menu", "row", "spot"]) assert.ok(Number.isFinite(s[n]) && s[n] >= 0, "a doctored save cannot put words where a number belongs");
-    for (const n of ["chain", "past", "wheels", "mat", "owned", "starts", "trail"]) assert.ok(Array.isArray(s[n]), "a doctored save cannot fake a list");
-    assert.ok(s.sel >= 1 && s.sel <= 22 && s.level >= 1 && s.level <= 22 && !JSON.stringify({ ...s, chain: 0, past: 0, mat: 0, w: 0 }).includes("<img"), "a doctored save stays on the scale");
+    for (const n of ["chain", "past", "wheels", "mat", "buys", "owned", "starts", "trail"]) assert.ok(Array.isArray(s[n]), "a doctored save cannot fake a list");
+    assert.ok(s.sel >= 1 && s.sel <= 22 && s.level >= 1 && s.level <= 22 && !JSON.stringify({ ...s, chain: 0, past: 0, mat: 0, buys: 0, cart: 0, w: 0 }).includes("<img"), "a doctored save stays on the scale");
     [{ type: "day", today: "2026-01-05" }, x, x].reduce(step, merge(base, s, { ...base, gold: base.gold + 1 }));
   }
   return pairs;
@@ -225,6 +272,7 @@ function explore(source) {
   month(source);
   wheel(source);
   placemat(source);
+  prosperity(source);
   devices(source);
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
@@ -276,10 +324,22 @@ assert.ok(part >= 1 && part <= parts, "part must look like 2/4");
 if (part === 1) {
   console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
   console.log(`ok placemat: ${placemat(source)} states`);
+  console.log(`ok prosperity: ${prosperity(source)} states`);
   console.log(`ok two devices: ${devices(source)} pairs`);
 }
 
 const breaks = [
+  ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps/],
+  [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more/],
+  ["if(!cost||cost>rest)return s;", "if(!cost)return s;", /never spends more/],
+  ["e.type===\"keep\"&&!e.text.trim()", "!e.text.trim()", /Enter alone/],
+  ["cost===rest&&s.spree!==s.day", "cost===rest", /pays once a day/],
+  ["(all?SPREE:0)", "0", /spending it all pays/],
+  ["give(haul(s).length+1)", "give(1)", /buying pays/],
+  ["(mine.spree===theirs.spree&&mine.spree!==base.spree?SPREE:0)", "0", /both devices pays once/],
+  ["...extra(mine.buys,base.buys,JSON.stringify)]", "...mine.buys]", /his, once/],
+  ["clean.buys=rows(s.buys,BOUGHT,\"t\",\"cost\",\"day\");", "", /read back exactly/],
+  [".replace(/[.,](?=\\d{3}(?!\\d))/g,\"\")", "", /read as he means it/],
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
   ["gold:d.gold+DID", "gold:d.gold", /nothing else pays/],
   ["{...m,done:s.day}:m),gold:d", "{...m,by:\"universe\",done:s.day}:m),gold:d", /crossed off on his side/],

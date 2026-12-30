@@ -524,7 +524,7 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    for (const k of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) await g.press(k);
+    for (const k of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
     await g.ready();
@@ -662,6 +662,104 @@ const scenes = {
     await tap("#back");
     assert.equal((await g.d()).phase, "mat", "the arrow closes the card first");
     await tap("#back");
+    assert.equal((await g.d()).phase, "home");
+  },
+  async rich() {
+    const g = await open(), gold = async () => +(await g.d()).gold, left = async () => +(await g.d()).wallet, ask = () => g.page.locator("#ask").textContent(), said = () => g.page.locator("#said li:not(.head)").allTextContents(), box = () => g.page.locator("#thought").inputValue();
+    await g.press("Escape");
+    await g.press("ArrowRight", 3);
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Prosperity game.*\$1,000 to spend today/);
+    await g.page.waitForTimeout(1500);
+    await fits(g, "rich-games");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await ask()], ["buy", "What would you love to buy? You have $1,000"]);
+    await g.page.waitForTimeout(1200);
+    await fits(g, "rich-empty");
+    await g.press("Enter");
+    assert.equal((await g.d()).phase, "buy", "an empty line buys nothing");
+    await g.say("a red bkie");
+    assert.equal(await ask(), "What does it cost? a red bkie");
+    await fits(g, "rich-price");
+    await g.press("Escape");
+    assert.deepEqual([(await g.d()).phase, await box()], ["buy", "a red bkie"], "going back keeps his words, so he can change them");
+    await g.page.locator("#thought").fill("a red bike");
+    await g.press("Enter");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await left(), await gold()], ["price", 1000, 0], "Enter alone never spends anything");
+    await g.page.keyboard.type("5000");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await box(), await g.page.locator("#toast").textContent()], ["price", "5000", "You have $1,000 left today"], "a price that is too high stays, so he can change it");
+    await g.page.locator("#thought").fill("$300");
+    await g.press("Enter");
+    for (const n of [1, 2, 3]) { await g.shot(`rich-drop-${n}`); await g.page.waitForTimeout(250); }
+    assert.deepEqual([(await g.d()).phase, await left(), await gold(), await said()], ["buy", 700, 10, ["a red bike, $300"]]);
+    await g.page.waitForTimeout(1500);
+    await fits(g, "rich-one");
+    await g.say("a house by the <b>sea</b>");
+    await g.say("450");
+    assert.equal((await said())[0], "a house by the <b>sea</b>, $450", "typed text is only ever text");
+    await g.say("something nice for my sister");
+    assert.match(await g.page.locator("#help").textContent(), /Ctrl Enter.*spend all \$250 on it/);
+    await g.press("Control+Enter");
+    assert.deepEqual([await left(), await gold(), (await g.d()).typing, await ask()], [0, 130, "false", "All spent! Tomorrow you get $2,000"], "spending all of it pays 100 more");
+    await g.page.waitForTimeout(3000);
+    await fits(g, "rich-spent");
+    await g.press("Enter");
+    assert.equal((await g.d()).phase, "home");
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /All spent. \$2,000 tomorrow/);
+    await g.press("ArrowLeft");
+    assert.deepEqual([(await g.d()).game, await said()], ["mat", []], "the other games show his statements again");
+    await g.press("ArrowRight");
+    await g.press("ArrowRight", 2);
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Settings/);
+    const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
+    await g.seed({ ...s, day: yesterday, played: yesterday, spree: yesterday, buys: s.buys.map((b) => ({ ...b, day: yesterday })) });
+    await g.press("ArrowRight", 3);
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await left(), (await g.d()).bought], ["buy", 2000, "3"], "a new day brings 1,000 more and he keeps everything");
+    for (const t of ["a little boat", "a blue car", "a trip to Japan", "a garden full of roses", "a puppy", "a big TV", "dinner with friends", "a singing course", "new running shoes"]) { await g.say(t); await g.say("200"); }
+    await g.page.waitForTimeout(2500);
+    await fits(g, "rich-many");
+    await g.seed({ phase: "buy", gold: 50, buys: Array.from({ length: 30 }, (_, i) => ({ t: ["a house", "a car", "a boat", "a tree", "a cat", "a bike", "a phone", "a cake", "a book", "a jacket", "a flight", "luck"][i % 12], cost: 10, day: "2026-01-0" + (1 + i % 5) })) });
+    assert.equal(await left(), 6000);
+    await g.shot("rich-full");
+    await g.press("ArrowLeft");
+    await g.page.waitForTimeout(2000);
+    await g.shot("rich-wardrobe");
+    await g.press("Escape");
+    assert.equal((await g.d()).phase, "buy");
+  },
+  async richphone() {
+    const g = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+    const tap = async (q) => { await g.page.locator(q).first().tap(); await g.page.waitForTimeout(300); }, type = async (t, how = "#leap") => { await g.page.locator("#thought").fill(t); await tap(how); };
+    await tap("#back");
+    for (const [width, height] of [[360, 780], [360, 640], [360, 560], [320, 568], [839, 412], [412, 839]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `richphone-games-${width}x${height}`); }
+    await tap("#games [data-n='3']");
+    assert.equal((await g.d()).phase, "buy");
+    await fits(g, "richphone-empty");
+    await type("a house with a very long name, a green door, a garden and a big round window to the sea");
+    for (const [width, height] of [[320, 568], [360, 416], [839, 412], [412, 839]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `richphone-price-${width}x${height}`); }
+    assert.equal(await g.page.locator("#me").textContent(), "All $1,000");
+    await tap("#leap");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).wallet], ["price", "1000"], "Buy it with an empty box buys nothing");
+    await type("600");
+    await g.page.waitForTimeout(1800);
+    await fits(g, "richphone-one");
+    await type("a car");
+    await tap("#back");
+    assert.deepEqual([(await g.d()).phase, await g.page.locator("#thought").inputValue()], ["buy", "a car"], "the arrow goes back to his words");
+    await tap("#leap");
+    await tap("#me");
+    assert.deepEqual([(await g.d()).wallet, (await g.d()).gold, (await g.d()).phase], ["0", "120", "buy"], "one tap spends all that is left");
+    await g.page.waitForTimeout(3000);
+    for (const [width, height] of [[320, 568], [839, 412], [412, 839]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(700); await fits(g, `richphone-spent-${width}x${height}`); }
+    await tap("#bar [data-do=panel]");
+    await g.page.waitForTimeout(400);
+    await g.shot("richphone-menu");
+    assert.match(await g.page.locator("#said").textContent(), /a car, \$400/, "the menu lists everything he bought");
+    await g.page.keyboard.press("Escape");
+    await g.page.waitForTimeout(400);
+    await tap("#keys .main");
     assert.equal((await g.d()).phase, "home");
   },
   // Dictation with the test browser's own beeping microphone, the real server code and a stand-in for Cohere
