@@ -693,6 +693,7 @@ const scenes = {
     await g.press("Enter");
     for (const n of [1, 2, 3]) { await g.shot(`rich-drop-${n}`); await g.page.waitForTimeout(250); }
     assert.deepEqual([(await g.d()).phase, await left(), await gold(), await said()], ["buy", 700, 10, ["a red bike, $300"]]);
+    assert.equal(await g.page.locator("#toast.on").count(), 0, "the warning goes once he bought it");
     await g.page.waitForTimeout(1500);
     await fits(g, "rich-one");
     await g.say("a house by the <b>sea</b>");
@@ -720,7 +721,7 @@ const scenes = {
     for (const t of ["a little boat", "a blue car", "a trip to Japan", "a garden full of roses", "a puppy", "a big TV", "dinner with friends", "a singing course", "new running shoes"]) { await g.say(t); await g.say("200"); }
     await g.page.waitForTimeout(2500);
     await fits(g, "rich-many");
-    await g.seed({ phase: "buy", gold: 50, buys: Array.from({ length: 30 }, (_, i) => ({ t: ["a house", "a car", "a boat", "a tree", "a cat", "a bike", "a phone", "a cake", "a book", "a jacket", "a flight", "luck"][i % 12], cost: 10, day: "2026-01-0" + (1 + i % 5) })) });
+    await g.seed({ phase: "buy", gold: 50, chain: [], buys: Array.from({ length: 30 }, (_, i) => ({ t: ["a house", "a car", "a boat", "a tree", "a cat", "a bike", "a phone", "a cake", "a book", "a jacket", "a flight", "luck"][i % 12], cost: 10, day: "2026-01-0" + (1 + i % 5) })) });
     assert.equal(await left(), 6000);
     await g.shot("rich-full");
     await g.press("ArrowLeft");

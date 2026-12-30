@@ -135,7 +135,7 @@ function prosperity(source) {
     states++;
     for (const e of [...moves, ...days.filter((d) => d > s.day).slice(0, 1).map((today) => ({ type: "day", today }))]) {
       if (s.phase === "home" && !["day", "enter"].includes(e.type)) continue;
-      if (s.phase === "shop" && e.type === "enter") continue;
+      if (s.phase === "shop" && e.type === "enter" || s.phase === "buy" && +e.text) continue; // one name is enough
       const n = step(s.phase === "home" && e.type === "enter" ? { ...s, menu: 3 } : s, e), before = new Set(s.buys.map((b) => b.day).filter((d) => d < s.day)).size, first = s.played === s.day ? 0 : 100 * n.days, today = s.buys.filter((b) => b.day === s.day).length;
       assert.ok(s.buys.every((b, i) => n.buys[i] === b), "what he bought is his forever");
       assert.equal(cash(s), 1000 * (before + 1), "each day he plays brings 1,000 more than the last");
