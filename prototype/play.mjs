@@ -81,7 +81,7 @@ async function open({ youtube = false, mic = false, ...options } = {}) {
   });
   if (!youtube) await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && !(mic && /Failed to load resource/.test(m.text())) && problems.push(m.text()));
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && !(mic && /Failed to load resource|feature flag gating model|On-device AI is disabled/.test(m.text())) && problems.push(m.text()));
   page.on("request", (r) => requests.push(r.url()));
   const ready = () => page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.goto(url);

@@ -294,7 +294,7 @@ body[data-tiny=true] #map{display:none}
 @media (max-width:340px){#log,#bar{gap:4px}#goal{width:40px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:5px;font-size:15px}}
 @media (max-height:720px) and (pointer:coarse){#pick button span{display:none}}
-@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(5,minmax(0,1fr))}body[data-phase=home] #games button{padding:4px 8px}#pick{grid-template-columns:repeat(3,minmax(0,1fr))}#pick button:last-child{grid-column:auto}}
+@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(5,minmax(0,1fr))}body[data-phase=home] #games button{padding:2px 8px;line-height:1.15}body[data-phase=home] #pips span{flex-basis:auto}#pick{grid-template-columns:repeat(3,minmax(0,1fr))}#pick button:last-child{grid-column:auto}}
 @media (max-height:600px) and (max-width:599px) and (pointer:coarse){body[data-phase=home] #games{gap:5px}body[data-phase=home] #games button{padding:2px 9px;line-height:1.15}}
 @media (max-height:800px) and (pointer:coarse){body[data-phase=home] #games button span{display:none}}
 @media (max-height:340px) and (pointer:coarse){body[data-typing=true] #keys{display:none}}
@@ -1382,7 +1382,7 @@ const THINGS=[
   ["bike",/(\b(e-?bike|bike|bicycle|motorbike|motorcycle|scooter)s?|fahrrad|motorrad)\b/i],
   ["car",/\b(cars?|autos?|tesla|porsche|bmw|mercedes|ferrari|audi|jeep|van|camper|truck|wohnmobil)\b/i],
   ["boat",/(\b(boat|yacht|ship|kayak|canoe|cruise)s?|boot|schiff|yacht)\b/i],
-  ["plane",/(\b(trip|flight|plane|jet|travel|holiday|vacation|weekend|ticket|helicopter)s?|flug|flugzeug|reise|urlaub)\b/i],
+  ["plane",/(\b(trip|flight|plane|jet|travel|holiday|vacation|weekend|ticket|helicopter)s?|fly(ing)?|flug|flugzeug|reise|urlaub)\b/i],
   ["pet",/\b(dogs?|pupp(y|ies)|cats?|kittens?|horses?|pony|rabbits?|hund|katze|pferd|hase)\b/i],
   ["tree",/(\b(garden|tree|plant|flower|rose|park|forest|land)s?|garten|baum|bäume|blumen?|pflanzen?|wald)\b/i],
   ["screen",/(\b(computer|laptop|macbook|phone|iphone|ipad|tablet|tv|television|camera|screen|monitor|playstation)s?|handy|fernseher|kamera)\b/i],
