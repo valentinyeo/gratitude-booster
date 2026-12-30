@@ -8,7 +8,7 @@ const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="
 
 const LONGEST = 11;
 const events = [
-  { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "beat" }, { type: "esc" }, { type: "shop" },
+  { type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "beat" }, { type: "esc" }, { type: "over" }, { type: "shop" },
   { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "move", by: 9 }, { type: "move", by: -21 },
 ];
 const due = (s) => s.chain.filter((c) => !c.held).length;
@@ -32,7 +32,7 @@ function month(source) {
     assert.deepEqual(p.won, Array.from({ length: n }, (_, i) => day(i + 1)), "every day he made it is remembered");
     assert.deepEqual([p.days, p.gold - s.gold], [n, 50 + 100 * Math.min(n, 7)], "each day in a row pays once, more each day up to seven");
     assert.equal(p.owned.includes("c"), n >= 3, "the day gift comes on its day");
-    s = play(step(step(p, { type: "esc" }), { type: "enter" }));
+    s = play(step(step(p, { type: "over" }), { type: "enter" }));
     assert.equal(s.gold - p.gold, 50, "a second round the same day has no second day gift");
   }
   const missed = play(step(s, { type: "day", today: day(42) }));
@@ -44,7 +44,7 @@ function month(source) {
 // Every state of the focus wheel, up to two finished wheels, from the first screen
 function wheel(source) {
   const { fresh, step } = new Function(`${source};return{fresh,step}`)();
-  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "new" }];
+  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "over" }];
   const name = (s) => [s.phase, s.phase === "shop" && s.back, s.menu, s.sel, s.wheels.length, s.played === s.day, s.w && [s.w.no, s.w.from, s.w.want, s.w.spokes.length, s.w.peak]].join();
   const kept = (s) => s.past.length + (s.w?.spokes.length ?? 0);
   const start = fresh({ day: "2026-01-01", sel: 3, wear: {}, pick: 0 });
@@ -72,8 +72,8 @@ function wheel(source) {
         assert.equal(n.gold - s.gold, (count > s.w.peak ? 10 + 5 * Math.floor((count - 1) / 3) : 0), "each spot on the wheel pays once");
       } else assert.equal(n.gold, s.gold, "nothing else on the wheel pays");
       assert.equal(n.played === n.day, n.wheels.length > 0, "a finished wheel is the mission of the day, and nothing less");
-      if (e.type === "new" && !(["home", "feel", "want", "spoke", "after"].includes(s.phase) && s.w?.no)) assert.equal(n, s, "there is nothing to start over");
-      else if (e.type === "new") assert.ok(n.phase === "no" && !n.w.no && !n.w.spokes.length && kept(n) === kept(s), "starting over gives an empty wheel and keeps every statement");
+      if (e.type === "over" && !((["feel", "want", "spoke", "after"].includes(s.phase) || s.phase === "home" && s.menu === 1) && s.w?.no)) assert.equal(n, s, "there is nothing to start over");
+      else if (e.type === "over") assert.ok(n.phase === "no" && !n.w.no && !n.w.spokes.length && kept(n) === kept(s), "starting over gives an empty wheel and keeps every statement");
       if (s.w && !n.w) assert.equal(at, "after:enter", "an unfinished wheel is never lost");
       if (n.wheels.length > 2 || seen.has(name(n))) continue;
       seen.add(name(n));
@@ -89,7 +89,7 @@ function wheel(source) {
   const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01" }));
   const climbed = [{ type: "esc" }, { type: "move", by: -1 }, { type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
   assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 10, 0], "starting two games is not the mission yet");
-  const round = step(step({ ...climbed, wheels: [{ day: "2026-01-01" }] }, { type: "esc" }), { type: "enter" });
+  const round = step(step({ ...climbed, wheels: [{ day: "2026-01-01" }] }, { type: "over" }), { type: "enter" });
   assert.deepEqual([round.wheels.length, round.w.spokes.length], [1, s.w.spokes.length], "a new round keeps the tower and the open wheel");
   const morning = step(round, { type: "day", today: "2026-01-02" });
   assert.deepEqual([morning.phase, morning.wheels.length, morning.gold], ["home", 1, round.gold], "a new day keeps the tower");
@@ -99,7 +99,7 @@ function wheel(source) {
 // Every state of a placemat with up to five things on it, over three days
 function placemat(source) {
   const { fresh, step, onMat } = new Function(`${source};return{fresh,step,onMat}`)();
-  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "keep", text: "y" }, { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "move", by: 9 }, { type: "esc" }];
+  const moves = [{ type: "enter", text: "x" }, { type: "enter", text: "  " }, { type: "keep", text: "y" }, { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "move", by: 9 }, { type: "esc" }, { type: "over" }];
   const name = (s) => JSON.stringify([s.phase, s.spot, s.mat, s.played, s.day]);
   const start = fresh({ phase: "mat", day: "2026-01-01" }), seen = new Set([name(start)]), queue = [start], days = ["2026-01-02", "2026-01-03"];
   let states = 0;
@@ -107,6 +107,7 @@ function placemat(source) {
     states++;
     for (const e of [...moves, ...days.filter((d) => d > s.day).slice(0, 1).map((today) => ({ type: "day", today }))]) {
       if (s.phase !== "mat" && e.type !== "day" && !(e.type === "enter" && s.menu === 2)) continue;
+      if (e.type === "over" && s.mat.length > 3) continue; // clearing it is the same with more on it
       const n = step(s, e), picked = s.phase === "mat" && e.text !== undefined && !e.text.trim() ? onMat(s)[s.spot - 1] : null, it = e.type === "enter" ? picked : null, did = e.type === "keep" && picked?.by === "me", first = n.played === s.played ? 0 : 100 * n.days;
       const today = s.mat.filter((m) => m.on === s.day).length, giving = s.phase === "mat" && e.type === "enter" && (e.text.trim() || it);
       assert.ok(n.mat.length >= s.mat.length && s.mat.every((m, i) => n.mat[i].t === m.t), "nothing ever falls off the placemat");
@@ -116,6 +117,7 @@ function placemat(source) {
       assert.equal(n.played === n.day, n.mat.filter((m) => m.on === n.day).length >= 5, "five things handed over are the mission of the day");
       assert.ok(n.spot >= 0 && n.spot <= onMat(n).length, "he can only pick what is there");
       assert.ok(onMat(n).every((o) => o.by === "me" && !o.done && o.day === n.day), "only his own open things of today can be picked");
+      if (e.type === "over") assert.ok(n.phase === "mat" && !n.mat.some((m) => !m.old && [m.day, m.on, m.done].includes(n.day)), "starting over clears the table");
       if (n.mat.length > 5 || n.mat.length === 5 && n.day > "2026-01-01" || seen.has(name(n))) continue;
       seen.add(name(n));
       queue.push(n);
@@ -130,27 +132,28 @@ function placemat(source) {
 function prosperity(source) {
   const { fresh, step, wallet, cash, dollars } = new Function(`${source};return{fresh,step,wallet,cash,dollars}`)();
   for (const [t, n] of [["800", 800], ["$1,500", 1500], ["1.500 €", 1500], ["12.50", 13], ["12,40", 12], ["1.5k", 1500], ["2 k", 2000], ["about 300 dollars", 300], ["1,234,567.89", 1234568], ["free", 0], ["", 0], ["0", 0], ["-", 0]]) assert.equal(dollars(t), n, `a price is read as he means it: ${t}`);
-  const moves = [{ type: "enter", text: "a boat" }, { type: "enter", text: "" }, { type: "enter", text: "400" }, { type: "enter", text: "600" }, { type: "enter", text: "999999" }, { type: "keep", text: "" }, { type: "esc" }, { type: "shop" }];
+  const moves = [{ type: "enter", text: "a boat" }, { type: "enter", text: "" }, { type: "enter", text: "400" }, { type: "enter", text: "600" }, { type: "enter", text: "999999" }, { type: "keep", text: "" }, { type: "esc" }, { type: "shop" }, { type: "over" }];
   const name = (s) => JSON.stringify([s.phase, s.phase === "shop" && s.back, s.cart, s.buys, s.played, s.spree, s.day]);
   const start = fresh({ phase: "buy", day: "2026-01-01" }), seen = new Set([name(start)]), queue = [start], days = ["2026-01-02", "2026-01-03"];
-  const spent = (s, day) => s.buys.filter((b) => b.day === day).reduce((a, b) => a + b.cost, 0);
+  const spent = (s, day) => s.buys.filter((b) => b.day === day && !b.old).reduce((a, b) => a + b.cost, 0);
   let states = 0;
   for (const s of queue) {
     states++;
     for (const e of [...moves, ...days.filter((d) => d > s.day).slice(0, 1).map((today) => ({ type: "day", today }))]) {
       if (s.phase === "home" && !["day", "enter"].includes(e.type)) continue;
-      if (s.phase === "shop" && e.type === "enter" || s.phase === "buy" && +e.text) continue; // one name is enough
+      if (s.phase === "shop" && e.type === "enter" || s.phase === "buy" && +e.text || e.type === "over" && s.buys.length > 3) continue; // one name is enough
       const n = step(s.phase === "home" && e.type === "enter" ? { ...s, menu: 3 } : s, e), before = new Set(s.buys.map((b) => b.day).filter((d) => d < s.day)).size, first = n.played === s.played ? 0 : 100 * n.days, today = s.buys.filter((b) => b.day === s.day).length;
-      assert.ok(s.buys.every((b, i) => n.buys[i] === b), "what he bought is his forever");
+      assert.ok(s.buys.every((b, i) => n.buys[i].t === b.t && n.buys[i].cost === b.cost && n.buys[i].day === b.day), "what he bought is his forever");
       assert.equal(cash(s), 1000 * (before + 1), "each day he plays brings 1,000 more than the last");
       assert.ok(spent(n, n.day) <= cash(n) && wallet(n) === cash(n) - spent(n, n.day), "he never spends more than he has");
       if (n.buys.length > s.buys.length) {
         const b = n.buys.at(-1), all = !wallet(n);
         assert.ok(s.phase === "price" && b.t === s.cart && b.t && b.cost > 0 && b.day === s.day && n.phase === "buy", "a thing is bought with its name and its price");
         assert.ok(e.type === "keep" || e.text.trim(), "Enter alone never spends anything");
-        assert.equal(n.gold - s.gold, first + 10 + 5 * Math.floor(today / 5) + (all ? 100 : 0), "buying pays, and spending it all pays once more");
+        assert.equal(n.gold - s.gold, first + 10 + 5 * Math.floor(today / 5) + (all && s.spree !== s.day ? 100 : 0), "buying pays, and spending it all pays once more");
       } else assert.equal(n.gold, s.gold, "only buying pays");
-      assert.equal(n.played === n.day, wallet(n) === 0, "spending it all is the mission of the day");
+      assert.equal(n.played === n.day, wallet(n) === 0 || s.played === n.day, "spending it all is the mission of the day");
+      if (e.type === "over" && s.phase !== "shop") assert.ok(n === s || n.phase === "buy" && wallet(n) === cash(n), "starting over brings all of the day's money back");
       if (s.phase === "price" && e.type === "enter" && !["400", "600"].includes(e.text)) assert.equal(n, s, "a price he can't pay changes nothing");
       if (n.buys.filter((b) => b.day === n.day).length > 4 || n.buys.length > 6 || seen.has(name(n))) continue;
       seen.add(name(n));
@@ -170,24 +173,25 @@ function prosperity(source) {
 // Every state of the four games of one line at a time, over two days, with up to seven things made in each
 function lines(source) {
   const { fresh, step, GAMES } = new Function(`${source};return{fresh,step,GAMES}`)();
-  const x = { type: "enter", text: "x" }, moves = [x, { type: "enter", text: "  " }, { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "day", today: "2026-01-02" }];
+  const x = { type: "enter", text: "x" }, moves = [x, { type: "enter", text: "  " }, { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "over" }, { type: "day", today: "2026-01-02" }];
   let states = 0;
   for (const [g, goal, makes, text] of [["nice", 5, "nice:enter", "x"], ["better", 5, "feels:move", "x"], ["box", 5, "box:enter", "x"], ["plan", 3, "how:enter", "x: x"]]) {
-    const name = (s) => JSON.stringify([s.phase, s.phase === "shop" && s.back, s.cart, s.topic, s.past.map((p) => p.day), s.played, s.day]);
+    const name = (s) => JSON.stringify([s.phase, s.phase === "shop" && s.back, s.cart, s.topic, s.past.map((p) => [p.day, p.old]), s.played, s.day]);
     const start = fresh({ day: "2026-01-01", menu: GAMES.indexOf(g) }), seen = new Set([name(start)]), queue = [start];
     let most = 0;
     for (const s of queue) {
       states++;
       for (const e of moves) {
-        if (s.phase === "home" && !["enter", "day"].includes(e.type) || s.phase === "shop" && e.type === "enter") continue;
+        if (s.phase === "home" && !["enter", "day"].includes(e.type) || s.phase === "shop" && e.type === "enter" || e.type === "over" && s.past.length > 4) continue;
         const n = step(s.phase === "home" ? { ...s, menu: GAMES.indexOf(g) } : s, e), had = s.past.filter((p) => p.day === s.day).length, first = n.played === s.played ? 0 : 100 * n.days;
-        assert.ok(s.past.every((p, i) => n.past[i] === p), "what he made stays with his good things");
+        assert.ok(s.past.every((p, i) => n.past[i].t === p.t && n.past[i].g === p.g && n.past[i].day === p.day), "what he made stays with his good things");
         if (n.past.length > s.past.length) {
           const p = n.past.at(-1);
           assert.deepEqual([`${s.phase}:${e.type}`, p.t, p.g, p.day, p.held], [makes, text, g, s.day, true], "every game keeps his words under its own name");
           assert.ok(e.by === undefined || e.by < 0, "only a thought that feels better counts");
           assert.equal(n.gold - s.gold, first + 10 + 5 * Math.floor(had / 5), "each one pays, and more from the sixth of the day on");
         } else assert.equal(n.gold, s.gold, "nothing else in these games pays");
+        if (e.type === "over" && s.phase !== "shop") assert.ok(!n.topic && !n.past.some((p) => !p.old && (g === "box" || p.day === n.day)), "starting over clears the scene");
         if (s.phase === "feels" && e.type === "enter") assert.equal(n, s, "Enter alone never answers how it feels");
         assert.equal(n.played === n.day, n.past.filter((p) => p.day === n.day).length >= goal, "enough of them in one day is the mission of the day");
         most = Math.max(most, n.past.length);
@@ -221,7 +225,7 @@ function devices(source) {
   const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
   let pairs = 0;
   for (const base of bases) {
-    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" ? { type: "new" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" || e === shop && ["mat", "price", "feels", "plan"].includes(base.phase) ? { type: "over" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
     for (const s of ends) {
       const kept = JSON.parse(JSON.stringify(s)), read = tidy(kept);
       assert.deepEqual(read, s.phase === "shop" ? kept : { ...kept, back: read.back }, "a real save is read back exactly"); // back only matters in the wardrobe
@@ -245,6 +249,7 @@ function devices(source) {
         assert.ok(both.days >= Math.max(mine.days, theirs.days), "the days in a row survive");
         for (const list of [mine.mat, theirs.mat]) for (const m of list) assert.ok(both.mat.some((o) => o.t === m.t && o.day === m.day && (!m.done || o.done) && (m.by === "me" || o.by === "universe" || o.done)), "nothing falls off the placemat between two devices");
         assert.equal(both.buys.length, mine.buys.length + theirs.buys.length - base.buys.length, "everything bought on either device is his, once");
+        for (const list of ["past", "buys"]) assert.ok(both[list].filter((o) => o.old).length >= Math.max(mine[list].filter((o) => o.old).length, theirs[list].filter((o) => o.old).length), "what he cleared on one device stays cleared");
         for (const list of [mine.buys, theirs.buys]) for (const b of list) assert.ok(both.buys.some((o) => o.t === b.t && o.cost === b.cost && o.day === b.day), "nothing he bought is lost between two devices");
         assert.ok(wallet(both) >= 0 && both.spree >= mine.spree && both.spree >= theirs.spree, "both devices share one wallet");
         assert.equal(both.mat.length, mine.mat.length + theirs.mat.length - base.mat.length, "no thing is on the placemat twice");
@@ -277,7 +282,7 @@ function devices(source) {
   for (const [m, t] of [[done, open], [open, done]]) { const o = merge(late, m, t); assert.deepEqual([o.wheels.length, o.past.length, o.w, o.gold], [1, 13, null, 250], "a wheel finished on one device is finished on both"); assert.ok(!["spoke", "after"].includes(o.phase), "and he is not asked about it again"); }
   assert.equal(step({ ...early, played: "2026-01-03", days: 7 }, vortex).days, 7, "a device that is a day behind keeps the days in a row");
   // starting the wheel over on one device or on both
-  const idle = bases[2], over = step(idle, { type: "new" }), more = step(step(idle, x), { type: "enter", text: "n0" });
+  const idle = bases[2], over = step(idle, { type: "over" }), more = step(step(idle, x), { type: "enter", text: "n0" });
   assert.deepEqual([over.phase, over.past.length, over.gold], ["no", 3, 100], "starting over keeps the statements and the dust");
   assert.equal(merge(idle, over, { ...over, gold: 110 }).past.length, 3, "started over on both, the statements are kept once");
   const mixed = merge(idle, over, more);
@@ -289,7 +294,7 @@ function devices(source) {
   for (const o of [merge(idle, ended, ended2), merge(idle, ended2, ended)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").map((c) => c.want).sort()], [2, ["other", "w"]], "a wheel started over and finished is a wheel of its own");
   const twiceOn = enters(ended2, "", idle.w.no, "", "other", ...eleven, "last", "");
   for (const o of [merge(idle, ended, twiceOn), merge(idle, twiceOn, ended)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").map((c) => c.want).sort()], [3, ["other", "w"]], "and so is the one after it");
-  const trimmed = [...Array(3).fill(next), { type: "move", by: 1 }].reduce(step, step(idle, x)), afresh = ["n", "c", "w", "s0"].reduce((s, text) => step(s, { type: "enter", text }), step({ ...trimmed, phase: "home" }, { type: "new" }));
+  const trimmed = [...Array(3).fill(next), { type: "move", by: 1 }].reduce(step, step(idle, x)), afresh = ["n", "c", "w", "s0"].reduce((s, text) => step(s, { type: "enter", text }), step({ ...trimmed, phase: "home" }, { type: "over" }));
   assert.ok(merge(idle, over, afresh).past.filter((c) => c.t === "s0").length === 2, "also when the old wheel was emptied first");
   const reread = (s) => tidy(JSON.parse(JSON.stringify(s))), afreshEnded = reread(enters(afresh, ...eleven, "")), endedToo = reread(ended);
   for (const o of [merge(idle, endedToo, afreshEnded), merge(idle, afreshEnded, endedToo)]) assert.deepEqual([o.wheels.length, o.past.filter((c) => c.t === "s0").length], [2, 2], "the same words with the same wish on two finished wheels are two statements");
@@ -311,9 +316,51 @@ function devices(source) {
   return pairs;
 }
 
+// From the middle of every game: into every other game, back, out, and starting over
+function switching(source) {
+  const { fresh, step, IN, GAMES, loose, cash, wallet } = new Function(`${source};return{fresh,step,IN,GAMES,loose,cash,wallet}`)();
+  const say = (...t) => t.map((text) => ({ type: "enter", text })), go = (to) => ({ type: "go", to }), up = { type: "move", by: -1 }, esc = { type: "esc" }, over = { type: "over" }, games = { type: "games" };
+  const start = fresh({ day: "2026-01-02", sel: 9 }), of = (s) => IN[s.phase === "shop" ? s.back : s.phase];
+  // something is going on in every game before he starts to switch around
+  const busy = [go(0), ...say("", "a", "b", "c", "d", "e"), go(1), ...say("n", "", "w", "s"), go(2), ...say("u"), { type: "keep", text: "m" }, go(3), ...say("boat", "400"), go(4), ...say("wish"), go(5), ...say("work", "calm"), up, go(6), ...say("cat"), go(7), ...say("lunch", "easy")].reduce(step, start);
+  const words = (s) => [...s.past.map((p) => p.t), ...s.chain.map((c) => c.t), ...(s.w?.spokes ?? []).map((c) => c.t)].sort().join(), owns = (s) => JSON.stringify([s.gold, s.played, s.wheels, s.mat.map((m) => [m.t, m.by, m.done, m.on]), s.buys.map((b) => [b.t, b.cost]), words(s)]);
+  const where = (s) => JSON.stringify([s.chain, s.checked, s.level, s.w, s.mat, s.buys, s.topic, s.past]);
+  assert.deepEqual([busy.chain.length, busy.checked, busy.w.spokes.length, busy.mat.length, busy.buys.length, busy.topic, busy.past.length], [5, 0, 1, 2, 1, "work", 4], "all eight games are open at once");
+  const moves = [...GAMES.map((_, n) => go(n)), games, over, esc, { type: "shop" }, up, ...say("", "9")];
+  const seen = new Set([JSON.stringify(busy)]), queue = [[busy, 0]];
+  let states = 0;
+  for (const [s, deep] of queue) {
+    states++;
+    assert.equal(step(s, games).phase, "home", "the games are one step away from every screen");
+    assert.equal([esc, esc, esc].reduce(step, s).phase, "home", "Esc leads out of every screen");
+    for (const e of moves) {
+      const n = step(s, e);
+      if (["go", "games", "over"].includes(e.type)) assert.equal(owns(n), owns(s), "switching and starting over take nothing and pay nothing");
+      if (e.type === "go") {
+        assert.equal(IN[n.phase], GAMES[e.to], "one step into any game");
+        assert.equal(where(n), where(s), "every game waits as he left it");
+      }
+      if (e.type === "games") assert.ok(where(n) === where(s) && (!of(s) || GAMES[n.menu] === of(s)), "the choice of games shows the one he left");
+      if (e.type === "over") {
+        const g = s.phase === "home" ? GAMES[s.menu] : IN[s.phase];
+        if (!g || !loose(s, g)) assert.equal(n, s, "there is nothing to start over");
+        else if (g === "climb") assert.ok(s.phase === "finish" ? n.phase === "title" && !n.chain.length : n.phase === "finish" && n.chain === s.chain, "a climb ends with its summary, and then a new round");
+        else assert.ok(!loose(n, g) && IN[n.phase] === g, "started over, the game is empty and open");
+        for (const o of GAMES) if (o !== g) assert.equal(loose(n, o), loose(s, o), "only the game he is in starts over");
+        if (g === "rich") assert.equal(wallet(n), cash(n), "all of the day's money is back");
+      }
+      const id = JSON.stringify(n);
+      if (deep === 3 || seen.has(id)) continue;
+      seen.add(id);
+      queue.push([n, deep + 1]);
+    }
+  }
+  return states;
+}
+
 function explore(source) {
   month(source);
-  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), "two devices": devices(source) };
+  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source) };
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
@@ -326,6 +373,7 @@ function explore(source) {
       assert.ok(!inside(s) || (s.checked >= 5 && s.level <= 5), "the vortex needs a check-in");
       assert.ok(s.phase !== "checkin" || (s.chain.length && s.chain.length % 5 === 0), "check-ins open only on every fifth statement");
       for (const e of events) {
+        if (s.phase === "home" && e.type === "move") continue; // the other games are explored on their own
         if (Math.abs(e.by) > 1 && s.phase !== "checkin") continue; // the page only lets you drag while choosing a feeling
         const n = step(s, e);
         assert.ok(said(n) >= said(s), "no statement is ever lost");
@@ -342,7 +390,11 @@ function explore(source) {
         else assert.equal(n.gold - s.gold, e.type === "beat" && n !== s ? 10 * due(s) + (n.beats % 4 ? 0 : 40) : 0, "a beat pays every statement in it, and nothing else pays");
         if (e.type === "beat" && !due(s)) assert.equal(n, s, "a stair turns gold once");
         if (e.type === "beat" && s.phase === "link") assert.equal(due(n), 0, "a beat turns every waiting stair gold, however fast they came");
-        if (n.phase === "title") { assert.equal(s.phase, "finish", "only finishing ends a climb"); continue; }
+        if (n.phase === "title") { assert.ok(s.phase === "finish" || !s.chain.length, "only finishing ends a climb"); continue; }
+        const waits = n.chain.length && n.chain.length % 5 === 0 && n.checked < n.chain.length;
+        if (["link", "checkin"].includes(n.phase)) assert.equal(n.phase === "checkin", !!waits, "leaving never skips a check-in");
+        if (s.phase === "home" && e.type === "enter") assert.equal(n.sel, n.level, "he comes back to the feeling he left with");
+        if (e.type === "esc" && ["link", "checkin"].includes(s.phase)) assert.equal(n.phase, "home", "Esc leads to the games");
         assert.ok(n.chain.length >= s.chain.length, "the chain never shrinks during a climb");
         if (n.chain.length > s.chain.length) assert.equal(n.phase === "checkin", n.chain.length % 5 === 0, "every fifth statement asks how you feel");
         if (n.level !== s.level) assert.ok(s.phase === "checkin" && e.type === "enter", "only a check-in moves you");
@@ -379,15 +431,15 @@ const breaks = [
   ["(all?SPREE:0)", "0", /spending it all pays/],
   ["give(haul(s).length+1)", "give(1)", /buying pays/],
   ["(mine.spree===theirs.spree&&mine.spree!==base.spree?SPREE:0)", "0", /both devices pays once/],
-  ["...extra(mine.buys,base.buys,JSON.stringify)]", "...mine.buys]", /his, once/],
+  ["...extra(mine.buys,base.buys,bill)]", "...mine.buys]", /his, once/],
   ["clean.buys=rows(s.buys,BOUGHT,\"t\",\"cost\",\"day\");", "", /read back exactly/],
   [".replace(/[.,](?=\\d{3}(?!\\d))/g,\"\")", "", /read as he means it/],
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
   ["gold:s.gold+DID", "gold:s.gold", /nothing else pays/],
   ["{...m,done:s.day}:m),gold:s", "{...m,by:\"universe\",done:s.day}:m),gold:s", /crossed off on his side/],
-  ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day)", "filter(m=>m.by===\"me\"&&m.day===s.day)", /only his own open things/],
-  ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day)", "filter(m=>!m.done&&m.day===s.day)", /only his own open things/],
-  ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day)", "filter(m=>!m.done&&m.by===\"me\")", /only his own open things/],
+  ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>m.by===\"me\"&&m.day===s.day&&!m.old)", /only his own open things/],
+  ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.day===s.day&&!m.old)", /only his own open things/],
+  ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.by===\"me\"&&!m.old)", /only his own open things/],
   ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices/],
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
   ["paid(theirs,theirsFull)):0)+same;", "paid(theirs,theirsFull)):0);", /both placemats is paid once/],
@@ -427,13 +479,25 @@ const breaks = [
   ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
-  ['case "spoke:new":', "", /starting over gives/],
+  ["wheel\"?!!s.w?.no", "wheel\"?false", /starting over gives|all eight/],
+  ["s.chain.length%CHECK===0&&s.checked<s.chain.length", "false", /never skips a check-in/],
+  ["{...s,sel:s.level,phase:s.chain", "{...s,phase:s.chain", /the feeling he left with|never skips/],
+  ["on(x)?{...x,old:true}:x", "x", /clears|empty and open|money back/],
+  ["[pile(g)]:s[pile(g)].map(x=>on(x)?{...x,old:true}:x)", "[pile(g)]:s[pile(g)].filter(x=>!on(x))", /falls off|undefined|his forever|stays with|take nothing/],
+  ["topic:g===\"better\"?\"\":s.topic", "topic:s.topic", /clears the scene|empty and open/],
+  ["(!!PILE[g]||x.g===g)&&", "", /only the game he is in/],
+  ["haul(s).filter(b=>!b.old)", "haul(s)", /money back|money is back|never spends/],
+  ["day:isDay,old:isFlag,want", "day:isDay,want", /read back exactly/],
+  ["swept(theirs.buys,mine.buys,bill)", "theirs.buys", /stays cleared/],
+  ["swept(mine.past,theirs.past,line)", "mine.past", /stays cleared/],
+  ["base.buys,bill)]", "base.buys,JSON.stringify)]", /his, once/],
+  ["menu:g?GAMES.indexOf(g):s.menu", "menu:s.menu", /shows the one he left/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
   ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays|only counts once/],
   ["if(!due)return s;", "", /a stair turns gold once/],
   ["HELD_PAY*due", "HELD_PAY", /a beat pays every statement/],
-  ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth|read back exactly/],
+  ['case "link:beat":', 'case "link:move":return {...s,phase:"checkin"};case "link:beat":', /only on every fifth|read back exactly/],
   ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in|no second day gift/],
   ["*(1+deep)", "", /by chain and by depth/],
   ["CHECK=5", "CHECK=6", /every fifth|remembered/],

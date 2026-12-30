@@ -15,7 +15,7 @@ The games are inspired by the processes of Abraham Hicks. This is a fan project 
 | Creation box | Fill a box with everything you'd love |
 | Segment intending | Say how you want the next part of your day to go |
 
-Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits.
+Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits.
 
 ## Play it
 
