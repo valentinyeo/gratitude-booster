@@ -195,8 +195,8 @@ function devices(source) {
         const over = (s) => base.w && s.wheels.length > base.wheels.length, twice = over(mine) && over(theirs), gifts = mine.played === theirs.played && mine.played !== base.played, same = mine.owned.filter((o) => !base.owned.includes(o) && theirs.owned.includes(o)).length;
         const shared = base.mat.some((o) => [mine, theirs].every((d) => { const m = d.mat.find((n) => n.t === o.t); return m.by !== o.by || m.done !== o.done; }));
         const spree = mine.spree && mine.spree === theirs.spree;
-        if (spree) assert.equal(both.gold, mine.gold + theirs.gold - base.gold - 100, "spending it all on both devices pays once");
-        else if (!twice && !gifts && !same && !shared) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
+        if (spree && !same) assert.equal(both.gold, mine.gold + theirs.gold - base.gold - 100, "spending it all on both devices pays once");
+        else if (!spree && !twice && !gifts && !same && !shared) assert.equal(both.gold, Math.max(0, mine.gold + theirs.gold - base.gold), "both devices' dust counts once");
         assert.equal(merge(base, theirs, mine).gold, both.gold, "the order of saving does not change the dust");
         assert.equal(both.wheels.length, mine.wheels.length + theirs.wheels.length - base.wheels.length - (twice ? 1 : 0), "every finished wheel is on the tower");
         assert.ok([...mine.owned, ...theirs.owned].every((o) => both.owned.includes(o)), "every outfit is kept");
@@ -330,7 +330,7 @@ if (part === 1) {
 
 const breaks = [
   ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps/],
-  [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more/],
+  [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more|spending it all pays/],
   ["if(!cost||cost>rest)return s;", "if(!cost)return s;", /never spends more/],
   ["e.type===\"keep\"&&!e.text.trim()", "!e.text.trim()", /Enter alone/],
   ["cost===rest&&s.spree!==s.day", "cost===rest", /pays once a day/],

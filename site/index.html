@@ -1140,9 +1140,9 @@ const THINGS=[
   ["books",/(\b(book|course|class|coaching|workshop|training|library|lesson)s?|buch|bücher|kurs)\b/i],
 ];
 const thing=t=>THINGS.find(([,is])=>is.test(t))?.[0]??"gift";
-/* "a blue car" is blue. Without a colour every thing takes the next one */
+/* "a blue car" is blue. Without a colour every thing takes the next one, and a pet a natural one */
 const DYES=[["#ff7d6b",/\b(red|rote?[rsn]?)\b/i],["#4d8fe0",/\b(blue|blaue?[rsn]?)\b/i],["#ffc94d",/\b(yellow|gold(en)?|gelbe?[rsn]?)\b/i],["#8f7be0",/\b(purple|violet|lila)\b/i],["#58b36a",/\b(green|grüne?[rsn]?)\b/i],["#39406b",/\b(black|schwarze?[rsn]?)\b/i],["#f4f1ea",/\b(white|silver|weiße?[rsn]?)\b/i],["#ff9fc8",/\b(pink|rosa)\b/i],["#ff9d4d",/\borange\b/i],["#a8713f",/\b(brown|braune?[rsn]?)\b/i]];
-const dye=(t,i)=>{const k=DYES.findIndex(([,is])=>is.test(t));return k<0?i%4:k;};
+const dye=(t,i)=>{const k=DYES.findIndex(([,is])=>is.test(t));return k>=0?k:thing(t)==="pet"?[9,6,8,5][i%4]:i%4;};
 /* where they stand: beside him first, then further back. When all places are taken, the newest replaces the oldest */
 const PLOTS=[[1.9,.3],[-1.9,.3],[3.4,-.1],[-3.4,-.1],[1.05,-1.7],[-1.05,-1.7],[2.7,-1.8],[-2.7,-1.8],[4.4,-1.7],[-4.4,-1.7],[0,-3.3],[1.75,-3.4],[-1.75,-3.4],[3.5,-3.4],[-3.5,-3.4],[5.2,-3.1],[-5.2,-3.1],[.9,-4.9],[-.9,-4.9],[2.7,-4.9],[-2.7,-4.9],[4.4,-4.7],[-4.4,-4.7]];
 
@@ -1287,7 +1287,7 @@ function sky(){
         plane(){put(new T.CapsuleGeometry(.2,.95,6,16),cream,0,.72,0,[0,0,Math.PI/2]);put(box(.36,.05,1.5),tint,.02,.68);put(box(.2,.04,.62),tint,-.56,.78);put(box(.22,.36,.05),tint,-.58,.98);put(ballOf(.13),glass,.44,.83);put(rod(.05,.3,.5),mat("#ffffff"),0,.25);},
         bike(){for(const x of[-.42,.42])put(new T.TorusGeometry(.28,.045,10,28),dark,x,.31);put(box(.66,.06,.06),tint,0,.62);put(box(.06,.42,.06),tint,-.24,.48,0,[0,0,.45]);put(box(.06,.5,.06),tint,.35,.55,0,[0,0,.25]);put(box(.62,.06,.06),tint,-.02,.43,0,[0,0,.5]);put(box(.24,.07,.14),dark,-.33,.74);put(box(.06,.06,.42),dark,.29,.82);},
         tree(){put(rod(.09,.13,.6),wood,0,.3);put(ballOf(.46),green,0,.95);put(ballOf(.33),green,.28,.75,.1);put(ballOf(.3),green,-.28,.78,.1);for(let i=0;i<7;i++)put(ballOf(.07),tint,Math.cos(i*2.4)*.4,.8+i*.07,.3+Math.sin(i*2.4)*.12);for(const x of[-.5,.5]){put(rod(.02,.02,.24),green,x,.12,.35);put(ballOf(.09),tint,x,.28,.35);}},
-        pet(){const fur=mat(["#d9985a","#8d8fa8","#f3e2c4","#7b5a48"][k]??DYES[k][0]);put(new T.CapsuleGeometry(.23,.4,6,14),fur,-.05,.44,0,[0,0,Math.PI/2]);put(ballOf(.25),fur,.42,.72);for(const x of[-.27,.17])for(const z of[-.13,.13])put(rod(.055,.055,.28),fur,x,.14,z);for(const z of[-.16,.16])put(new T.ConeGeometry(.08,.2,8),fur,.38,.98,z);put(ballOf(.05),dark,.67,.71);for(const z of[-.1,.1])put(ballOf(.035),dark,.62,.81,z);put(rod(.035,.045,.36),fur,-.52,.64,0,[0,0,.7]);},
+        pet(){const fur=tint;put(new T.CapsuleGeometry(.23,.4,6,14),fur,-.05,.44,0,[0,0,Math.PI/2]);put(ballOf(.25),fur,.42,.72);for(const x of[-.27,.17])for(const z of[-.13,.13])put(rod(.055,.055,.28),fur,x,.14,z);for(const z of[-.16,.16])put(new T.ConeGeometry(.08,.2,8),fur,.38,.98,z);put(ballOf(.05),dark,.67,.71);for(const z of[-.1,.1])put(ballOf(.035),dark,.62,.81,z);put(rod(.035,.045,.36),fur,-.52,.64,0,[0,0,.7]);},
         screen(){put(box(1.05,.68,.07),dark,0,.72);put(box(.95,.58,.02),glass,0,.72,.04);put(rod(.05,.05,.3),dark,0,.25);put(box(.5,.05,.3),dark,0,.06);put(ballOf(.09),tint,.24,.82,.05).scale.z=.3;},
         cake(){put(rod(.62,.62,.05),cream,0,.05);put(rod(.48,.48,.32),mat("#a8694a"),0,.23);put(rod(.5,.5,.09),tint,0,.42);put(rod(.3,.3,.24),cream,0,.57);for(let i=0;i<5;i++)put(ballOf(.07),mat("#f2566b"),Math.cos(i*1.257)*.39,.5,Math.sin(i*1.257)*.39);put(rod(.03,.03,.24),tint,0,.8);put(ballOf(.06),mat("#ffd35e",{emissive:"#ffb020",emissiveIntensity:.8}),0,.96);},
         books(){[["#e2574c",0],["#4d8fe0",.12],["#58b36a",-.08]].forEach(([c,a],i)=>{put(box(.92,.17,.66),mat(c),0,.1+i*.19,0,[0,a,0]);put(box(.86,.11,.05),cream,0,.1+i*.19,.32,[0,a,0]);});put(ballOf(.13),tint,.1,.7);},
