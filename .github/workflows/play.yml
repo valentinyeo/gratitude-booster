@@ -17,7 +17,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      # the browser download sometimes hangs, so a stuck try is stopped and started again
+      - run: |
+          npm install --no-save playwright@1
+          for try in 1 2 3; do timeout -k 5 100 npx playwright install --with-deps chromium && exit 0; echo "try $try got stuck"; done
+          exit 1
       - run: node prototype/play.mjs ${{ matrix.scene }}
       - uses: actions/upload-artifact@v4
         if: always()
