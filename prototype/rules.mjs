@@ -154,6 +154,8 @@ function prosperity(source) {
     }
   }
   assert.ok(queue.some((s) => s.day === "2026-01-03" && cash(s) === 3000) && queue.some((s) => s.day === "2026-01-03" && cash(s) === 1000), "days he played and days he missed are both covered");
+  const six = Array(6).fill([{ type: "enter", text: "x" }, { type: "enter", text: "10" }]).flat().reduce(step, fresh({ phase: "buy", day: "2026-01-01", played: "2026-01-01", days: 1 }));
+  assert.equal(six.gold, 5 * 10 + 15, "buying pays more from the sixth thing of the day on");
   const again = step(fresh({ phase: "price", cart: "x", day: "2026-01-01", played: "2026-01-01", days: 1, spree: "2026-01-01" }), { type: "keep", text: "" });
   assert.equal(again.gold, 10, "spending it all pays once a day, also when a second device brought new money");
   const round = step({ ...queue.find((s) => s.buys.length > 2 && s.spree), phase: "finish" }, { type: "enter" });
