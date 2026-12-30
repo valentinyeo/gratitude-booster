@@ -1,9 +1,42 @@
-# Gratitude Booster
+# Gratitude Streak
 
-A keyboard-only browser game. You chain grateful thoughts, check in with how you feel, and climb the 22-step emotional guidance scale into the vortex.
+Eight small gratitude games in one browser page. A little round creature climbs, flies and collects gold dust with every good thing you write down. Playable with the keyboard alone, and by touch on a phone.
 
-`site/index.html` is the whole game, still a prototype. The real one will be built on Rat Stack. `site/_worker.js` keeps each player's save in Cloudflare D1, behind a Cloudflare Access sign-in. `prototype/play.mjs` plays the game by keyboard on GitHub Actions and saves screenshots. `prototype/climb.html` is the old address, which hands its progress over to the new one.
+The games are inspired by the processes of Abraham Hicks. This is a fan project and has no connection to Abraham-Hicks Publications.
 
-Thoughts are saved in the browser and in the player's own account, one row per day, so every day is a backup. They go nowhere else.
+| Game | What you do |
+|---|---|
+| Gratitude streak | Chain grateful thoughts and climb the emotional scale into the vortex |
+| Focus wheel | Turn one worry around with twelve statements, and stack the wheels |
+| Placemat | Hand your to-do list over to the Universe, a new one every day |
+| Prosperity game | Spend pretend money on things you love, more every day |
+| Wouldn't it be nice | Easy wishes that float up as lanterns |
+| Which feels better | Step up to a better feeling, one thought at a time |
+| Creation box | Fill a box with everything you'd love |
+| Segment intending | Say how you want the next part of your day to go |
 
-The game is live at https://gratitude-booster.pages.dev, behind the sign-in. After a green run, publish it with `wrangler pages deploy site --project-name gratitude-booster --branch main --no-bundle`. The database tables are in `schema.sql`.
+Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits.
+
+## Play it
+
+There is no public website yet. To play on your own computer, download this repository and serve the `site` folder:
+
+```
+npx serve site
+```
+
+Then open the address it prints. The page needs the internet for its 3D library, its font and the music.
+
+## Where your words are kept
+
+Played like this, everything you write stays in your own browser. There is no account. Clearing the browser's data clears the game.
+
+`site/_worker.js` is optional. On Cloudflare Pages it adds a save that follows one person across their devices, behind a Cloudflare Access sign-in, and dictation through Cohere, which receives the recording. The database tables are in `schema.sql`.
+
+The page loads Three.js from jsDelivr, a font from Google and music through YouTube's player, so those services see a visit.
+
+## How it is built
+
+`site/index.html` is the whole game, without a build step. `prototype/play.mjs` plays every game in a real browser on GitHub Actions and takes pictures. `prototype/rules.mjs` checks the rules over every state it can reach, then breaks them on purpose to prove the check notices.
+
+MIT license.

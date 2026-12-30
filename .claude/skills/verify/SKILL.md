@@ -32,7 +32,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `install`: the full Chrome must offer to install the game as an app, and must not without the app description. A real install is not covered: that needs a real phone
    - `wheel`: the focus wheel from the choice of games to a finished wheel on the tower, with a statement taken back, a reload and the other game in between. Enter alone never answers how it feels, and a wheel can be started over without losing a statement, from the choice of games or right on the wheel with a second press
    - `wheelphone`: the focus wheel by touch, with the same screen and button checks as `phone`
-3. Read the run result once with `gh api "repos/valentinyeo/gratitude-booster/actions/runs?per_page=1"`.
-4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-booster -D <empty dir>`.
+3. Read the run result once with `gh api "repos/valentinyeo/gratitude-streak/actions/runs?per_page=1"`.
+4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-streak -D <empty dir>`.
 5. Open every picture. Check that the creature, stairs, jump history, statement list and vortex are visible, and that no text is clipped or overlapping.
 6. A green run without looking at the pictures does not count as verified.
