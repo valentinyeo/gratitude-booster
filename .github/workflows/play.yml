@@ -20,7 +20,7 @@ jobs:
       # the browser download sometimes hangs, so a stuck try is stopped and started again
       - run: |
           npm install --no-save playwright@1
-          for try in 1 2 3; do timeout -k 5 100 npx playwright install --with-deps chromium && exit 0; echo "try $try got stuck"; done
+          for try in 1 2 3; do timeout -k 5 100 npx playwright install --with-deps chromium && exit 0; echo "try $try got stuck"; sudo pkill -9 -x apt-get; sudo pkill -9 -x dpkg; sudo dpkg --configure -a || true; done
           exit 1
       - run: node prototype/play.mjs ${{ matrix.scene }}
       - uses: actions/upload-artifact@v4
