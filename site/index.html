@@ -222,6 +222,7 @@ body[data-typing=true] #keys{flex:0 1 auto;order:3}
 #long{flex:1 0 100%;height:auto;min-height:44px;max-height:26dvh;field-sizing:content;padding:9px 8px;border:0;background:none;font-size:17px}
 body[data-phase=script] #say{flex-wrap:wrap;justify-content:flex-end;padding:2px 9px 8px}
 body[data-low=true] #long{flex:1 1 40%;max-height:66px}
+@media (max-width:599px){body[data-low=true] #say:has(#leap:not([hidden])) #long{flex-basis:100%}}
 body[data-phase=script] #say #mic{height:36px;min-width:0;padding:0 14px 0 8px;border-radius:18px}
 body[data-phase=script] #say #leap{height:36px;border-radius:18px}
 body[data-phase=script] #mic svg{background:none!important;animation:none!important;padding:3px;width:26px;height:26px}
