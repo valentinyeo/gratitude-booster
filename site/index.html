@@ -265,7 +265,7 @@ body[data-tiny=true] #map{display:none}
 @media (max-width:340px){#log,#bar{gap:4px}#goal{width:40px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:6px;font-size:15px}}
 @media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(4,minmax(0,1fr))}body[data-phase=home] #games button{padding:4px 8px}}
-@media (max-height:700px) and (pointer:coarse){body[data-phase=home] #games button span{display:none}}
+@media (max-height:800px) and (pointer:coarse){body[data-phase=home] #games button span{display:none}}
 @media (max-height:340px) and (pointer:coarse){body[data-typing=true] #keys{display:none}}
 </style>
 </head>
@@ -665,7 +665,8 @@ let tally={};const jots=(s,g)=>{if(tally.past!==s.past||tally.day!==s.day)tally=
 const lined=s=>GOAL[gameOf(s)]?gameOf(s):null,share=s=>Math.min(1,jots(s,gameOf(s)).today.length/GOAL[gameOf(s)]);
 const writes=s=>["link","no","want","spoke","mat","price","nice","topic","thought","box","plan","how"].includes(s.phase)||s.phase==="buy"&&wallet(s)>0,chooses=s=>["title","checkin","feel","after"].includes(s.phase),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
 /* the feeling to show on his face and in the sky; on the wheel it lifts with every statement */
-const mood=s=>OF[ph(s)]?Math.round(s.level-(s.level-1)*.9*share(s)):ph(s)==="mat"?Math.max(1,s.level-handed(s)):["buy","price"].includes(ph(s))?Math.round(s.level-(s.level-1)*.9*spentPart(s)):ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
+/* in the games of one line the first one already lifts him to Contentment */
+const mood=s=>OF[ph(s)]?share(s)?Math.min(s.level,Math.round(8-7*share(s))):s.level:ph(s)==="mat"?Math.max(1,s.level-handed(s)):["buy","price"].includes(ph(s))?Math.round(s.level-(s.level-1)*.9*spentPart(s)):ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
 /* the wheel asks how it feels right after a line he typed, so Enter alone never answers. He picks first */
 let picked="";const unpicked=s=>["feel","after"].includes(s.phase)&&picked!==s.phase;
 const SAY="Enter your positive statement",money=n=>"$"+n.toLocaleString("en-US"),spentPart=s=>1-wallet(s)/cash(s);
@@ -679,18 +680,18 @@ function games(s){
 const LINED={
   nice:{name:"Wouldn't it be nice",card:n=>n?`${times(n,"wish","wishes")} in the air today`:"Easy wishes, no pushing",aim:"Make 5 wishes",tip:"An easy wish. No pushing, just nice",said:"Wishes"},
   better:{name:"Which feels better",card:n=>n?`${times(n,"better thought","better thoughts")} today`:"Step up, one thought at a time",aim:"Find 5 better thoughts",tip:"Every thought that feels better lifts him",said:"Better thoughts"},
-  box:{name:"Creation box",card:(n,all)=>all?`${times(all,"thing","things")} in your box`:"Fill it with what you'd love",aim:"Put 5 things in your box",tip:"Whatever is in the box, is",said:"In the box"},
+  box:{name:"Creation box",card:(n,all)=>all?`${times(all,"thing","things")} in your box`:"Fill it with what you'd love",aim:"Put 5 things in your box",tip:"Whatever is in the box is yours",said:"In the box"},
   plan:{name:"Segment intending",card:n=>n?`${times(n,"part","parts")} of today set`:"Decide how the next hour goes",aim:"Set 3 parts of your day",tip:"Before each part of the day, say how you want it",said:"Parts of the day"},
 };
 /* every screen of those games: what it asks, a note, what the button does, an example in the empty box */
 const LINE={
-  nice:{ask:()=>"Wouldn't it be nice if...",go:"Wish it",eg:"we had a slow, sunny breakfast"},
-  topic:{ask:()=>"What would you like to feel better about?",go:"Next",eg:"my work, money, a friend"},
-  thought:{ask:()=>"Find a thought that feels a little better",note:s=>`About: ${s.topic}`,go:"Try it",eg:"one small, kind thought"},
+  nice:{ask:()=>"Wouldn't it be nice if...",go:"Wish it",eg:"Like: the sun came out"},
+  topic:{ask:()=>"What would you like to feel better about?",go:"Next",eg:"Like: my work, or money"},
+  thought:{ask:()=>"Find a thought that feels a little better",note:s=>`About: ${s.topic}`,go:"Try it",eg:"Like: I can take it slowly"},
   feels:{ask:s=>`Does this feel better? ${s.cart}`,note:s=>`About: ${s.topic}`},
-  box:{ask:()=>"What goes in your box? Whatever is in it, is",go:"Drop it in",eg:"a bright kitchen"},
-  plan:{ask:()=>"What are you about to do next?",go:"Next",eg:"breakfast, a call, the way home"},
-  how:{ask:s=>`How do you want it to go? ${s.cart}`,go:"Set it",eg:"easy, kind and on time"},
+  box:{ask:()=>"What goes in your box? Whatever is in it is yours",go:"Drop it in",eg:"Like: a bright kitchen"},
+  plan:{ask:()=>"What are you about to do next?",go:"Next",eg:"Like: breakfast, a call"},
+  how:{ask:s=>`How do you want it to go? ${s.cart}`,go:"Set it",eg:"Like: easy and kind"},
 };
 /* what the Universe took today. It is done with, so there is nothing left to pick */
 const given=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>m.on===s.day).reverse(),crossed=s=>s.mat.filter(m=>m.done===s.day&&m.by==="me").reverse(),didIt=s=>s.mat.filter(m=>m.done&&m.by==="me").length;
@@ -1134,7 +1135,7 @@ function tagWheel(){
 const label=document.createElement("span");label.className="tag";label.hidden=true;$("words").append(label);
 /* the newest thing wears its name */
 function tagBuy(){
-  const g=OF[S.phase],b=g?jots(S,g).today.at(-1):S.buys.at(-1);label.hidden=!((g||["buy","price"].includes(S.phase))&&b?.day===S.day&&V.wheel.toss>(g==="box"?1.9:.8)&&V.zoom<.4&&V.wheel.cut<.5);if(label.hidden)return;if(label.textContent!==b.t)label.textContent=b.t;
+  const g=OF[S.phase],b=g?jots(S,g).today.at(-1):S.buys.at(-1);label.hidden=!((g||["buy","price"].includes(S.phase))&&b?.day===S.day&&V.wheel.toss>(g==="box"?1.9:.8)&&V.zoom<.4&&V.wheel.cut<.5);if(label.hidden)return;const t=b.t.length>46?b.t.slice(0,44).trimEnd()+"…":b.t;if(label.textContent!==t)label.textContent=t;
   const box=$("words"),p=g?world.mark():world.plot();label.style.maxWidth="200px";label.style.transform=`translate(${clamp(p.x-label.offsetWidth/2,8,box.clientWidth-label.offsetWidth-8)}px,${clamp(p.y-label.offsetHeight,free.t+8,box.clientHeight-free.b-label.offsetHeight-6)}px)`;
 }
 function words(){
@@ -1350,7 +1351,7 @@ function sky(){
   }
   /* everything he handed over today is a star over him. The newest flies up from his hands */
   const MOST=70,stars=new T.InstancedMesh(new T.IcosahedronGeometry(.13,0),new T.MeshBasicMaterial({fog:false}),MOST),pale=new T.Color("#fff7e8");yard.add(stars);stars.frustumCulled=false;for(let i=0;i<MOST;i++)stars.setColorAt(i,pale);
-  const lamps=new T.InstancedMesh(new T.CylinderGeometry(.2,.13,.34,12),new T.MeshBasicMaterial({fog:false}),MOST),mark=vec();yard.add(lamps);lamps.frustumCulled=false;for(let i=0;i<MOST;i++)lamps.setColorAt(i,new T.Color(["#ffd35e","#ff9d6b","#ffe9a8","#ff8fb0"][i%4]));
+  const lamps=new T.InstancedMesh(new T.LatheGeometry([[0,-.24],[.13,-.24],[.2,-.02],[.21,.12],[.15,.24],[0,.29]].map(p=>new T.Vector2(...p)),16),mat("#ffffff",{emissive:"#ff8a2a",emissiveIntensity:.4,fog:false}),MOST),mark=vec();yard.add(lamps);lamps.frustumCulled=false;for(let i=0;i<MOST;i++)lamps.setColorAt(i,new T.Color(["#ffd35e","#ff9d6b","#ffe9a8","#ff8fb0"][i%4]));
   function sky2(q,mesh,total){
     const R=V.wheel,n=Math.min(MOST,total),last=n-1,z=V.zoom,lamp=mesh===lamps;
     mesh.count=n;
@@ -1428,7 +1429,7 @@ function sky(){
     const R=V.wheel,n=Math.min(layers.length,jots(S,"better").today.length),grow=smooth(R.toss/.45),fall=n?(1-grow)*LAY:0;
     layers.forEach((l,i)=>{l.g.visible=i<n;if(i>=n)return;l.g.position.y=-(i+.5)*LAY+(i?fall:fall/2);l.g.scale.set(.66,i?1:Math.max(.05,grow),.66);l.m.color.copy(SEVEN[(n-1-i)%7]);});
     ground.position.y=-n*LAY-.3+fall;
-    stand(q,0,0,.05);mark.set(0,-LAY*.2,1.3);film(1.7,8.4+n*.22,.6-Math.min(3,n*.17));
+    stand(q,0,0,.05);mark.set(0,-LAY*1.1,1.3);film(1.7,8.4+n*.22,.6-Math.min(3,n*.17));
   }
   const SHOW={box:boxing,plan:way,better:cushions};
   function ride(q,w,hh){

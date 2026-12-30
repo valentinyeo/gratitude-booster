@@ -313,10 +313,7 @@ function devices(source) {
 
 function explore(source) {
   month(source);
-  wheel(source);
-  placemat(source);
-  prosperity(source);
-  devices(source);
+  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), "two devices": devices(source) };
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
@@ -357,21 +354,15 @@ function explore(source) {
     }
   }
   assert.ok(opened > 0, "the vortex can be reached");
-  lines(source);
-  return states;
+  seenIn["games of one line"] = lines(source);
+  return { climb: states, ...seenIn };
 }
 
 const source = constants + wardrobe + rules;
 // "2/4" runs the second quarter of the deliberate breaks. The first part also checks the real rules, and without a part everything runs
 const [part, parts] = (process.argv[2] ?? "1/1").split("/").map(Number);
 assert.ok(part >= 1 && part <= parts, "part must look like 2/4");
-if (part === 1) {
-  console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
-  console.log(`ok placemat: ${placemat(source)} states`);
-  console.log(`ok prosperity: ${prosperity(source)} states`);
-  console.log(`ok games of one line: ${lines(source)} states`);
-  console.log(`ok two devices: ${devices(source)} pairs`);
-}
+if (part === 1) console.log(`ok rules, chains up to ${LONGEST}, states or pairs checked:`, explore(source));
 
 const breaks = [
   ["made(s,g)>=GOAL[g]", "made(s,g)>=2", /enough of them in one day/],
@@ -379,7 +370,7 @@ const breaks = [
   [",g:v=>Object.hasOwn(GOAL,v)", "", /read back exactly/],
   ["e.by<0?jot", "e.by?jot", /only a thought that feels better/],
   ['case "feels:move":', 'case "feels:enter":case "feels:move":', /Enter alone never answers/],
-  ["p.g===g&&p.day===s.day", "p.g===g", /enough of them in one day|from the sixth/],
+  ["p.g===g&&p.day===s.day", "p.g===g", /nothing else in these games pays|enough of them in one day|from the sixth/],
   ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps/],
   [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more|spending it all pays/],
   ["if(!cost||cost>rest)return s;", "if(!cost)return s;", /never spends more/],
