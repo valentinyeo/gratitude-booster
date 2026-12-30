@@ -12,8 +12,8 @@ const events = [
   { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "move", by: 9 }, { type: "move", by: -21 },
 ];
 const due = (s) => s.chain.filter((c) => !c.held).length;
-// the feeling he points at only matters while he chooses one, everywhere else the next screen sets it anew
-const id = (s) => [s.phase, ["checkin", "title"].includes(s.phase === "shop" ? s.back : s.phase) && s.sel, s.level, s.chain.length, s.checked, due(s), s.beats % 4, s.pick, s.owned, s.wear.body, s.wear.head, s.gold >= 20, s.gold >= 60, s.phase === "shop" && s.back].join();
+// which feeling he points at only matters while he chooses one. Everywhere else it is enough to know whether it is the one he is at
+const id = (s) => [s.phase, ["checkin", "title"].includes(s.phase === "shop" ? s.back : s.phase) ? s.sel : s.sel === s.level, s.level, s.chain.length, s.checked, due(s), s.beats % 4, s.pick, s.owned, s.wear.body, s.wear.head, s.gold >= 20, s.gold >= 60, s.phase === "shop" && s.back].join();
 const said = (s) => s.past.length + s.chain.length;
 
 function month(source) {
@@ -329,6 +329,7 @@ function switching(source) {
   const words = (s) => [...s.past.map((p) => p.t), ...s.chain.map((c) => c.t), ...(s.w?.spokes ?? []).map((c) => c.t)].sort().join(), owns = (s) => JSON.stringify([s.gold, s.played, s.wheels, s.mat.map((m) => [m.t, m.by, m.done, m.on]), s.buys.map((b) => [b.t, b.cost]), words(s)]);
   const where = (s) => JSON.stringify([s.chain, s.checked, s.level, s.w, s.mat, s.buys, s.topic, s.past]);
   assert.deepEqual([busy.chain.length, busy.checked, busy.w.spokes.length, busy.mat.length, busy.buys.length, busy.topic, busy.past.length], [5, 0, 1, 2, 1, "work", 4], "all eight games are open at once");
+  assert.equal(step({ ...busy, phase: "mat", menu: 0 }, games).menu, 2, "an older save also shows the one he left");
   const moves = [...GAMES.map((_, n) => go(n)), games, over, esc, { type: "shop" }, up, ...say("", "9")];
   const seen = new Set([JSON.stringify(busy)]), queue = [[busy, 0]];
   let states = 0;
