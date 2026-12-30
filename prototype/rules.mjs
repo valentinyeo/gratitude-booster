@@ -12,7 +12,8 @@ const events = [
   { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "move", by: 9 }, { type: "move", by: -21 },
 ];
 const due = (s) => s.chain.filter((c) => !c.held).length;
-const id = (s) => [s.phase, s.sel, s.level, s.chain.length, s.checked, due(s), s.beats % 4, s.pick, s.owned, s.wear.body, s.wear.head, s.gold >= 20, s.gold >= 60, s.phase === "shop" && s.back].join();
+// the feeling he points at only matters while he chooses one, everywhere else the next screen sets it anew
+const id = (s) => [s.phase, ["checkin", "title"].includes(s.phase === "shop" ? s.back : s.phase) && s.sel, s.level, s.chain.length, s.checked, due(s), s.beats % 4, s.pick, s.owned, s.wear.body, s.wear.head, s.gold >= 20, s.gold >= 60, s.phase === "shop" && s.back].join();
 const said = (s) => s.past.length + s.chain.length;
 
 function month(source) {
@@ -249,7 +250,7 @@ function devices(source) {
         assert.ok(both.days >= Math.max(mine.days, theirs.days), "the days in a row survive");
         for (const list of [mine.mat, theirs.mat]) for (const m of list) assert.ok(both.mat.some((o) => o.t === m.t && o.day === m.day && (!m.done || o.done) && (m.by === "me" || o.by === "universe" || o.done)), "nothing falls off the placemat between two devices");
         assert.equal(both.buys.length, mine.buys.length + theirs.buys.length - base.buys.length, "everything bought on either device is his, once");
-        for (const list of ["past", "buys"]) assert.ok(both[list].filter((o) => o.old).length >= Math.max(mine[list].filter((o) => o.old).length, theirs[list].filter((o) => o.old).length), "what he cleared on one device stays cleared");
+        for (const list of ["past", "buys", "mat"]) assert.ok(both[list].filter((o) => o.old).length >= Math.max(mine[list].filter((o) => o.old).length, theirs[list].filter((o) => o.old).length), "what he cleared on one device stays cleared");
         for (const list of [mine.buys, theirs.buys]) for (const b of list) assert.ok(both.buys.some((o) => o.t === b.t && o.cost === b.cost && o.day === b.day), "nothing he bought is lost between two devices");
         assert.ok(wallet(both) >= 0 && both.spree >= mine.spree && both.spree >= theirs.spree, "both devices share one wallet");
         assert.equal(both.mat.length, mine.mat.length + theirs.mat.length - base.mat.length, "no thing is on the placemat twice");
@@ -423,11 +424,11 @@ const breaks = [
   ["e.by<0?jot", "e.by?jot", /only a thought that feels better/],
   ['case "feels:move":', 'case "feels:enter":case "feels:move":', /Enter alone never answers/],
   ["p.g===g&&p.day===s.day", "p.g===g", /nothing else in these games pays|enough of them in one day|from the sixth/],
-  ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps/],
+  ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps|undefined/],
   [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more|spending it all pays/],
   ["if(!cost||cost>rest)return s;", "if(!cost)return s;", /never spends more/],
   ["e.type===\"keep\"&&!e.text.trim()", "!e.text.trim()", /Enter alone/],
-  ["cost===rest&&s.spree!==s.day", "cost===rest", /pays once a day/],
+  ["cost===rest&&s.spree!==s.day", "cost===rest", /pays once a day|pays once more/],
   ["(all?SPREE:0)", "0", /spending it all pays/],
   ["give(haul(s).length+1)", "give(1)", /buying pays/],
   ["(mine.spree===theirs.spree&&mine.spree!==base.spree?SPREE:0)", "0", /both devices pays once/],

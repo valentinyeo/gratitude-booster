@@ -128,7 +128,7 @@ body[data-scale=off] #rail{display:none}
 #bar,#keys,#switches,#leap,#back,#tabs,#mic,#me{display:none}
 body:not([data-over=true]) [data-do=over]{display:none!important}
 #top{position:absolute;right:16px;top:14px;display:flex;gap:8px}
-#top button{min-height:40px;font-size:16px;cursor:pointer}
+#top button{min-height:44px;font-size:16px;cursor:pointer}
 body:is([data-phase=home],[data-phase=settings]) #top,#switcher{display:none}
 [data-do=over] span+span,body[data-sure=true] [data-do=over] span:first-child{display:none}
 body[data-sure=true] [data-do=over] span+span{display:inline}
@@ -820,7 +820,7 @@ function paint(){
   list.setAttribute("aria-activedescendant",choosing&&!unpicked(s)?"s"+s.sel:"");
   const deep=depth(s);
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
-  const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK,count=lined(s)?jots(s,lined(s)).n:0;
+  const done=n&&["checkin","finish"].includes(s.phase)&&n%CHECK===0?CHECK:n%CHECK,count=lined(s)?jots(s,lined(s)).n:0;
   $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s):s.phase==="mat"?`<span style="margin:0">${phone.matches?`Next one pays ${give(handed(s)+1)}`:`${handed(s)} handed over today. The next one pays ${give(handed(s)+1)}`}</span>`:lined(s)?`<span style="margin:0">${phone.matches?"":`${count<GOAL[lined(s)]?`${count} of ${GOAL[lined(s)]} for today's mission`:`${count} today`}. `}Next one pays ${give(count+1)}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. Next one pays ${give(haul(s).length+1)}${s.spree===s.day||phone.matches?"":`, spending it all pays ${SPREE} more`}`:`You spent ${money(bag(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>Next pays ${pay(n+1,deep)}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?s.played===s.day?`. Come back tomorrow for ${gift(s.days+1)} dust`:". Today's mission is still open":""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`);
   $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("thought").inputMode=s.phase==="price"?"decimal":"text";$("leap").textContent=LINE[s.phase]?LINE[s.phase].go??"":s.phase==="mat"?"Hand over":s.phase==="price"?"Buy it":s.phase==="buy"?"Next":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
