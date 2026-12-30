@@ -32,4 +32,4 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 3. Push. The four `rules` jobs in `.github/workflows/play.yml` run the check, each with a quarter of the deliberate breaks. All four must be green.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `51a2bbf`, four green `rules` jobs in run 52757745471 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds. The change from Shift Enter to Ctrl Enter after it touched only keys and hints, not that part.
+Last confirmed: commit `f379221`, four green `rules` jobs in run 52760693148 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
