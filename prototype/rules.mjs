@@ -462,7 +462,7 @@ const breaks = [
   ["made(s,g)>=GOAL[g]", "made(s,g)>=2", /enough of them in one day/],
   ["PAGE=250", "PAGE=120", /250 words in one day/],
   ['amount(said,"script")', "said.length", /every word pays one/],
-  ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence/],
+  ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence|all nine games/],
   ['=>pieces(e.text)'.slice(2) + ".map", "[e.text.trim()].map", /every word he said|cut in two|cut after a sentence|survives a reload/],
   ['case "plan:esc":case "script:esc":return', 'case "plan:esc":return', /Esc leads out|Esc leaves the page/],
   ["give(made(s,g)+1)", "give(1)", /from the sixth of the day on/],

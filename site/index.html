@@ -107,7 +107,7 @@ body[data-phase=script]{--dock:244px}
 #mic span:empty{display:none}
 body[data-phase=script] #say #mic{display:flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:128px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
 #mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-body[data-phase=script] #mic:not([aria-pressed=true],:disabled){background:var(--gold)!important;color:var(--ink)}
+body[data-phase=script] #mic:not([aria-pressed=true],:disabled,:has(~#leap:not([hidden]))){background:var(--gold)!important;color:var(--ink)}
 body[data-phase=script] #mic[aria-pressed=true]{background:#e4572e!important;border-color:#e4572e}
 #mic:disabled{opacity:.5}
 body[data-phase=script] #say{align-items:flex-end}
@@ -294,7 +294,8 @@ body[data-tiny=true] #map{display:none}
 @media (max-width:340px){#log,#bar{gap:4px}#goal{width:40px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:5px;font-size:15px}}
 @media (max-height:720px) and (pointer:coarse){#pick button span{display:none}}
-@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(5,minmax(0,1fr))}body[data-phase=home] #games button{padding:4px 8px}}
+@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(5,minmax(0,1fr))}body[data-phase=home] #games button{padding:4px 8px}#pick{grid-template-columns:repeat(3,minmax(0,1fr))}#pick button:last-child{grid-column:auto}}
+@media (max-height:600px) and (max-width:599px) and (pointer:coarse){body[data-phase=home] #games{gap:5px}body[data-phase=home] #games button{padding:2px 9px;line-height:1.15}}
 @media (max-height:800px) and (pointer:coarse){body[data-phase=home] #games button span{display:none}}
 @media (max-height:340px) and (pointer:coarse){body[data-typing=true] #keys{display:none}}
 </style>
@@ -903,7 +904,7 @@ function desk(){
   const says=mic?mic.rec?`Stop ${clock((performance.now()-mic.since)/1e3)}`:"One moment":busy?"Writing...":lost?"Try again":full?"Speak on":"Speak";if(b.lastElementChild.textContent!==says)b.lastElementChild.textContent=says;
   $("leap").hidden=!full||!!mic||busy;box.placeholder=mic?"Listening. Your words land here while you talk":phone.matches?hears?"Speak, or type here":"Type it here":hears?"Press Enter and start talking, or type":"Type it here";
   const now=[n,!!mic,busy,lost,full,has.size,phone.matches].join();if(now===desked)return;desked=now;
-  $("ask").textContent=n>=PAGE?has.size>=PAGE?"The page is full. Read it back, or write on":"That is a whole page. Add it, or keep going":DREAM[Math.min(DREAM.length-1,Math.floor(n/PAGE*DREAM.length))];
+  $("ask").textContent=n>=PAGE?has.size>=PAGE?"The page is full. Read it back, or write on":"That is a whole page. Add it, or keep going":DREAM[clamp(Math.floor(n/PAGE*DREAM.length),has.size?1:0,DREAM.length-1)];
   $("pips").innerHTML=`<span style="margin:0">${n} of ${PAGE} words. Every word pays 1</span>`;
   const act=mic?"stop":lost&&!full?"try again":full?"add it to the page":hears?"speak":"";
   hints("Dream big. Say it as if it's already happening",...(phone.matches?has.today.length?[[["R"],"read my page"]]:[]:act&&!(busy&&!mic)?[[["Enter"],act]]:[]),...(canRestart(S)&&!phone.matches&&!full&&!mic?[[["Ctrl Enter"],"start over"]]:[]),[["Esc"],"games"]);

@@ -975,6 +975,7 @@ const scenes = {
     await fits(g, "script-listening");
     for (const n of [1, 2]) { await wait(n === 1 ? 11300 : 12300); await loud(0); await wait(900); await loud(0.3); }
     assert.deepEqual([online.queue.length, await box()], [1, ""], "two parts are on their way while he speaks on, and none jumps the line");
+    await wait(700);
     await g.press("Enter");
     await until("I fly to Japan with Anna. The whole team cheers.");
     await says("Speak on");
