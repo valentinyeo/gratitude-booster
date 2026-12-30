@@ -127,7 +127,7 @@ const fits = async (g, name) => {
     const out = [], w = innerWidth, h = innerHeight, box = (el) => el.getBoundingClientRect(), touch = matchMedia("(pointer:coarse)").matches;
     const seen = (el) => { const b = box(el), c = getComputedStyle(el); return b.width > 1 && c.visibility !== "hidden" && c.display !== "none"; };
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
-    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse")) {
+    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse,#goal,.run")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
       if (!seen(el) || el.closest("[inert]") || document.getElementById("sheet").open && !el.closest("#sheet")) continue;
       const listed = !touch && el.closest("#mat"); // on a computer the placemat scrolls, and a mouse can hit a smaller line
@@ -138,7 +138,7 @@ const fits = async (g, name) => {
       if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
     }
     if (touch && !document.body.classList.contains("open") && !document.getElementById("sheet").open) {
-      const parts = [...document.querySelectorAll("#back,#purse,#bar button,#gate,#map,#dock>:not(#beat),#mat h2,#mat .note,#mat .more,#card")].filter(seen);
+      const parts = [...document.querySelectorAll("#back,#purse,#goal,#bar button,#gate,#map,#dock>:not(#beat),#mat h2,#mat .note,#mat .more,#card")].filter(seen);
       const covers = (a, b) => { const p = box(a), q = box(b); return Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2; };
       parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (covers(a, b) && ![a, b].some((x) => x.id === "card")) out.push(`${a.id || a.textContent} lies on ${b.id || b.textContent}`); }));
       const room = box(document.getElementById("dock")).top - box(document.getElementById("log")).bottom;
@@ -268,38 +268,48 @@ const scenes = {
     const g = await open();
     const ago = (n) => g.page.evaluate((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv"), n);
     const old = { phase: "link", sel: 6, level: 6, start: 14, starts: [14], best: 4, checked: 0, gold: 500, trail: [{ level: 14, at: 0 }], chain: thoughts.slice(0, 4).map((t) => ({ t, level: 6, held: true })) };
+    const mission = async () => +(await g.d()).mission, five = async () => { await g.press("Enter"); await g.press("Enter"); for (const t of thoughts.slice(5, 10)) await g.say(t); }, vortex = async () => { await five(); await g.press("ArrowUp"); await g.press("Enter"); };
     await g.seed({ ...old, day: undefined, played: undefined, days: undefined });
     assert.deepEqual([(await g.d()).phase, (await g.d()).links, (await g.d()).gold], ["home", "0", "500"], "yesterday is wrapped up and the dust stays");
     assert.equal(await g.page.locator("#said li.head").textContent(), "Yesterday");
     assert.equal(await g.page.locator("#said li:not(.head)").count(), 4);
-    await g.shot("daily-morning");
+    assert.match(await g.page.locator("#pips").textContent(), /Day 2.*Today's mission: get into the vortex in any game. Pays 200/);
+    await fits(g, "daily-morning");
+    await five();
+    assert.deepEqual([(await g.d()).phase, (await g.d()).days, (await g.d()).gold, await mission()], ["checkin", "1", "550", 50], "statements alone don't finish the day");
     await g.press("Enter");
-    await g.press("Enter");
-    await g.say(thoughts[5]);
+    assert.deepEqual([(await g.d()).days, (await g.d()).inside], ["1", "false"], "neither does the edge of the vortex");
+    await fits(g, "daily-near");
+    await g.seed({ ...old, day: await ago(1), played: await ago(1), days: 1 });
+    await vortex();
+    assert.deepEqual([(await g.d()).days, (await g.d()).gold, await mission()], ["2", "750", 100], "in the vortex the mission is done, and day two pays 200");
     await g.page.waitForTimeout(2600);
-    await g.shot("daily-gift");
-    assert.deepEqual([(await g.d()).days, (await g.d()).gold], ["2", "710"], "day two pays 200");
+    assert.match(await g.page.locator("#toast").textContent(), /Mission done! Day 2. 200 dust/);
+    await fits(g, "daily-gift");
     await g.page.reload();
     await g.ready();
-    assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "a reload the same day keeps the session");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "5"], "a reload the same day keeps the session");
     await g.press("Escape");
     await g.shot("daily-finish");
+    await g.press("Escape");
+    await g.press("Escape");
     await g.press("Enter");
-    await g.shot("daily-done");
-    await g.press("Enter");
-    await g.say(thoughts[6]);
-    assert.equal((await g.d()).gold, "720", "the day gift comes once a day");
+    const had = +(await g.d()).gold;
+    await g.press("Escape");
+    await g.page.waitForTimeout(1200);
+    await fits(g, "daily-done");
+    assert.match(await g.page.locator("#pips").textContent(), /Day 2Mission done. Tomorrow pays 300/);
+    assert.deepEqual([await g.page.locator("#pips .full").count(), +(await g.d()).gold], [2, had], "both days show as gold swirls, and the gift comes once");
     await g.seed({ ...old, day: await ago(1), played: await ago(1), days: 6 });
-    await g.press("Enter");
-    await g.press("Enter");
-    await g.say(thoughts[7]);
+    assert.equal(await g.page.locator("#pips .full").count(), 6, "an old save knows its days in a row");
+    await vortex();
+    assert.deepEqual([(await g.d()).days, (await g.d()).gold, (await g.d()).owned], ["7", "1250", "1"], "day seven pays 700 and a party hat");
     await g.page.waitForTimeout(2600);
     await g.shot("daily-seven");
-    assert.deepEqual([(await g.d()).days, (await g.d()).gold, (await g.d()).owned], ["7", "1210", "1"], "day seven pays 700 and a party hat");
     await g.seed({ ...old, day: await ago(3), played: await ago(3), days: 6 });
-    await g.press("Enter");
-    await g.press("Enter");
-    await g.say(thoughts[8]);
+    assert.equal(await g.page.locator("#pips .full").count(), 4, "missed days stay empty");
+    await fits(g, "daily-missed");
+    await vortex();
     assert.equal((await g.d()).days, "1", "after a missed day the row starts again");
   },
   async powers() {

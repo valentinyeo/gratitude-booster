@@ -15,7 +15,7 @@ It proves, within that bound:
 - only a confirmed check-in opens the vortex, with at least 5 statements and Optimism or higher
 - every fifth statement asks how you feel, and a check-in can never open at any other time
 - gold dust is never lost, every statement pays by chain length and vortex depth (Contentment and up), a stair turns gold once, a 17 second beat turns every waiting stair gold however fast they came, and a check-in never pays
-- over 40 days in a row each day pays once, a new day keeps dust and statements, and a missed day takes nothing away
+- the mission of the day is done by the vortex, a finished wheel, five things handed over or all of the day's money spent, and by nothing less. Over 40 days in a row each day pays once, a new day keeps dust and statements, and a missed day takes nothing away
 - an outfit costs its price, is kept forever, and dust never goes below zero
 - the vortex can be reached
 - on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
@@ -33,4 +33,4 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 3. Push. The four `rules` jobs in `.github/workflows/play.yml` run the check, each with a quarter of the deliberate breaks. All four must be green.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `cc25a8f`, four green `rules` jobs in run 52769258738 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
+Last confirmed: commit `cc25a8f`, four green `rules` jobs in run 52769258738 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds. The daily mission came after it and is confirmed only once its own run is green.

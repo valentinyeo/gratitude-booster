@@ -14,7 +14,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `momentum`: quick statements all turn gold together after 17 seconds, and 68 seconds pays a bonus
    - `places7`, `places4`, `places1`: the painted places at Contentment, Positive expectation and Joy, changing by themselves
    - `wardrobe`: every outfit, buying, being short of dust, and outfits surviving a reload
-   - `daily`: a new day wraps up the last session, pays the day gift once, and a missed day restarts the row
+   - `daily`: a new day wraps up the last session, statements alone don't finish the day, the vortex does and pays the day gift once, the start screen shows the last seven days as swirls, and a missed day restarts the row
    - `powers`: the streak powers at 15, 25, 40 and 50 statements
    - `faces`: pictures of his face from Fear to Joy
    - `long`: a 32-stair climb, all rewards, the jump history, the full statement list, and a lower check-in that keeps every stair

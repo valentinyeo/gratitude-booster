@@ -43,6 +43,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #log{position:fixed;left:0;top:0;bottom:0;width:var(--log);padding:10px 6px 12px 14px;display:flex;flex-direction:column}
 #purse{margin:0;padding:0 6px 8px;display:flex;align-items:baseline;gap:8px;font-size:17px;color:var(--gold)}
 #purse b{font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}
+#goal{display:flex;align-items:center;gap:9px;padding:0 6px 10px;font-size:16px;line-height:1.3;font-weight:700}
+.swirl{flex:none;width:26px;height:26px;fill:none;stroke-width:2.6;stroke:#5b679c}
+.swirl path+path{stroke:var(--gold);transition:stroke-dasharray .8s}
+.swirl.full{filter:drop-shadow(0 0 5px #ffc94daa)}
+.swirl.now{animation:beckon 1.4s ease-in-out infinite alternate}
+#goal .swirl{width:34px;height:34px}
+.run{display:flex;align-items:center;gap:5px;margin-right:4px;font-size:25px;line-height:1.1;color:var(--paper);white-space:nowrap}
+.run svg{width:24px;height:26px;fill:#5b679c}
+.run.lit{color:var(--gold)}
+.run.lit svg{fill:#ff8a4d}
 #motes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 #motes i{position:absolute;left:0;top:0;width:11px;height:11px;margin:-5px;border-radius:50%;background:radial-gradient(circle,#fffbe6 15%,#ffc94d 50%,#ffc94d00 72%);box-shadow:0 0 12px 3px #ffc94d99;opacity:0}
 #motes b{position:absolute;left:0;top:0;color:var(--gold);font-size:30px;text-shadow:0 2px 0 var(--ink),0 0 10px var(--ink)}
@@ -90,7 +100,7 @@ kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);borde
 #games button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--ink)}
 #games button[aria-pressed=true] span{color:var(--ink2)}
 body[data-phase=settings]{--dock:216px}
-body[data-phase=home]{--dock:262px}
+body[data-phase=home]{--dock:274px}
 body[data-phase=home] #games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 body[data-phase=home] #games :is([data-n="4"],[data-n="5"]){grid-column:span 2;padding-block:6px}
 body[data-phase=home] #games :is([data-n="4"],[data-n="5"]) span{display:none}
@@ -134,6 +144,11 @@ body{position:fixed;inset:var(--vt,0px) 0 var(--kb,0px);height:auto;--glass:#1c2
 #purse b{font-size:20px}
 #purse span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #bar{display:flex;gap:8px}
+#goal{flex:none;justify-content:center;width:44px;height:44px;padding:0;border-radius:22px;background:var(--glass)}
+#goal .swirl{width:30px;height:30px}
+#goal span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pips .swirl{width:23px;height:23px}
+.run{font-size:21px}
 #over{display:none!important}
 body[data-over=true] :is(#ask,#pips){padding-right:0}
 #back,#bar button{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:22px;background:var(--glass);font-size:20px}
@@ -242,7 +257,8 @@ body[data-low=true] #ask{font-size:17px}
 body[data-low=true][data-typing=true] #ask{font-size:15px}
 body[data-tiny=true] #map{display:none}
 }
-@media (max-width:340px){#log,#bar{gap:4px}}
+@media (max-width:380px){body[data-over=true] #bar [data-do=shop]{display:none}}
+@media (max-width:340px){#log,#bar{gap:4px}#goal{width:40px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:6px;font-size:15px}}
 @media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{flex-direction:row}body[data-phase=home] #games button{flex:1}}
 @media (max-height:620px) and (max-width:599px) and (pointer:coarse){body[data-phase=home] #games{display:grid;grid-template-columns:1fr 1fr}body[data-phase=home] #games button{padding:6px 10px}body[data-phase=home] #games button b{font-size:16px}body[data-phase=home] #games button span{font-size:13.5px}}
@@ -251,7 +267,7 @@ body[data-tiny=true] #map{display:none}
 </head>
 <body>
 <div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="mat" hidden></div><div id="card" hidden></div><div id="toast" role="status"></div></div>
-<aside id="log"><button id="back" data-do="esc" hidden>←</button><div id="purse"><b id="gold">0</b><span>gold dust</span></div><div id="bar"><button data-do="over" aria-label="Start this wheel over"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></svg></button><button data-do="shop" aria-label="Wardrobe"><svg viewBox="0 0 24 24"><path d="M12 9V7.5a2.2 2.2 0 1 0-2.2-2.2M12 9 3 16.5c-.8.7-.3 2 .7 2h16.6c1 0 1.5-1.3.7-2z"/></svg></button><button data-do="panel" aria-label="Menu" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><div id="panel"><div id="tabs"><button data-do="side" data-side="said">Statements</button><button data-do="side" data-side="feel">Feelings</button><button data-do="side" data-side="more">More</button><button data-do="panel" aria-label="Close">✕</button></div><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p><div id="switches"></div></div></aside>
+<aside id="log"><button id="back" data-do="esc" hidden>←</button><div id="purse"><b id="gold">0</b><span>gold dust</span></div><div id="goal" role="img"></div><div id="bar"><button data-do="over" aria-label="Start this wheel over"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></svg></button><button data-do="shop" aria-label="Wardrobe"><svg viewBox="0 0 24 24"><path d="M12 9V7.5a2.2 2.2 0 1 0-2.2-2.2M12 9 3 16.5c-.8.7-.3 2 .7 2h16.6c1 0 1.5-1.3.7-2z"/></svg></button><button data-do="panel" aria-label="Menu" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><div id="panel"><div id="tabs"><button data-do="side" data-side="said">Statements</button><button data-do="side" data-side="feel">Feelings</button><button data-do="side" data-side="more">More</button><button data-do="panel" aria-label="Close">✕</button></div><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p><div id="switches"></div></div></aside>
 <div id="motes" aria-hidden="true"></div>
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
 <main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><button id="over" data-do="over">↻ Start over</button><div id="pips"></div><p id="ask" aria-live="polite"></p><div id="games" role="group" aria-labelledby="ask"></div><form id="say"><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-labelledby="ask"><button type="button" id="mic" data-do="dictate" aria-label="Dictate" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button type="button" id="me" data-do="keep" hidden>I'll do it</button><button id="leap" class="main">Leap</button></form><p id="help"></p><div id="keys"></div></main>
@@ -263,7 +279,7 @@ const POWERS=[[5,"a leaf"],[10,"wings"],[15,"a rainbow trail"],[20,"his own star
 const WARDROBE=[["strawberry","Strawberry","body",150],["flowers","Flower crown","head",200],["scarf","Cosy scarf","neck",300],["straw","Straw hat","head",400],["melon","Watermelon","body",500],["shades","Sunglasses","eyes",600],["bee","Honey bee","body",800],["balloon","Red balloon","hand",1000],["cape","Hero cape","back",1400],["wizard","Wizard hat","head",1800],["candy","Cotton candy galaxy","body",2500],["gold","Solid gold","body",3500],["rainbow","Rainbow","body",5000],["bow","Bow tie","neck",0,3],["party","Party hat","head",0,7],["angel","Angel halo","head",0,14],["star","Starlight","body",0,30]].map(([id,name,slot,price,days])=>({id,name,slot,price,days}));
 
 /* ---------- rules: (state, event) -> state ---------- */
-const fresh=(keep={})=>({phase:"home",menu:0,row:0,w:null,wheels:[],mat:[],spot:0,buys:[],cart:"",spree:"",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",day:"",played:"",days:0,last:null,...keep});
+const fresh=(keep={})=>({phase:"home",menu:0,row:0,w:null,wheels:[],mat:[],spot:0,buys:[],cart:"",spree:"",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",day:"",played:"",days:0,won:[],last:null,...keep});
 const pay=(n,deep)=>(10+5*Math.floor((n-1)/CHECK))*(1+deep)+(n%10?0:10*n),HELD_PAY=10,WAVE=4,WAVE_PAY=40;
 const depth=s=>s.checked&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>depth(s)>=FLY;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -278,22 +294,25 @@ const roll=(s,w)=>({...s,w,phase:lacks(w)});
 /* placemat: a new one every day. What he hands to the Universe pays, more every five on one day, and then he can forget it. A thing he did himself pays a little */
 const DID=10,give=n=>10+5*Math.floor((n-1)/5),handed=s=>s.mat.filter(m=>m.on===s.day).length;
 const onMat=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>!m.done&&m.by==="me"&&m.day===s.day).reverse();
-const hand=(s,mat)=>{const d=daily(s);return {...d,mat,spot:0,gold:d.gold+give(handed(s)+1)};};
+const hand=(s,mat)=>({...s,mat,spot:0,gold:s.gold+give(handed(s)+1)});
 /* prosperity game: pretend money to spend every day, 1,000 more each day he plays it. Everything follows from the list of what he bought. spree is the last day all of it was spent, so that pays once */
 const CASH=1000,SPREE=100,haul=s=>s.buys.filter(b=>b.day===s.day),cash=s=>CASH*(new Set(s.buys.map(b=>b.day).filter(d=>d<s.day)).size+1),wallet=s=>Math.max(0,cash(s)-haul(s).reduce((sum,b)=>sum+b.cost,0));
 /* "$1,500", "1.500", "12.50" or "1.5k" in whole dollars. 0 when there is no price in it */
 const dollars=t=>{const[,n,k]=t.match(/(\d[\d.,]*)\s*(k\b)?/i)??[];return n?Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,"").replace(",","."))*(k?1000:1)):0;};
+/* the mission of the day: into the vortex in any of the games. played is the last day it was done, days how many in a row, won which days */
+const HANDS=5,met=s=>inside(s)||wheelsToday(s)>0||handed(s)>=HANDS||haul(s).length>0&&!wallet(s);
 const daily=s=>{
   if(s.played>=s.day)return s;
-  const days=streak(s)+1;return {...s,played:s.day,days,gold:s.gold+gift(days),owned:[...s.owned,...WARDROBE.filter(w=>w.days===days&&!s.owned.includes(w.id)).map(w=>w.id)]};
+  const days=streak(s)+1;return {...s,played:s.day,days,won:[...s.won,s.day].slice(-60),gold:s.gold+gift(days),owned:[...s.owned,...WARDROBE.filter(w=>w.days===days&&!s.owned.includes(w.id)).map(w=>w.id)]};
 };
-const anew=s=>fresh({phase:"title",w:s.w,wheels:s.wheels,buys:s.buys,spree:s.spree,mat:s.mat,past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],starts:s.starts,best:s.best,owned:s.owned,wear:s.wear,pick:s.pick,gold:s.gold,day:s.day,played:s.played,days:s.days,sel:s.level,level:s.level,start:s.level});
+const anew=s=>fresh({phase:"title",w:s.w,wheels:s.wheels,buys:s.buys,spree:s.spree,mat:s.mat,past:[...s.past,...s.chain.map(c=>({...c,day:s.day}))],starts:s.starts,best:s.best,owned:s.owned,wear:s.wear,pick:s.pick,gold:s.gold,day:s.day,played:s.played,days:s.days,won:s.won,sel:s.level,level:s.level,start:s.level});
 function dawn(s,today){
   if(s.day>=today)return s;
-  const old=s.day||!s.chain.length&&!s.past.length?s:{...s,day:before(today),played:before(today),days:1};
+  const old=s.day||!s.chain.length&&!s.past.length?s:{...s,day:before(today),played:before(today),days:1,won:[before(today)]};
   return {...anew(old),phase:"home",day:today,last:s.chain.length?{n:s.chain.length,from:s.start,to:s.level,day:old.day}:null};
 }
-function step(s,e){
+const step=(s,e)=>{const n=act(s,e);return met(n)?daily(n):n;};
+function act(s,e){
   if(e.type==="day")return dawn(s,e.today);
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+6)%6};
@@ -307,27 +326,26 @@ function step(s,e){
     case "mat:move":return {...s,spot:clamp(s.spot+e.by,0,onMat(s).length)};
     case "mat:esc":return s.spot?{...s,spot:0}:{...s,phase:"home",menu:2};
     case "mat:keep":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return {...s,spot:0,mat:[...s.mat,{t,day:s.day,by:"me"}]};if(it?.by!=="me")return s;
-      const d=daily(s);return {...d,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day}:m),gold:d.gold+DID};}
+      return {...s,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day}:m),gold:s.gold+DID};}
     case "mat:enter":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return hand(s,[...s.mat,{t,day:s.day,by:"universe",on:s.day}]);if(!it)return s;
       return hand(s,s.mat.map((m,i)=>i===it.i?{...m,by:"universe",on:s.day}:m));}
     case "buy:esc":return {...s,phase:"home",menu:3};
     case "buy:enter":{const cart=e.text.trim();return !wallet(s)?{...s,phase:"home",menu:3}:cart?{...s,phase:"price",cart}:s;}
     case "price:esc":return {...s,phase:"buy",cart:""};
     case "price:keep":case "price:enter":{const rest=wallet(s),cost=e.type==="keep"&&!e.text.trim()?rest:dollars(e.text);if(!rest)return {...s,phase:"buy",cart:""};if(!cost||cost>rest)return s;
-      const d=daily(s),all=cost===rest&&s.spree!==s.day;return {...d,phase:"buy",cart:"",buys:[...s.buys,{t:s.cart,cost,day:s.day}],spree:all?s.day:s.spree,gold:d.gold+give(haul(s).length+1)+(all?SPREE:0)};}
+      const all=cost===rest&&s.spree!==s.day;return {...s,phase:"buy",cart:"",buys:[...s.buys,{t:s.cart,cost,day:s.day}],spree:all?s.day:s.spree,gold:s.gold+give(haul(s).length+1)+(all?SPREE:0)};}
     case "no:enter":{const no=e.text.trim();return no?roll(s,{...s.w,no,id:number()}):s;}
     case "feel:enter":return roll(s,{...s.w,from:s.sel});
     case "want:enter":{const want=e.text.trim();return want?roll(s,{...s.w,want}):s;}
-    case "spoke:enter":{const t=e.text.trim();if(!t)return s;const n=s.w.spokes.length+1,paid=n>s.w.peak?lap(n):0,d=daily(s);
-      return roll({...d,gold:d.gold+paid,sel:s.w.from},{...s.w,spokes:[...s.w.spokes,{t,paid}],peak:Math.max(s.w.peak,n)});}
+    case "spoke:enter":{const t=e.text.trim();if(!t)return s;const n=s.w.spokes.length+1,paid=n>s.w.peak?lap(n):0;
+      return roll({...s,gold:s.gold+paid,sel:s.w.from},{...s.w,spokes:[...s.w.spokes,{t,paid}],peak:Math.max(s.w.peak,n)});}
     case "spoke:move":if(e.by<1)return s;return roll(s,s.w.spokes.length?{...s.w,spokes:s.w.spokes.slice(0,-1)}:{...s.w,want:""});
     case "after:enter":{const{no,want,from,spokes,id}=s.w,wheels=[...s.wheels,{no,want,from,to:s.sel,day:s.day,...id&&{id}}];
-      s=daily(s);return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want,id:id??0}))]};}
+      return {...s,phase:"stacked",w:null,wheels,gold:s.gold+bonus(wheelsToday(s)+1),past:[...s.past,...spokes.map(c=>({t:c.t,level:s.sel,held:true,day:s.day,want,id:id??0}))]};}
     case "stacked:enter":return roll(s,blank);
     case "title:move":case "checkin:move":case "feel:move":case "after:move":return {...s,sel:clamp(s.sel+e.by,1,N)};
     case "title:enter":return {...s,phase:"link",level:s.sel,start:s.sel,chain:[],checked:0,beats:0,trail:[{level:s.sel,at:0}],starts:[...s.starts,s.sel].slice(-10)};
     case "link:enter":{const t=e.text.trim();if(!t)return s;const deep=depth(s),paid=pay(s.chain.length+1,deep),chain=[...s.chain,{t,level:s.level,held:false,deep,paid}];
-      s=daily(s);
       return {...s,chain,gold:s.gold+paid,best:Math.max(s.best,chain.length),phase:chain.length%CHECK?"link":"checkin",sel:s.level};}
     case "checkin:enter":return {...s,phase:"link",level:s.sel,checked:s.chain.length,trail:[...s.trail,{level:s.sel,at:s.chain.length}]};
     case "link:beat":{const due=s.chain.filter(c=>!c.held).length;if(!due)return s;const beats=s.beats+1;
@@ -372,7 +390,7 @@ function merge(base,mine,theirs){
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
   return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),buys:[...theirs.buys,...extra(mine.buys,base.buys,JSON.stringify)],spree:mine.spree>theirs.spree?mine.spree:theirs.spree,spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...mine.past,...told,...lost],
-    wheels:[...theirs.wheels.filter(o=>!twice||o!==theirsFull),...news(mine)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,
+    wheels:[...theirs.wheels.filter(o=>!twice||o!==theirsFull),...news(mine)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,won:[...new Set([...mine.won,...theirs.won])].sort().slice(-60),
     phase:!moved?mine.phase:w?lacks(w):"home"};
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
@@ -384,6 +402,8 @@ function tidy(s){
   const clean=fresh(),num=(k,ok=isNum)=>{if(ok(s[k]))clean[k]=s[k];},below=n=>v=>Number.isInteger(v)&&v>=0&&v<n;
   for(const k of["gold","best","days","beats","checked","spot"])num(k);for(const k of["sel","level","start"])num(k,isLevel);num("day",isDay);num("played",isDay);num("spree",isDay);num("cart",isText);num("menu",below(6));num("row",below(4));num("pick",below(WARDROBE.length));
   clean.chain=rows(s.chain,ENTRY,"t");clean.past=rows(s.past,ENTRY,"t");clean.trail=rows(s.trail,{level:isLevel,at:isNum},"level","at");clean.wheels=rows(s.wheels,TURNED,"from","to");clean.mat=rows(s.mat,THING,"t","by");clean.buys=rows(s.buys,BOUGHT,"t","cost","day");
+  /* saves from before the mission only know how many days in a row it was */
+  if(Array.isArray(s.won))clean.won=s.won.filter(d=>d&&isDay(d)).slice(-60);else if(clean.played)for(let d=clean.played,n=Math.min(clean.days,60);n>0;n--,d=before(d))clean.won.unshift(d);
   clean.starts=Array.isArray(s.starts)?s.starts.filter(isLevel):[];const known=new Set(WARDROBE.map(i=>i.id));clean.owned=Array.isArray(s.owned)?s.owned.filter(o=>known.has(o)):[];
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
@@ -699,14 +719,26 @@ function hints(note,...keys){
   $("help").innerHTML=phone.matches?note:[...keys.map(([ks,label])=>ks.map(K).join(" ")+" "+label),note].filter(Boolean).join("&emsp;");
   $("keys").innerHTML=keys.flatMap(([ks,label])=>ks.map(k=>ks.length>1?`<button class="step" data-do="${DO[k][1]}" aria-label="${DO[k][0]}">${k}</button>`:`<button class="${k==="Enter"?"main":""}" data-do="${DO[k][1]}">${label[0].toUpperCase()+label.slice(1)}</button>`)).join("");
 }
+/* the mission: a swirl that fills from the middle, and turns all gold when he is in the vortex */
+const SWIRL="M"+Array.from({length:61},(_,i)=>{const a=i/60*Math.PI*5,r=1+i/60*9.5;return`${(12+Math.cos(a)*r).toFixed(1)} ${(12+Math.sin(a)*r).toFixed(1)}`;}).join("L"),FLAME='<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12.5 1c1 4.5 7.5 7.5 7.5 14.5a8 8 0 0 1-16 0c0-3.5 1.8-5.5 3.2-7 .3 2 1 3 2.1 3.5C9 8 10 4 12.5 1z"/></svg>';
+const swirl=(part,now="")=>`<svg class="swirl ${part>=1?"full":now}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SWIRL}"/><path d="${SWIRL}" pathLength="1" style="stroke-dasharray:${part} 2"/></svg>`;
+const NEAR={climb:s=>Math.max(Math.min(1,s.chain.length/CHECK)/2,s.checked?(N-s.level)/(N-EDGE+FLY-1):0),wheel:s=>spun(s)/SPOKES,mat:s=>handed(s)/HANDS,rich:s=>spentPart(s)},AIM={climb:()=>"Climb into the vortex",wheel:()=>"Finish this wheel",mat:s=>`Hand over ${HANDS} things, ${handed(s)} so far`,rich:()=>"Spend all of today's money"};
+/* how close he is: in the game he plays, or on the start screen in the one where he got furthest */
+const nearly=s=>s.played===s.day?1:Math.min(.95,ph(s)==="home"?Math.max(...Object.values(NEAR).map(f=>f(s))):NEAR[gameOf(s)](s));
+function aim(s){
+  const box=$("goal"),part=nearly(s);box.hidden=ph(s)==="home";document.body.dataset.mission=Math.round(part*100);if(!box.firstChild)box.innerHTML=swirl(0)+"<span></span>";
+  const[art,text]=box.children;art.classList.toggle("full",part>=1);art.lastElementChild.style.strokeDasharray=`${part} 2`;text.textContent=part>=1?`Mission done. Day ${s.days}`:AIM[gameOf(s)](s);box.setAttribute("aria-label",part>=1?text.textContent:`Today's mission: ${text.textContent}`);
+}
 function week(s){
-  const run=streak(s),done=s.played===s.day,at=done?run:run+1,from=Math.floor((at-1)/7)*7,prize=WARDROBE.find(w=>w.days>=at&&!s.owned.includes(w.id));
-  return Array.from({length:7},(_,i)=>`<i class="${from+i<run?"on":from+i===run&&!done?"now":""}"></i>`).join("")+`<span>${done?`Day ${run} done. Tomorrow pays ${gift(run+1)}`:`Day ${at}. Your first statement pays ${gift(at)}`}${prize?`. ${prize.name} on day ${prize.days}`:""}</span>`;
+  const run=streak(s),done=s.played===s.day,at=done?run:run+1,days=[s.day||today()],prize=WARDROBE.find(w=>w.days>=at&&!s.owned.includes(w.id));
+  while(days.length<7)days.unshift(before(days[0]));
+  return `<b class="run${done?" lit":""}">${FLAME}Day ${at}</b>`+days.map((d,i)=>i<6?swirl(s.won.includes(d)?1:0):swirl(nearly(s),"now")).join("")+`<span>${done?`Mission done. Tomorrow pays ${gift(run+1)}`:`Today's mission: get into the vortex in any game. Pays ${gift(at)}`}${prize?`. ${prize.name} on day ${prize.days}`:""}</span>`;
 }
 const dayName=day=>!day?"Earlier":day===S.day?"Earlier today":day===before(S.day)?"Yesterday":new Date(day+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const recap=l=>`${dayName(l.day)}: ${l.n} ${l.n===1?"statement":"statements"}, ${name(l.from)} to ${name(l.to)}. All saved. Today starts fresh`;
 function paint(){
   if(picked&&picked!==S.phase)picked="";
+  aim(S);
   const s=S,choosing=chooses(s),typing=writes(s),turn=wheeling(s),n=s.chain.length,d=document.body.dataset;
   d.phase=s.phase;d.inside=inside(s);d.depth=depth(s);d.level=s.level;d.links=n;d.gold=s.gold;d.owned=s.owned.length;d.days=s.days;d.spokes=s.w?.spokes.length??0;d.wheels=s.wheels.length;d.game=gameOf(s);d.handed=handed(s);d.bought=s.buys.length;d.wallet=wallet(s);d.typing=typing;d.over=canRestart(s);d.pick=unpicked(s);d.scale=["home","mat","buy","price"].includes(ph(s))||turn&&!choosing?"off":"on";placemat(s);const nextPower=POWERS.find(([at])=>at>n);$("power").textContent=buying(s)?"Pretend money. Spend it all, more comes tomorrow":matting(s)?"Everything you hand over pays gold dust":rolling(s)?`Finish a wheel for ${bonus(wheelsToday(s)+1)} extra dust`:nextPower?`${nextPower[0]-n} more for ${nextPower[1]}`:"Every power is yours";
   [...list.children].forEach((li,i)=>{li.classList.toggle("here",turn?s.phase==="after"&&i+1===s.w.from:i+1===s.level&&ph(s)!=="title");li.setAttribute("aria-selected",choosing&&!unpicked(s)&&i+1===s.sel);});
@@ -714,7 +746,7 @@ function paint(){
   const deep=depth(s);
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. Dust ×${1+deep}`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=s.phase==="checkin"&&n%CHECK===0?CHECK:n%CHECK;
-  $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s):s.phase==="mat"?`<span style="margin:0">${phone.matches?`Next one pays ${give(handed(s)+1)}`:`${handed(s)} handed over today. The next one pays ${give(handed(s)+1)}`}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. Next one pays ${give(haul(s).length+1)}${s.spree===s.day||phone.matches?"":`, spending it all pays ${SPREE} more`}`:`You spent ${money(haul(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>Next pays ${pay(n+1,deep)}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?`. Come back tomorrow for ${gift(s.days+1)} dust`:""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`);
+  $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${s.gold} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s):s.phase==="mat"?`<span style="margin:0">${phone.matches?`Next one pays ${give(handed(s)+1)}`:`${handed(s)} handed over today. The next one pays ${give(handed(s)+1)}`}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. Next one pays ${give(haul(s).length+1)}${s.spree===s.day||phone.matches?"":`, spending it all pays ${SPREE} more`}`:`You spent ${money(haul(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}${spun(s)<s.w.peak?". This spot was already paid":`. Next pays ${lap(spun(s)+1)}`}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${bonus(wheelsToday(s)+1)}`:s.phase==="spoke"?"":`Finishing this wheel pays ${bonus(wheelsToday(s)+1)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>Next pays ${pay(n+1,deep)}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?s.played===s.day?`. Come back tomorrow for ${gift(s.days+1)} dust`:". Today's mission is still open":""}${typing?`, check-in in ${CHECK-done}. Next pays ${pay(n+1,deep)}`:""}</span>`);
   $("say").hidden=!typing;if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("thought").inputMode=s.phase==="price"?"decimal":"text";$("leap").textContent=s.phase==="mat"?"Hand over":s.phase==="price"?"Buy it":s.phase==="buy"?"Next":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
@@ -780,12 +812,12 @@ function send(e){
   /* the first arrow only shows where he is, the next ones move */
   if(e.type==="move"&&unpicked(S)){picked=S.phase;rung(S.sel,true);return paint();}
   const was=S;S=step(S,e);
-  if(S===was){if(S.phase==="shop"&&e.type==="enter"){bell(-5,0,.2);const it=WARDROBE[S.pick];toast(it.days?`Play ${it.days} days in a row and it's his`:`${it.price-S.gold} more dust and it's his`);}return;}
-  if(S.played!==was.played&&S.played===S.day){const g=gift(S.days),won=WARDROBE.find(w=>w.days&&S.owned.includes(w.id)&&!was.owned.includes(w.id));setTimeout(()=>{toast(`Day ${S.days} in a row! ${g} dust for you${won?`, and a ${won.name.toLowerCase()}`:""}`,5000);payout(g);tune([0,4,7,12,16,19,24],.1,.2,2);world?.pop(V.n,120);},1900);}
+  if(S===was){if(S.phase==="shop"&&e.type==="enter"){bell(-5,0,.2);const it=WARDROBE[S.pick];toast(it.days?`Finish the mission ${it.days} days in a row and it's his`:`${it.price-S.gold} more dust and it's his`);}return;}
+  if(S.played!==was.played&&S.played===S.day){const g=gift(S.days),won=WARDROBE.find(w=>w.days&&S.owned.includes(w.id)&&!was.owned.includes(w.id));setTimeout(()=>{toast(`Mission done! Day ${S.days}. ${g} dust for you${won?`, and a ${won.name.toLowerCase()}`:""}`,5000);payout(g);V.joy=1;V.gust=2;$("goal").animate([{transform:"scale(1)"},{transform:"scale(1.35) rotate(-20deg)"},{transform:"none"}],{duration:900,easing:"ease-in-out"});tune([0,4,7,12,16,19,24],.1,.2,2);world?.pop(V.n,120);},S.wheels.length>was.wheels.length?4600:S.spree!==was.spree?3600:1900);}
   if(was.phase==="shop"&&S.owned.length>was.owned.length){settle();toast(`${WARDROBE[S.pick].name} is his forever`);tune([0,4,7,12,16,19],.08,.24,1.8);V.joy=1;V.gust=1.4;world?.pop(V.n,160);}
   else if(was.phase==="shop"&&S.phase==="shop")bell(e.type==="enter"?12:CLIMB[S.pick%5]+5,0,.2,.8);
   const can=s=>WARDROBE.filter(w=>!w.days&&w.price<=s.gold&&!s.owned.includes(w.id)).at(-1);
-  if(S.gold>was.gold&&can(S)&&can(S)!==can(was)){const it=can(S);setTimeout(()=>toast(`You can afford the ${it.name.toLowerCase()}. ${phone.matches?"Open the wardrobe":"Press ← with an empty box"}`),5200);}
+  if(S.gold>was.gold&&can(S)&&can(S)!==can(was)){const it=can(S);setTimeout(()=>toast(`You can afford the ${it.name.toLowerCase()}. ${phone.matches?"Open the wardrobe":"Press ← with an empty box"}`),S.played!==was.played?9800:5200);}
   save();if(cloud.is!=="off")later();
   if(S.chain.length>was.chain.length){sing(S.chain.length,S.chain.at(-1).deep);const run=S.chain.length-1-S.chain.findLastIndex(c=>!c.deep),power=POWERS.find(([at])=>at===S.chain.length),gift=S.chain.length%10?"":`, and ${S.chain.length*10} extra dust`,r=power?`${S.chain.length} statements. He gets ${power[1]}${gift}`:gift?`${S.chain.length} statements${gift}`:(run&&run%5===0?`${run} in a row in the vortex. Keep going`:"");if(r)setTimeout(()=>toast(r),1300);}
   if(e.type==="move"&&was.phase!=="shop"&&S.sel!==was.sel){const up=S.sel<was.sel;rung(S.sel,up);if(up)world?.pop(V.n,9);$("s"+S.sel).animate([{transform:`translateY(${up?9:-9}px) scale(1.06)`},{transform:"none"}],{duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});}
