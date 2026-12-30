@@ -680,7 +680,7 @@ const WHEEL_ASK={
   after:(s,full)=>{const up=s.w.from-s.sel;if(unpicked(s))return[`The wheel is full. How does it feel now? ${PICK()}`,`You started at ${name(s.w.from)}.`,[["↑","↓"],"pick a feeling"]];return[`The wheel is full. How does it feel now? ${full}`,up>0?`Up ${up} from ${name(s.w.from)}.`:up?"Lower is fine too. The wheel still counts.":"Same place is fine. The wheel still counts.",[["↑","↓"],"choose"],[["Enter"],"stack it"]];},
   stacked:s=>{const w=s.wheels.at(-1),up=w.from-w.to;return[`${name(w.from)} to ${name(w.to)}${up>0?`, up ${up}`:""}. ${times(s.wheels.length,"wheel","wheels")} in your tower`,w.want,[["Enter"],"another wheel"]];},
 };
-const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"],"Shift Enter":["","keep"],N:["","new"]};
+const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"],"Ctrl Enter":["","keep"],N:["","new"]};
 /* keys to press on a computer, buttons to tap on a phone */
 const plain=t=>{const el=document.createElement("i");el.textContent=t;return el.innerHTML;};
 function hints(note,...keys){
@@ -718,10 +718,10 @@ function paint(){
   if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";const going=!!s.w?.no;hints("",...(phone.matches?[]:[[["←","→"],"choose"],[["Enter"],s.menu>2?"open":going&&s.menu===1?"carry on with this wheel":"play"]]),...(going&&(phone.matches||s.menu===1)?[[["N"],"start a new wheel"]]:[]));}
   if(s.phase==="settings"){games(s);$("ask").textContent="Settings";hints(plain(account()),[["←","→"],"choose"],[["Enter"],"change"],[["Esc"],"back"]);}
   if(WHEEL_ASK[s.phase]){const[ask,note,...keys]=WHEEL_ASK[s.phase](s,full);$("ask").textContent=ask;
-    hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,...(canRestart(s)&&!phone.matches?[[["Shift Enter"],"start over"]]:[]),[["Esc"],"games"]);}
+    hints(plain(note),...(typing&&!phone.matches?[[["Enter"],s.phase==="spoke"?"stick it on":"next"]]:[]),...lift,...keys,...(canRestart(s)&&!phone.matches?[[["Ctrl Enter"],"start over"]]:[]),[["Esc"],"games"]);}
   if(s.phase==="mat"&&phone.matches){$("ask").textContent="What can the Universe take care of?";hints("",[["Esc"],s.spot?"back":"games"]);}
   else if(s.phase==="mat"){const it=onMat(s)[s.spot-1];$("ask").textContent=it?it.t:"What can the Universe take care of?";
-    hints("",...it?[[["Enter"],"hand it over"],[["Shift Enter"],`I did it, ${DID} dust`]]:[[["Enter"],"hand it over"],[["Shift Enter"],"I'll do it today"]],...(onMat(s).length?[[["↑","↓"],"pick one"]]:[]),[["Esc"],it?"back":"games"]);}
+    hints("",...it?[[["Enter"],"hand it over"],[["Ctrl Enter"],`I did it, ${DID} dust`]]:[[["Enter"],"hand it over"],[["Ctrl Enter"],"I'll do it today"]],...(onMat(s).length?[[["↑","↓"],"pick one"]]:[]),[["Esc"],it?"back":"games"]);}
   if(s.phase==="title"){$("ask").textContent=`Where are you right now? ${full}`;hints(s.best?`Longest chain: ${s.best}`:"",[["↑","↓"],"choose honestly"],[["Enter"],"start climbing"],[["Esc"],"games"]);}
   if(s.phase==="checkin"){const up=s.level-s.sel;$("ask").textContent=`Check in. How do you feel now? ${full}`;hints(up===0?"Same place is fine.":up>0?`Up ${up}. Relief counts.`:"Lower is fine too. You keep every stair.",[["↑","↓"],"choose"],[["Enter"],"confirm"]);}
   if(s.phase==="link"){$("ask").textContent=SAY;hints("",...(phone.matches?[]:[[["Enter"],"leap"]]),...lift,[["Esc"],"finish"]);}
@@ -863,7 +863,7 @@ function restart(){
   sure=setTimeout(unsure,4000);document.body.dataset.sure=true;bell(0,0,.2);toast(phone.matches?"Start over? Tap again":"Start over? Press it again",4000);
 }
 addEventListener("pointerdown",e=>{if(sure&&!e.target.closest("[data-do=over]"))unsure();},true);
-addEventListener("keydown",e=>{if(sure&&e.key!=="Shift"&&!(e.shiftKey&&e.key==="Enter"))unsure();},true);
+addEventListener("keydown",e=>{if(sure&&e.key!=="Control"&&e.key!=="Meta"&&!((e.ctrlKey||e.metaKey)&&e.key==="Enter"))unsure();},true);
 let lastEnter=0,lastKey=Date.now();
 function enter(type="enter"){if(sure)unsure();const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=$("thought").value;
   if(mic){if(!mic.writing||!text.trim())return void(mic.writing||dictate());deaf();}
@@ -930,9 +930,10 @@ addEventListener("keydown",e=>{
   const idle=Date.now()-lastKey;lastKey=Date.now();if(idle>18e5&&morning()){e.preventDefault();return;}
   if(opened()){if(e.key==="Escape"){e.preventDefault();turn(false);}return;}
   V.quiet=0;if(e.key!=="Escape"){wake();if(songs&&!tube&&e.key!=="Tab")spin();}
-  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  const ctrl=e.ctrlKey||e.metaKey;
+  if(e.isComposing||e.altKey||(ctrl&&e.key!=="Enter"))return;
   const typing=writes(S);
-  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&e.shiftKey&&!mic&&canRestart(S)&&!(typing&&$("thought").value.trim()))restart();else if(!e.repeat)enter(e.shiftKey&&S.phase==="mat"?"keep":"enter");}
+  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&ctrl&&!mic&&canRestart(S)&&!(typing&&$("thought").value.trim()))restart();else if(!e.repeat)enter(ctrl&&S.phase==="mat"?"keep":"enter");}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value)||S.phase==="mat"&&$("thought").value)return;send({type:"move",by:e.key==="ArrowUp"?-1:1});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(S.phase==="home"&&S.w?.no&&!e.repeat&&e.key.toLowerCase()==="n"){e.preventDefault();anewWheel();}

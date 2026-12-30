@@ -544,7 +544,7 @@ const scenes = {
     assert.deepEqual([await list("theirs"), await gold()], [["find a great dentist"], 10], "handing over pays");
     for (const n of [1, 2, 3, 4]) { await g.shot(`mat-throw-${n}`); await g.page.waitForTimeout(220); }
     await g.page.keyboard.type("answer the one email");
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     assert.deepEqual([await list("mine"), await gold()], [["answer the one email"], 10], "what he keeps does not pay");
     for (const t of ["the parking spot", "a new client <b>soon</b>", "sort out the taxes", "the right words for the talk"]) await g.say(t);
     assert.equal(await gold(), 50);
@@ -557,7 +557,7 @@ const scenes = {
     await g.page.locator("#thought").fill("");
     for (let i = 0; i < 9 && (await ask()) !== "answer the one email"; i++) await g.press("ArrowDown");
     await fits(g, "mat-pick");
-    assert.match(await g.page.locator("#help").textContent(), /hand it over.*I did it, 10 dust/);
+    assert.match(await g.page.locator("#help").textContent(), /hand it over.*Ctrl Enter.*I did it, 10 dust/);
     await g.press("Enter");
     assert.deepEqual([(await list("mine")).length, (await list("theirs")).length, await gold()], [0, 6, 65], "his own thing can be handed over after all, and the sixth pays more");
     await g.press("ArrowDown");
@@ -572,12 +572,12 @@ const scenes = {
     for (let i = 0; i < 12; i++) await g.say(`thing number ${i + 1} that goes to the Universe and is a little longer`);
     const had = await gold();
     await g.page.keyboard.type("water the plants");
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     await g.press("ArrowDown");
     assert.equal(await ask(), "water the plants");
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     assert.deepEqual([await g.page.locator("#mat section[aria-labelledby=mine] .did").allTextContents(), await gold()], [["water the plants"], had + 10], "his own thing is crossed off on his side");
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     assert.equal(await gold(), had + 10, "only once");
     await g.shot("mat-did");
     await g.press("ArrowDown", 9);
@@ -940,13 +940,13 @@ const scenes = {
     await g.say("one mail at a time");
     await g.page.waitForTimeout(1500);
     await g.page.keyboard.type("half");
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "2"], "with words in the box they are sent, as ever");
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "2"], "one press only asks");
     await g.shot("wheel-over-ask");
     const kept = (await g.d()).gold;
-    await g.press("Shift+Enter");
+    await g.press("Control+Enter");
     await g.shot("wheel-over-done");
     assert.deepEqual([(await g.d()).phase, (await g.d()).spokes, (await g.d()).gold], ["no", "0", kept], "the second press gives a fresh wheel");
     assert.ok((await saved()).past.some((c) => c.t === "one mail at a time"), "and keeps the statements");
