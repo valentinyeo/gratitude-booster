@@ -257,7 +257,7 @@ body[data-low=true] #ask{font-size:17px}
 body[data-low=true][data-typing=true] #ask{font-size:15px}
 body[data-tiny=true] #map{display:none}
 }
-@media (max-width:380px){body[data-over=true] #bar [data-do=shop]{display:none}}
+@media (max-width:380px){#pips{column-gap:4px}#pips .swirl{width:19px;height:19px}.run{font-size:19px}body[data-over=true] #bar [data-do=shop]{display:none}}
 @media (max-width:340px){#log,#bar{gap:4px}#goal{width:40px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:6px;font-size:15px}}
 @media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{flex-direction:row}body[data-phase=home] #games button{flex:1}}
@@ -414,7 +414,7 @@ function tidy(s){
 }
 const KEY="climb-prototype-2";
 let S=fresh();
-try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};S=tidy(S);}catch{S=fresh();}
+try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved,won:saved.won};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};S=tidy(S);}catch{S=fresh();}
 const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}keepSync();};
 /* ---------- the online save: this browser first, then his account ---------- */
 const SYNC="climb-sync",OLD="https://yeoux.net/wireframes/865ae042-climb.html";
@@ -732,7 +732,7 @@ function aim(s){
 function week(s){
   const run=streak(s),done=s.played===s.day,at=done?run:run+1,days=[s.day||today()],prize=WARDROBE.find(w=>w.days>=at&&!s.owned.includes(w.id));
   while(days.length<7)days.unshift(before(days[0]));
-  return `<b class="run${done?" lit":""}">${FLAME}Day ${at}</b>`+days.map((d,i)=>i<6?swirl(s.won.includes(d)?1:0):swirl(nearly(s),"now")).join("")+`<span>${done?`Mission done. Tomorrow pays ${gift(run+1)}`:`Today's mission: get into the vortex in any game. Pays ${gift(at)}`}${prize?`. ${prize.name} on day ${prize.days}`:""}</span>`;
+  return `<b class="run${done?" lit":""}">${FLAME}Day ${at}</b>`+days.map((d,i)=>i<6?swirl(s.won.includes(d)?1:0):swirl(nearly(s),"now")).join("")+`<span>${done?`Mission done. Tomorrow pays ${gift(run+1)}`:`Today's mission: get into the vortex${phone.matches?"":" in any game"}. Pays ${gift(at)}`}${prize?`. ${prize.name} on day ${prize.days}`:""}</span>`;
 }
 const dayName=day=>!day?"Earlier":day===S.day?"Earlier today":day===before(S.day)?"Yesterday":new Date(day+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const recap=l=>`${dayName(l.day)}: ${l.n} ${l.n===1?"statement":"statements"}, ${name(l.from)} to ${name(l.to)}. All saved. Today starts fresh`;

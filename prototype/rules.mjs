@@ -395,14 +395,14 @@ const breaks = [
   ['case "spoke:new":', "", /starting over gives/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
-  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays/],
+  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays|only counts once/],
   ["if(!due)return s;", "", /a stair turns gold once/],
   ["HELD_PAY*due", "HELD_PAY", /a beat pays every statement/],
   ['case "link:esc":', 'case "link:move":return {...s,phase:"checkin"};case "link:esc":', /only on every fifth|read back exactly/],
-  ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in/],
+  ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in|no second day gift/],
   ["*(1+deep)", "", /by chain and by depth/],
-  ["CHECK=5", "CHECK=6", /every fifth/],
-  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale/],
+  ["CHECK=5", "CHECK=6", /every fifth|remembered/],
+  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts once/],
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
 ];
 const wrong = [];

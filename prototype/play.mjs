@@ -144,6 +144,8 @@ const fits = async (g, name) => {
       const room = box(document.getElementById("dock")).top - box(document.getElementById("log")).bottom;
       if (room < 90) out.push(`only ${room} left for the world`);
     } else if (box(document.getElementById("stage")).height < 90) out.push("no room left for the world");
+    const row = [...document.querySelectorAll("#pips .swirl")].filter(seen).map((e) => box(e));
+    if (row.some((b) => Math.abs(b.top + b.height / 2 - row[0].top - row[0].height / 2) > 4)) out.push("the seven days don't fit on one line");
     return out;
   });
   assert.deepEqual(bad, [], name);
