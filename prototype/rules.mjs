@@ -57,7 +57,7 @@ function wheel(source) {
     for (const e of moves) {
       if (s.phase === "shop" && e.type === "enter") continue; // buying is explored with the climb
       const n = step(s, e), at = `${s.phase}:${e.type}`;
-      if (["link", "mat", "buy", "nice", "topic", "box", "plan"].includes(n.phase)) continue; // the other games are explored on their own
+      if (["link", "mat", "buy", "nice", "topic", "box", "plan", "script"].includes(n.phase)) continue; // the other games are explored on their own
       assert.ok(n.sel >= 1 && n.sel <= 22, "feeling stays on the scale");
       assert.ok(n.gold >= s.gold, "a wheel never costs dust");
       assert.ok(s.wheels.every((w, i) => n.wheels[i] === w), "a finished wheel stays in the tower forever");
@@ -206,6 +206,44 @@ function lines(source) {
   return states;
 }
 
+// Scripting: every way to fill a page with short and long passages, start over and come back the next day
+function script(source) {
+  const { fresh, step, tidy, GAMES } = new Function(`${source};return{fresh,step,tidy,GAMES}`)();
+  const count = (t) => t.split(/\s+/).filter(Boolean).length, flat = (t) => t.replace(/\s+/g, " ").trim(), day = "2026-01-01";
+  const story = Array.from({ length: 13 }, (_, i) => `I wake up in room ${i} and the sea is blue.`).join(" "); // 143 words, too long for one piece
+  const texts = ["x", " by   the\nsea ", story, "word ".repeat(119), "  ", "", "a" + "b".repeat(900)];
+  const moves = [...texts.map((text) => ({ type: "enter", text })), { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "esc" }, { type: "shop" }, { type: "over" }, { type: "day", today: "2026-01-02" }];
+  const name = (s) => JSON.stringify([s.phase, s.phase === "shop" && s.back, s.day, s.played, s.past.map((p) => [p.t.length, p.day, p.old])]);
+  const start = fresh({ day, menu: GAMES.indexOf("script") }), seen = new Set([name(start)]), queue = [[start, 0]];
+  let states = 0, filled = 0;
+  for (const [s, deep] of queue) {
+    states++;
+    for (const e of moves) {
+      if (s.phase === "home" && !["enter", "day"].includes(e.type) || s.phase === "shop" && e.type === "enter") continue;
+      const n = step(s.phase === "home" ? { ...s, menu: GAMES.indexOf("script") } : s, e), more = n.past.slice(s.past.length), first = n.played === s.played ? 0 : 100 * n.days;
+      assert.ok(s.past.every((p, i) => n.past[i].t === p.t && n.past[i].day === p.day), "his page stays with his good things");
+      if (s.phase === "script" && e.type === "enter" && flat(e.text)) {
+        assert.equal(more.map((p) => p.t).join(" ").replaceAll(" ", ""), flat(e.text).replaceAll(" ", ""), "every word he said is on the page, in order");
+        if (!/\S{380}/.test(e.text)) assert.equal(more.map((p) => p.t).join(" "), flat(e.text), "no word is cut in two");
+        if (e.text === story) assert.ok(more.length > 1 && more.every((p) => p.t.endsWith(".")), "a long passage is cut after a sentence");
+        assert.ok(more.every((p) => p.g === "script" && p.day === s.day && p.held), "the page keeps his words under its own name");
+        assert.equal(n.gold - s.gold - first, more.reduce((sum, p) => sum + count(p.t), 0), "every word pays one");
+      } else assert.deepEqual([more.length, n.gold], [0, s.gold], "nothing else on the page pays");
+      assert.deepEqual(tidy(JSON.parse(JSON.stringify(n))).past, JSON.parse(JSON.stringify(n.past)), "a long passage survives a reload");
+      if (e.type === "over" && s.phase !== "shop") assert.ok(!n.past.some((p) => !p.old && p.day === n.day), "starting over gives a blank page");
+      if (e.type === "esc" && s.phase === "script") assert.equal(n.phase, "home", "Esc leaves the page");
+      const full = n.past.filter((p) => p.day === n.day).reduce((sum, p) => sum + count(p.t), 0) >= 250;
+      assert.equal(n.played === n.day, full, "250 words in one day are a page, and the mission of the day");
+      if (full) filled++;
+      if (deep === 5 || seen.has(name(n))) continue;
+      seen.add(name(n));
+      queue.push([n, deep + 1]);
+    }
+  }
+  assert.ok(filled > 0, "a page can be filled");
+  return states;
+}
+
 // Two devices start from the same save and each play on without the other. Every pair of plays is combined, in both directions
 function devices(source) {
   const { fresh, step, merge, lacks, tidy, wallet } = new Function(`${source};return{fresh,step,merge,lacks,tidy,wallet}`)();
@@ -220,13 +258,14 @@ function devices(source) {
     fresh({ ...today, phase: "price", cart: "c", buys: [{ t: "b", cost: 5, day: "2026-01-01" }, { t: "b", cost: 5, day: "2026-01-02" }], gold: 100 }),
     fresh({ ...today, phase: "feels", topic: "o", cart: "c", past: [{ t: "v", day: "2026-01-02", held: true, g: "better" }], gold: 100 }),
     fresh({ ...today, phase: "plan", past: [{ t: "v", day: "2026-01-02", held: true, g: "nice" }], gold: 100 }),
+    fresh({ ...today, phase: "script", past: [{ t: "v w", day: "2026-01-02", held: true, g: "script" }], gold: 100 }),
   ];
   const plays = [[]];
   for (const p of plays) if (p.length < 4) for (const e of [x, esc, next, back, shop, beat, keep]) plays.push([...p, e]);
   const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
   let pairs = 0;
   for (const base of bases) {
-    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" || e === shop && ["mat", "price", "feels", "plan"].includes(base.phase) ? { type: "over" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" || e === shop && ["mat", "price", "feels", "plan", "script"].includes(base.phase) ? { type: "over" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
     for (const s of ends) {
       const kept = JSON.parse(JSON.stringify(s)), read = tidy(kept);
       assert.deepEqual(read, s.phase === "shop" ? kept : { ...kept, back: read.back }, "a real save is read back exactly"); // back only matters in the wardrobe
@@ -325,10 +364,10 @@ function switching(source) {
   const say = (...t) => t.map((text) => ({ type: "enter", text })), go = (to) => ({ type: "go", to }), up = { type: "move", by: -1 }, esc = { type: "esc" }, over = { type: "over" }, games = { type: "games" };
   const start = fresh({ day: "2026-01-02", sel: 9 }), of = (s) => IN[s.phase === "shop" ? s.back : s.phase];
   // something is going on in every game before he starts to switch around
-  const busy = [go(0), ...say("", "a", "b", "c", "d", "e"), go(1), ...say("n", "", "w", "s"), go(2), ...say("u"), { type: "keep", text: "m" }, go(3), ...say("boat", "400"), go(4), ...say("wish"), go(5), ...say("work", "calm"), up, go(6), ...say("cat"), go(7), ...say("lunch", "easy")].reduce(step, start);
+  const busy = [go(0), ...say("", "a", "b", "c", "d", "e"), go(1), ...say("n", "", "w", "s"), go(2), ...say("u"), { type: "keep", text: "m" }, go(3), ...say("boat", "400"), go(4), ...say("wish"), go(5), ...say("work", "calm"), up, go(6), ...say("cat"), go(7), ...say("lunch", "easy"), go(8), ...say("I wake up by the sea")].reduce(step, start);
   const words = (s) => [...s.past.map((p) => p.t), ...s.chain.map((c) => c.t), ...(s.w?.spokes ?? []).map((c) => c.t)].sort().join(), owns = (s) => JSON.stringify([s.gold, s.played, s.wheels, s.mat.map((m) => [m.t, m.by, m.done, m.on]), s.buys.map((b) => [b.t, b.cost]), words(s)]);
   const where = (s) => JSON.stringify([s.chain, s.checked, s.level, s.w, s.mat, s.buys, s.topic, s.past]);
-  assert.deepEqual([busy.chain.length, busy.checked, busy.w.spokes.length, busy.mat.length, busy.buys.length, busy.topic, busy.past.length], [5, 0, 1, 2, 1, "work", 4], "all eight games are open at once");
+  assert.deepEqual([busy.chain.length, busy.checked, busy.w.spokes.length, busy.mat.length, busy.buys.length, busy.topic, busy.past.length], [5, 0, 1, 2, 1, "work", 5], "all nine games are open at once");
   assert.equal(step({ ...busy, phase: "mat", menu: 0 }, games).menu, 2, "an older save also shows the one he left");
   const moves = [...GAMES.map((_, n) => go(n)), games, over, esc, { type: "shop" }, up, ...say("", "9")];
   const seen = new Set([JSON.stringify(busy)]), queue = [[busy, 0]];
@@ -364,7 +403,7 @@ function switching(source) {
 
 function explore(source) {
   month(source);
-  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source), "games of one line": lines(source) };
+  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source), "games of one line": lines(source), scripting: script(source) };
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
@@ -421,6 +460,11 @@ if (!process.argv[2] || !part) console.log(`ok rules, chains up to ${LONGEST}, s
 
 const breaks = [
   ["made(s,g)>=GOAL[g]", "made(s,g)>=2", /enough of them in one day/],
+  ["PAGE=250", "PAGE=120", /250 words in one day/],
+  ['amount(said,"script")', "said.length", /every word pays one/],
+  ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence/],
+  ['=>pieces(e.text)'.slice(2) + ".map", "[e.text.trim()].map", /every word he said|cut in two|cut after a sentence|survives a reload/],
+  ['case "plan:esc":case "script:esc":return', 'case "plan:esc":return', /Esc leads out|Esc leaves the page/],
   ["give(made(s,g)+1)", "give(1)", /from the sixth of the day on/],
   [",g:v=>Object.hasOwn(GOAL,v)", "", /read back exactly/],
   ["e.by<0?jot", "e.by?jot", /only a thought that feels better/],
@@ -482,7 +526,7 @@ const breaks = [
   ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
-  ["wheel\"?!!s.w?.no", "wheel\"?false", /starting over gives|all eight/],
+  ["wheel\"?!!s.w?.no", "wheel\"?false", /starting over gives|all nine/],
   ["s.chain.length%CHECK===0&&s.checked<s.chain.length", "false", /never skips a check-in/],
   ["{...s,sel:s.level,phase:s.chain", "{...s,phase:s.chain", /the feeling he left with|never skips/],
   ["on(x)?{...x,old:true}:x", "x", /clears|empty and open|money back/],

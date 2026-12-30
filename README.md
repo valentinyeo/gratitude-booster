@@ -1,6 +1,6 @@
 # Gratitude Streak
 
-Eight small gratitude games in one browser page. A little round creature climbs, flies and collects gold dust with every good thing you write down. Playable with the keyboard alone, and by touch on a phone.
+Nine small gratitude games in one browser page. A little round creature climbs, flies and collects gold dust with every good thing you write down. Playable with the keyboard alone, and by touch on a phone.
 
 The games are inspired by the processes of Abraham Hicks. This is a fan project and has no connection to Abraham-Hicks Publications.
 
@@ -14,6 +14,7 @@ The games are inspired by the processes of Abraham Hicks. This is a fan project 
 | Which feels better | Step up to a better feeling, one thought at a time |
 | Creation box | Fill a box with everything you'd love |
 | Segment intending | Say how you want the next part of your day to go |
+| Scripting | Speak or type a page of your dream life as if it is already real, and watch it appear |
 
 Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits.
 

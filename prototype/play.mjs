@@ -6,7 +6,7 @@ import { account } from "./account.mjs";
 
 mkdirSync("shots", { recursive: true });
 // A page opened as a file:// loses localStorage on about 4 reloads in 10 here, a served one on none. Always serve it.
-const online = ["save", "hear"].includes(process.argv[2]) ? await account() : null;
+const spoken = ["hear", "script", "scriptphone"].includes(process.argv[2]), online = spoken || process.argv[2] === "save" ? await account() : null;
 const server = createServer(async (q, r) => {
   if (online && q.url.startsWith("/api/")) return online.answer(q, r);
   const file = { "/app.webmanifest": "application/manifest+json", "/icon-192.png": "image/png", "/icon-512.png": "image/png" }[q.url];
@@ -18,7 +18,7 @@ const server = createServer(async (q, r) => {
 const url = "http://localhost:8123/";
 const key = "climb-prototype-2";
 // Only the full Chrome has a microphone to stand in for, the small headless one has none
-const browser = await chromium.launch({ ...(process.argv[2] === "hear" && { channel: "chromium" }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream"] });
+const browser = await chromium.launch({ ...(spoken && { channel: "chromium" }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream"] });
 const thoughts = ["warm socks", "the sun on the kitchen table", "a friend who calls back", "that long walk", "how the air smelled", "having time today", "music in the morning", "learning new things", "a good night's sleep", "everything ahead", "this very moment"];
 const stub = `window.YT = { Player: class {
   constructor(id, o) { this.log = []; window.deck = this; this.o = o; this.i = 0; setTimeout(() => o.events.onReady({ target: this }), 50); }
@@ -48,8 +48,21 @@ const brain = `window.asked = []; window.LanguageModel = {
 };`;
 const problems = [], requests = [];
 
-async function open({ youtube = false, ...options } = {}) {
+// A voice the test can start and stop, so the pauses between sentences come when it wants them
+const voice = () => {
+  localStorage.setItem("climb-moved", "1");
+  window.lines = [];
+  navigator.mediaDevices.getUserMedia = async () => {
+    const c = window.throat ??= new AudioContext(), o = c.createOscillator(), to = c.createMediaStreamDestination();
+    window.volume = c.createGain(); window.volume.gain.value = 0.3;
+    o.connect(window.volume); window.volume.connect(to); o.start();
+    window.lines.push(...to.stream.getTracks());
+    return to.stream;
+  };
+};
+async function open({ youtube = false, mic = false, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
+  if (mic) await page.addInitScript(voice);
   await page.addInitScript((k) => {
     const day = new Date().toLocaleDateString("sv");
     if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ phase: "title", wheels: [], chain: [], gold: 0, day, played: day, days: 1 }));
@@ -68,7 +81,7 @@ async function open({ youtube = false, ...options } = {}) {
   });
   if (!youtube) await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && problems.push(m.text()));
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && !(mic && /Failed to load resource/.test(m.text())) && problems.push(m.text()));
   page.on("request", (r) => requests.push(r.url()));
   const ready = () => page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.goto(url);
@@ -127,12 +140,12 @@ const fits = async (g, name) => {
     const out = [], w = innerWidth, h = innerHeight, box = (el) => el.getBoundingClientRect(), touch = matchMedia("(pointer:coarse)").matches;
     const seen = (el) => { const b = box(el), c = getComputedStyle(el); return b.width > 1 && c.visibility !== "hidden" && c.display !== "none"; };
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
-    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#gate,#purse,#goal,.run")) {
+    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#long,#page,#gate,#purse,#goal,.run")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
       if (!seen(el) || el.closest("[inert]") || document.getElementById("sheet").open && !el.closest("#sheet")) continue;
       const listed = !touch && el.closest("#mat"); // on a computer the placemat scrolls, and a mouse can hit a smaller line
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
-      if (el.scrollWidth > el.clientWidth + 1 && el.id !== "thought") out.push(`${label} is clipped`);
+      if (el.scrollWidth > el.clientWidth + 1 && !["thought", "long"].includes(el.id)) out.push(`${label} is clipped`);
       // a small looking button still has to answer a thumb that lands a little above or below it
       const hit = (dy) => { const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return top?.closest("button") === el || !!top?.closest("#card") && !el.closest("#card"); }; // an open card may lie over the notes
       if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
@@ -536,7 +549,7 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    for (const k of [...Array(8).fill("ArrowRight"), "Enter", "ArrowLeft", "Enter"]) await g.press(k);
+    for (const k of [...Array(9).fill("ArrowRight"), "Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
     await g.ready();
@@ -725,7 +738,7 @@ const scenes = {
     await g.press("ArrowLeft");
     assert.deepEqual([(await g.d()).game, await said()], ["mat", []], "the other games show his statements again");
     await g.press("ArrowRight");
-    await g.press("ArrowRight", 6);
+    await g.press("ArrowRight", 7);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Settings/);
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
     await g.seed({ ...s, day: yesterday, played: yesterday, spree: yesterday, buys: s.buys.map((b) => ({ ...b, day: yesterday })) });
@@ -921,9 +934,170 @@ const scenes = {
     await g.shot("linesphone-menu");
     assert.match(await g.page.locator("#said").textContent(), /Parts of the day.*In the box.*a puppy/, "the menu lists what he made, game by game");
   },
+  // Scripting on a computer: typed, spoken in parts, with answers that come late, in the wrong order or not at all
+  async script() {
+    const g = await open({ mic: true, permissions: ["microphone"] }), gold = async () => +(await g.d()).gold, jots = async () => +(await g.d()).jots, ask = () => g.page.locator("#ask").textContent(), box = () => g.page.locator("#long").inputValue(), page = () => g.page.locator("#page p").allTextContents(), label = () => g.page.locator("#mic span").textContent(), toast = () => g.page.locator("#toast").textContent();
+    const until = (text) => g.page.waitForFunction((t) => document.getElementById("long").value === t, text, { timeout: 30000 }), quiet = () => g.page.evaluate(() => window.lines.every((t) => t.readyState === "ended")), loud = (v) => g.page.evaluate((x) => { window.volume.gain.value = x; }, v), wait = (ms) => g.page.waitForTimeout(ms);
+    const deck = () => g.page.evaluate(() => window.deck.log.at(-1)), says = (text) => g.page.waitForFunction((t) => document.querySelector("#mic span").textContent === t, text, { timeout: 30000 });
+    await g.press("Escape");
+    await g.press("ArrowRight", 8);
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Scripting.*Speak a page of your dream life/);
+    await wait(1200);
+    await fits(g, "script-games");
+    await g.press("Enter");
+    assert.equal((await g.d()).phase, "script");
+    assert.match(await ask(), /Where do you wake up/);
+    await wait(1200);
+    await fits(g, "script-empty");
+    const first = "I wake up in my <b>blue house</b> by the sea, and my dog is already at the door.";
+    await g.say(first);
+    assert.deepEqual([await page(), await jots(), await gold(), await box()], [[first], 18, 18, ""], "every word pays one, and typed text is only ever text");
+    for (const n of [1, 2, 3]) { await g.shot(`script-first-${n}`); await wait(300); }
+    await wait(2500);
+    await fits(g, "script-one");
+    await g.page.keyboard.type("ac");
+    await g.press("ArrowLeft");
+    await g.page.keyboard.type("b");
+    assert.deepEqual([await box(), (await g.d()).phase], ["abc", "script"], "the arrows move in his text");
+    await g.press("Escape");
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /18 words on today's page/);
+    await g.page.reload();
+    await g.ready();
+    await g.press("Enter");
+    assert.equal(await box(), "abc", "what he hasn't added yet waits for him, also after a reload");
+    await g.page.locator("#long").fill("");
+    // two parts, and the answer to the first one comes last
+    online.queue.push({ text: " I fly to Japan with Anna. ", wait: 15500 }, { text: "The whole team cheers." }, { text: "" });
+    await g.press("Enter");
+    await wait(1200);
+    assert.match(await label(), /^Stop 0:0\d$/);
+    assert.equal(await deck(), "pause", "the music waits while he speaks");
+    await fits(g, "script-listening");
+    for (const n of [1, 2]) { await wait(n === 1 ? 11300 : 12300); await loud(0); await wait(900); await loud(0.3); }
+    assert.deepEqual([online.queue.length, await box()], [1, ""], "two parts are on their way while he speaks on, and none jumps the line");
+    await g.press("Enter");
+    await until("I fly to Japan with Anna. The whole team cheers.");
+    await says("Speak on");
+    assert.deepEqual([await quiet(), await deck(), await jots()], [true, "play", 18], "nothing is on the page until he adds it");
+    const got = online.sound;
+    assert.deepEqual([got.subarray(0, 4).toString(), got.readUInt32LE(24), got.length < 1_200_000], ["RIFF", 16000, true]);
+    await fits(g, "script-spoken");
+    await g.press("Enter");
+    assert.deepEqual([await jots(), (await page()).length], [28, 2]);
+    // no answer, twice. The recording is kept and sent again
+    const speak = async (...answers) => { online.queue.push(...answers); await g.press("Enter"); await wait(900); await g.press("Enter"); }, no = { status: 500 };
+    await speak(no, no);
+    await says("Try again");
+    assert.match(await toast(), /still waiting/);
+    await fits(g, "script-again");
+    online.queue.push({ text: "At last." });
+    await g.press("Enter");
+    await until("At last.");
+    await g.press("Enter");
+    await speak(no, no);
+    await says("Try again");
+    online.queue.push(no, no);
+    await g.press("Enter");
+    await says("Speak");
+    assert.match(await toast(), /got lost/, "after a second round it says so");
+    await wait(4000);
+    await speak({ text: "" });
+    await says("Speak");
+    await wait(300);
+    assert.match(await toast(), /didn't hear anything/);
+    online.out = true;
+    await speak();
+    await says("Try again");
+    assert.match(await toast(), /signed out/i);
+    online.out = false;
+    online.queue.push({ text: "Still here." });
+    await g.press("Enter");
+    await until("Still here.");
+    await g.press("Enter");
+    // leaving while he speaks keeps the words
+    online.queue.push({ text: "Said on the way out.", wait: 1500 });
+    await g.press("Enter");
+    await wait(900);
+    await g.press("Escape");
+    assert.deepEqual([(await g.d()).phase, await quiet()], ["home", true], "leaving stops the microphone");
+    await wait(3000);
+    await g.press("Enter");
+    assert.equal(await box(), "Said on the way out.", "and his words are there when he is back");
+    await g.press("Enter");
+    // a whole page
+    const story = "I have a big garden with old trees and a long table for all of my friends. We laugh until late. A red car and a boat wait outside, and next week we take a plane to a book fair in Lisbon. ";
+    await g.page.locator("#long").fill(story.repeat(6));
+    assert.match(await ask(), /whole page/);
+    await wait(400);
+    await fits(g, "script-draft-full");
+    await g.press("Enter");
+    assert.match(await toast(), /A whole page/);
+    assert.match(await ask(), /page is full/);
+    assert.ok((await page()).slice(-3).every((t) => t.endsWith(".") && t.length < 400), "a long passage lands in readable pieces");
+    await g.shot("script-full-1");
+    await wait(4500);
+    await fits(g, "script-full");
+    await g.press("ArrowLeft");
+    assert.equal((await g.d()).phase, "shop");
+    await wait(1500);
+    await fits(g, "script-wardrobe");
+    await g.press("Escape");
+    const had = await page(), dust = await gold();
+    await g.page.reload();
+    await g.ready();
+    assert.deepEqual([await page(), await gold()], [had, dust], "the page survives a reload");
+    assert.equal(await g.page.locator("#said li:not(.head)").first().textContent(), first, "the list reads from the first line down");
+    await g.press("Control+Enter", 2);
+    assert.deepEqual([await jots(), await gold()], [0, dust], "a blank page, and the dust stays");
+    await wait(1200);
+    await fits(g, "script-blank");
+  },
+  // The same by touch
+  async scriptphone() {
+    const g = await open({ mic: true, permissions: ["microphone"], viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), wait = (ms) => g.page.waitForTimeout(ms), box = () => g.page.locator("#long").inputValue(), jots = async () => +(await g.d()).jots;
+    const tap = async (q) => { await g.page.locator(q).first().tap(); await wait(400); }, says = (text) => g.page.waitForFunction((t) => document.querySelector("#mic span").textContent === t, text, { timeout: 30000 });
+    const sizes = async (name, all = [[360, 780], [360, 416], [320, 568], [839, 412], [412, 839]]) => { for (const [width, height] of all) { await g.page.setViewportSize({ width, height }); await wait(600); await fits(g, `scriptphone-${name}-${width}x${height}`); } };
+    await tap("#back");
+    await sizes("games", [[320, 568], [839, 412], [740, 360], [412, 839]]);
+    await tap("#games [data-n='8']");
+    assert.equal((await g.d()).phase, "script");
+    assert.notEqual(await g.page.evaluate(() => document.activeElement.id), "long", "the keyboard stays away until he wants it");
+    await wait(1200);
+    await sizes("empty");
+    online.queue.push({ text: "I wake up in a white house by the sea. My dog is already at the door, and there is fresh coffee on the table.", wait: 800 });
+    await tap("#mic");
+    await wait(1200);
+    await sizes("listening", [[360, 416], [412, 839]]);
+    await tap("#mic");
+    await says("Speak on");
+    assert.deepEqual([(await box()).length > 80, await jots()], [true, 0]);
+    await sizes("spoken");
+    online.queue.push({ text: "Then I paint." });
+    await tap("#mic");
+    await wait(900);
+    await tap("#mic");
+    await says("Speak on");
+    assert.match(await box(), /table\. Then I paint\.$/, "he can speak on before he adds it");
+    await tap("#leap");
+    assert.deepEqual([await box(), await jots()], ["", 28]);
+    await wait(3000);
+    await sizes("page");
+    await tap("#keys [data-do=read]");
+    assert.match(await g.page.locator("#sheet").textContent(), /My dream life.*white house.*Then I paint/);
+    await sizes("read", [[320, 568], [412, 839]]);
+    await tap("#sheet .shut");
+    await tap("#mic");
+    await wait(700);
+    await tap("#bar [data-do=panel]");
+    assert.equal(await g.page.evaluate(() => window.lines.every((t) => t.readyState === "ended")), true, "the menu stops the microphone");
+    await fits(g, "scriptphone-menu");
+    await tap("#tabs [data-side=said]");
+    assert.match(await g.page.locator("#said").textContent(), /My dream life.*white house/);
+    await g.shot("scriptphone-list");
+  },
   // Leaving, coming back and starting over in the middle of every game, on a computer
   async switch() {
-    const g = await open(), names = ["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan"];
+    const g = await open(), names = ["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan", "script"];
     const games = "#top [data-do=games]", over = g.page.locator("#over"), gold = async () => +(await g.d()).gold, card = () => g.page.locator("#games [aria-pressed=true]").textContent(), saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
     const go = async (name) => {
       if ((await g.d()).phase !== "home") { await g.page.locator(games).click(); await g.page.waitForTimeout(260); }
@@ -983,6 +1157,7 @@ const scenes = {
       better: async () => { await g.say("my work"); await g.say("I like my team"); await g.press("ArrowUp"); },
       box: async () => { await g.say("a piano"); await g.say("a red bike"); },
       plan: async () => { await g.say("lunch"); await g.say("easy"); },
+      script: async () => { await g.say("I wake up by the sea."); await g.say("My dog runs ahead."); },
     };
     const left = { wheel: async () => (await g.d()).spokes, mat: () => g.page.locator("#mat li:not(.none)").count(), rich: async () => 1000 - (await g.d()).wallet };
     for (const [name, act] of Object.entries(fill)) {
@@ -1002,7 +1177,7 @@ const scenes = {
       assert.deepEqual([await things(), (await g.d()).game, await gold(), await over.isVisible()], [0, name, had, false], `${name} starts over and keeps the dust`);
     }
     const s = await saved();
-    for (const t of ["I have time", "the sun came out", "I like my team", "a piano", "lunch: easy", ...thoughts.slice(0, 6)]) assert.ok(s.past.some((c) => c.t === t), `${t} is kept`);
+    for (const t of ["I have time", "the sun came out", "I like my team", "a piano", "lunch: easy", "My dog runs ahead.", ...thoughts.slice(0, 6)]) assert.ok(s.past.some((c) => c.t === t), `${t} is kept`);
     assert.deepEqual([s.buys.length, s.mat.length], [1, 3], "so is what he bought and handed over");
     // by keyboard: from the choice of games, and from inside
     await go("nice");
@@ -1028,7 +1203,7 @@ const scenes = {
     await tap("#keys [data-do=enter]");
     for (const t of thoughts.slice(0, 3)) await type(t);
     await tap(menu);
-    assert.equal(await g.page.locator("#pick button").count(), 8, "the menu opens with all eight games");
+    assert.equal(await g.page.locator("#pick button").count(), 9, "the menu opens with all nine games");
     assert.match(await g.page.locator("#pick [aria-pressed=true]").textContent(), /Gratitude streak.*Carry on: 3 statements/);
     for (const [width, height] of [[320, 568], [360, 640], [360, 780], [839, 412], [740, 360], [412, 839]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(400); await fits(g, `switchphone-menu-${width}x${height}`); }
     await tap("#pick [data-n='2']");

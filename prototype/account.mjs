@@ -14,6 +14,11 @@ export async function account() {
   const cohere = async (u, { headers, body }) => {
     online.asked = [headers.authorization, body.get("model"), body.get("language")];
     online.sound = Buffer.from(await body.get("file").arrayBuffer());
+    const next = online.queue.shift();
+    if (next) {
+      await new Promise((ok) => setTimeout(ok, next.wait ?? 0));
+      return next.status ? new Response("not now", { status: next.status }) : Response.json({ text: next.text });
+    }
     return online.cohere === 200 ? Response.json({ text: online.words }) : new Response("the key is wrong", { status: online.cohere });
   };
   globalThis.fetch = (u, ...rest) => String(u) === "https://api.cohere.com/v2/audio/transcriptions" ? cohere(u, ...rest) : String(u) === `https://${TEAM}/cdn-cgi/access/certs` ? Promise.resolve(Response.json({ keys: [jwk] })) : real(u, ...rest);
@@ -32,7 +37,7 @@ export async function account() {
   const ask = (init, path = "/api/save", more = { COHERE_API_KEY: "stand-in" }) => worker.fetch(new Request(`https://game.example.com${path}`, init), { DB, TEAM, AUD, ...more, ASSETS: { fetch: async () => new Response("page") } });
   const pass = await token();
   const online = {
-    out: false, lose: false, cohere: 200, words: "",
+    out: false, lose: false, cohere: 200, words: "", queue: [],
     doc: () => { const row = sql.prepare("SELECT doc FROM saves ORDER BY rev DESC LIMIT 1").get(); return row && JSON.parse(row.doc); },
     async answer(q, r) {
       const body = Buffer.concat(await q.toArray());

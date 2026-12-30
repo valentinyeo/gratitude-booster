@@ -8,7 +8,7 @@ description: Play the gratitude game by keyboard and by touch in a real browser 
 Never run the browser on the shared server. GitHub Actions runs it.
 
 1. Commit and push to `main`. `.github/workflows/play.yml` runs every scene from `prototype/play.mjs` at the same time.
-2. The scenes use only the keyboard, except the phone ones and `hear`. They open the page over http, because a file:// page loses its saved state on some reloads:
+2. The scenes use only the keyboard, except the phone ones, `hear` and parts of `script`. They open the page over http, because a file:// page loses its saved state on some reloads:
    - `climb`: every statement moves him one stair, check-in comes after five, a high check-in opens the vortex, and nothing typed leaves the page
    - `edge`: the vortex starts at Contentment, shows itself on the stairs, and pays more
    - `momentum`: quick statements all turn gold together after 17 seconds, and 68 seconds pays a bonus
@@ -24,6 +24,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
    - `mat`, `matphone`: the placemat by keyboard and by touch. Handing over pays, keeping does not, what is handed over is done with, his own thing can be crossed off for 10 or handed over later, every day has a new, empty placemat, and long lists stay readable. On the phone the notes stand beside him, every note is shown or counted in "+N more", and the card and the list open and close by touch
    - `rich`, `richphone`: the prosperity game by keyboard and by touch. Enter alone never spends, a price that is too high stays in the box, spending it all pays 100 more, a new day brings 1,000 more, and everything he bought stands in his world and in the list
    - `lines`, `linesphone`: Wouldn't it be nice, Which feels better, Creation box and Segment intending, by keyboard and by touch. Every line pays, Enter alone never answers how a thought feels, a thought that isn't better is let go, going back keeps his words, and three parts of a day finish the mission
+   - `script`, `scriptphone`: a page of his dream life, typed and spoken, on the computer and by touch. The recording is cut at a pause and written down while he speaks on, a late first answer keeps its place, a failed part is kept and tried again, leaving keeps his words, unadded text survives a reload, and every word pays one. The voice is a tone and Cohere a stand-in, so it does not prove how well a real voice is understood
    - `hear`: dictation by touch, with the test browser's own beeping microphone, the real server code and a stand-in for Cohere. The music waits, the words land in the box unsent, every refusal is explained, and leaving stops the microphone. It does not prove how well Cohere understands real speech
    - `save`: the real save service on SQLite with a stand-in sign-in. It refuses forged sign-ins, takes over the old page's progress once, combines two devices, and survives a lost answer and a lapsed sign-in
    - `youtube`: loads the real YouTube player. It does not prove playback, because YouTube may refuse GitHub's servers. Read the `player says` line and the picture
