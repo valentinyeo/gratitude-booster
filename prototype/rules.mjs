@@ -359,10 +359,10 @@ function explore(source) {
 }
 
 const source = constants + wardrobe + rules;
-// "2/4" runs the second quarter of the deliberate breaks. The first part also checks the real rules, and without a part everything runs
+// "2/4" runs the second quarter of the deliberate breaks. "0/4" checks the real rules, and without a part everything runs
 const [part, parts] = (process.argv[2] ?? "1/1").split("/").map(Number);
-assert.ok(part >= 1 && part <= parts, "part must look like 2/4");
-if (part === 1) console.log(`ok rules, chains up to ${LONGEST}, states or pairs checked:`, explore(source));
+assert.ok(part >= 0 && part <= parts, "part must look like 2/4");
+if (!process.argv[2] || !part) console.log(`ok rules, chains up to ${LONGEST}, states or pairs checked:`, explore(source));
 
 const breaks = [
   ["made(s,g)>=GOAL[g]", "made(s,g)>=2", /enough of them in one day/],
@@ -449,5 +449,5 @@ for (const [from, to, broken] of mine) {
   if (!broken.test(caught)) wrong.push(`${from} -> ${to}: caught by "${caught}", expected ${broken}`);
 }
 assert.deepEqual(wrong, []);
-assert.ok(mine.length);
+assert.ok(!part || mine.length);
 console.log(`ok ${mine.length} of ${breaks.length} deliberate breaks are caught`);

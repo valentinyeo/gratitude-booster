@@ -659,7 +659,7 @@ function trip(s){
   svg.innerHTML=out;
 }
 const ph=s=>s.phase==="shop"?s.back:s.phase==="settings"?"home":s.phase;
-const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.includes(ph(s)),rolling=s=>wheeling(s)||ph(s)==="home"&&s.menu===1,matting=s=>ph(s)==="mat"||ph(s)==="home"&&s.menu===2,buying=s=>["buy","price"].includes(ph(s))||ph(s)==="home"&&s.menu===3,gameOf=s=>OF[ph(s)]??(rolling(s)?"wheel":matting(s)?"mat":buying(s)?"rich":ph(s)==="home"&&GAMES[s.menu]||"climb"),aside=s=>gameOf(s)!=="climb";
+const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.includes(ph(s)),rolling=s=>wheeling(s)||ph(s)==="home"&&s.menu===1,matting=s=>ph(s)==="mat"||ph(s)==="home"&&s.menu===2,buying=s=>["buy","price"].includes(ph(s))||ph(s)==="home"&&s.menu===3,gameOf=s=>OF[ph(s)]??(rolling(s)?"wheel":matting(s)?"mat":buying(s)?"rich":s.phase==="home"&&GAMES[s.menu]||"climb"),aside=s=>gameOf(s)!=="climb";
 /* what he made in one of the games of one line, all of it and today's. Asked for in every picture, so it is only counted when his statements change */
 let tally={};const jots=(s,g)=>{if(tally.past!==s.past||tally.day!==s.day)tally={past:s.past,day:s.day};return tally[g]??=(all=>({all,today:all.filter(p=>p.day===s.day)}))(s.past.filter(p=>p.g===g));};
 const lined=s=>GOAL[gameOf(s)]?gameOf(s):null,share=s=>Math.min(1,jots(s,gameOf(s)).today.length/GOAL[gameOf(s)]);
