@@ -56,7 +56,7 @@ function wheel(source) {
     for (const e of moves) {
       if (s.phase === "shop" && e.type === "enter") continue; // buying is explored with the climb
       const n = step(s, e), at = `${s.phase}:${e.type}`;
-      if (["link", "mat", "buy"].includes(n.phase)) continue; // the other games are explored on their own
+      if (["link", "mat", "buy", "nice", "topic", "box", "plan"].includes(n.phase)) continue; // the other games are explored on their own
       assert.ok(n.sel >= 1 && n.sel <= 22, "feeling stays on the scale");
       assert.ok(n.gold >= s.gold, "a wheel never costs dust");
       assert.ok(s.wheels.every((w, i) => n.wheels[i] === w), "a finished wheel stays in the tower forever");
@@ -167,6 +167,40 @@ function prosperity(source) {
   return states;
 }
 
+// Every state of the four games of one line at a time, over two days, with up to seven things made in each
+function lines(source) {
+  const { fresh, step, GAMES } = new Function(`${source};return{fresh,step,GAMES}`)();
+  const x = { type: "enter", text: "x" }, moves = [x, { type: "enter", text: "  " }, { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "day", today: "2026-01-02" }];
+  let states = 0;
+  for (const [g, goal, makes, text] of [["nice", 5, "nice:enter", "x"], ["better", 5, "feels:move", "x"], ["box", 5, "box:enter", "x"], ["plan", 3, "how:enter", "x: x"]]) {
+    const name = (s) => JSON.stringify([s.phase, s.phase === "shop" && s.back, s.cart, s.topic, s.past.map((p) => p.day), s.played, s.day]);
+    const start = fresh({ day: "2026-01-01", menu: GAMES.indexOf(g) }), seen = new Set([name(start)]), queue = [start];
+    let most = 0;
+    for (const s of queue) {
+      states++;
+      for (const e of moves) {
+        if (s.phase === "home" && !["enter", "day"].includes(e.type) || s.phase === "shop" && e.type === "enter") continue;
+        const n = step(s.phase === "home" ? { ...s, menu: GAMES.indexOf(g) } : s, e), had = s.past.filter((p) => p.day === s.day).length, first = n.played === s.played ? 0 : 100 * n.days;
+        assert.ok(s.past.every((p, i) => n.past[i] === p), "what he made stays with his good things");
+        if (n.past.length > s.past.length) {
+          const p = n.past.at(-1);
+          assert.deepEqual([`${s.phase}:${e.type}`, p.t, p.g, p.day, p.held], [makes, text, g, s.day, true], "every game keeps his words under its own name");
+          assert.ok(e.by === undefined || e.by < 0, "only a thought that feels better counts");
+          assert.equal(n.gold - s.gold, first + 10 + 5 * Math.floor(had / 5), "each one pays, and more from the sixth of the day on");
+        } else assert.equal(n.gold, s.gold, "nothing else in these games pays");
+        if (s.phase === "feels" && e.type === "enter") assert.equal(n, s, "Enter alone never answers how it feels");
+        assert.equal(n.played === n.day, n.past.filter((p) => p.day === n.day).length >= goal, "enough of them in one day is the mission of the day");
+        most = Math.max(most, n.past.length);
+        if (n.past.length > 7 || seen.has(name(n))) continue;
+        seen.add(name(n));
+        queue.push(n);
+      }
+    }
+    assert.equal(most, 8, "each game can be played on and on");
+  }
+  return states;
+}
+
 // Two devices start from the same save and each play on without the other. Every pair of plays is combined, in both directions
 function devices(source) {
   const { fresh, step, merge, lacks, tidy, wallet } = new Function(`${source};return{fresh,step,merge,lacks,tidy,wallet}`)();
@@ -179,6 +213,8 @@ function devices(source) {
     fresh({ ...today, day: "2026-01-02", played: "2026-01-01", days: 1, phase: "home", menu: 1, w: wheelAt(3), gold: 100, owned: ["b"] }),
     fresh({ ...today, phase: "mat", mat: [{ t: "u", day: "2026-01-01", on: "2026-01-01", by: "universe" }, { t: "m", day: "2026-01-02", by: "me" }], gold: 100 }),
     fresh({ ...today, phase: "price", cart: "c", buys: [{ t: "b", cost: 5, day: "2026-01-01" }, { t: "b", cost: 5, day: "2026-01-02" }], gold: 100 }),
+    fresh({ ...today, phase: "feels", topic: "o", cart: "c", past: [{ t: "v", day: "2026-01-02", held: true, g: "better" }], gold: 100 }),
+    fresh({ ...today, phase: "plan", past: [{ t: "v", day: "2026-01-02", held: true, g: "nice" }], gold: 100 }),
   ];
   const plays = [[]];
   for (const p of plays) if (p.length < 4) for (const e of [x, esc, next, back, shop, beat, keep]) plays.push([...p, e]);
@@ -269,7 +305,7 @@ function devices(source) {
     const s = tidy({ ...base, [k]: v });
     for (const n of ["gold", "best", "days", "sel", "level", "start", "pick", "menu", "row", "spot"]) assert.ok(Number.isFinite(s[n]) && s[n] >= 0, "a doctored save cannot put words where a number belongs");
     for (const n of ["chain", "past", "wheels", "mat", "buys", "won", "owned", "starts", "trail"]) assert.ok(Array.isArray(s[n]), "a doctored save cannot fake a list");
-    assert.ok(s.sel >= 1 && s.sel <= 22 && s.level >= 1 && s.level <= 22 && !JSON.stringify({ ...s, chain: 0, past: 0, mat: 0, buys: 0, cart: 0, w: 0 }).includes("<img"), "a doctored save stays on the scale");
+    assert.ok(s.sel >= 1 && s.sel <= 22 && s.level >= 1 && s.level <= 22 && !JSON.stringify({ ...s, chain: 0, past: 0, mat: 0, buys: 0, cart: 0, topic: 0, w: 0 }).includes("<img"), "a doctored save stays on the scale");
     [{ type: "day", today: "2026-01-05" }, x, x].reduce(step, merge(base, s, { ...base, gold: base.gold + 1 }));
   }
   return pairs;
@@ -321,6 +357,7 @@ function explore(source) {
     }
   }
   assert.ok(opened > 0, "the vortex can be reached");
+  lines(source);
   return states;
 }
 
@@ -332,10 +369,17 @@ if (part === 1) {
   console.log(`ok rules: ${explore(source)} states, chains up to ${LONGEST}`);
   console.log(`ok placemat: ${placemat(source)} states`);
   console.log(`ok prosperity: ${prosperity(source)} states`);
+  console.log(`ok games of one line: ${lines(source)} states`);
   console.log(`ok two devices: ${devices(source)} pairs`);
 }
 
 const breaks = [
+  ["made(s,g)>=GOAL[g]", "made(s,g)>=2", /enough of them in one day/],
+  ["give(made(s,g)+1)", "give(1)", /from the sixth of the day on/],
+  [",g:v=>Object.hasOwn(GOAL,v)", "", /read back exactly/],
+  ["e.by<0?jot", "e.by?jot", /only a thought that feels better/],
+  ['case "feels:move":', 'case "feels:enter":case "feels:move":', /Enter alone never answers/],
+  ["p.g===g&&p.day===s.day", "p.g===g", /enough of them in one day|from the sixth/],
   ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps/],
   [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more|spending it all pays/],
   ["if(!cost||cost>rest)return s;", "if(!cost)return s;", /never spends more/],
@@ -389,7 +433,7 @@ const breaks = [
   ["&&(w?.id??0)===(base.w?.id??0)", "", /a new statement/],
   ["byHim(a,b)||byHim(b,a)?DID:0", "0", /handed over on one, is paid once/],
   ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
-  ["want:isText,id:isNum},TURNED", "want:isText},TURNED", /read back exactly|two finished wheels/],
+  ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
   ["had.delete(c.t)", "false", /finished once|kept once/],
   ['case "spoke:new":', "", /starting over gives/],

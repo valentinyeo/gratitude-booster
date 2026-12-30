@@ -15,13 +15,14 @@ It proves, within that bound:
 - only a confirmed check-in opens the vortex, with at least 5 statements and Optimism or higher
 - every fifth statement asks how you feel, and a check-in can never open at any other time
 - gold dust is never lost, every statement pays by chain length and vortex depth (Contentment and up), a stair turns gold once, a 17 second beat turns every waiting stair gold however fast they came, and a check-in never pays
-- the mission of the day is done by the vortex, a finished wheel, five things handed over or all of the day's money spent, and by nothing less. Over 40 days in a row each day pays once, a new day keeps dust and statements, and a missed day takes nothing away
+- the mission of the day is done by the vortex, a finished wheel, five things handed over all of the day's money spent, five wishes, five better thoughts, five things in the box or three parts of the day set, and by nothing less. Over 40 days in a row each day pays once, a new day keeps dust and statements, and a missed day takes nothing away
 - an outfit costs its price, is kept forever, and dust never goes below zero
 - the vortex can be reached
 - on the focus wheel only a full wheel is stacked, each spot and each wheel pays once, finished wheels stay forever, an unfinished wheel survives a new round and a new day, and both games share one day gift (every state up to two finished wheels)
 - on the placemat handing over pays, a thing he did himself pays a little and only once, keeping pays nothing, only his own open things of today can be picked, and no thing is ever deleted from the save (every placemat up to five things over three days)
 - in the prosperity game he never spends more than he has, Enter alone never spends, each day he plays brings 1,000 more, every purchase pays, spending it all pays once a day, and what he bought is never lost (up to four purchases a day over three days)
-- when two devices play on from the same save, combining them keeps every statement (also one taken back on the other device), wheel, spoke and outfit, and counts dust, the day gift, a shared outfit, a shared wheel and a shared placemat thing once (every pair of up to four moves against a seventh of the others, from five saves), and what was bought on either device is kept once
+- in the four games of one line at a time (Wouldn't it be nice, Which feels better, Creation box, Segment intending) every line is kept with his good things under its game and pays, more from the sixth of the day on, Enter alone never answers how a thought feels, and a thought that isn't better changes nothing (every state with up to seven lines per game over two days)
+- when two devices play on from the same save, combining them keeps every statement (also one taken back on the other device), wheel, spoke and outfit, and counts dust, the day gift, a shared outfit, a shared wheel and a shared placemat thing once (every pair of up to four moves against a seventh of the others, from seven saves), and what was bought on either device is kept once
 - a doctored save can only bring in numbers, known words and plain lists
 
 It then breaks the rules in many ways on purpose (the `breaks` list) and confirms each break is caught.

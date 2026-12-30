@@ -536,7 +536,7 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    for (const k of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) await g.press(k);
+    for (const k of [...Array(8).fill("ArrowRight"), "Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
     await g.ready();
@@ -575,7 +575,9 @@ const scenes = {
     await g.press("ArrowDown");
     await g.press("Enter");
     assert.deepEqual([await g.page.locator("#mat button").count(), await gold(), await ask()], [0, 65, "What can the Universe take care of?"], "what is handed over is done with, there is nothing to pick");
+    assert.match(await g.page.locator("#help").textContent(), /leave it on the table/);
     await g.press("Escape");
+    assert.match(await g.page.locator("#toast").textContent(), /Left on the table/, "leaving says goodbye to the placemat");
     assert.match(await g.page.locator("#games").textContent(), /6 things handed over today/);
     await g.page.reload();
     await g.ready();
@@ -723,7 +725,7 @@ const scenes = {
     await g.press("ArrowLeft");
     assert.deepEqual([(await g.d()).game, await said()], ["mat", []], "the other games show his statements again");
     await g.press("ArrowRight");
-    await g.press("ArrowRight", 2);
+    await g.press("ArrowRight", 6);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Settings/);
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
     await g.seed({ ...s, day: yesterday, played: yesterday, spree: yesterday, buys: s.buys.map((b) => ({ ...b, day: yesterday })) });
@@ -774,6 +776,150 @@ const scenes = {
     await g.page.waitForTimeout(400);
     await tap("#keys .main");
     assert.equal((await g.d()).phase, "home");
+  },
+  // The four games of one line at a time, by keyboard
+  async lines() {
+    const g = await open(), gold = async () => +(await g.d()).gold, ask = () => g.page.locator("#ask").textContent(), said = () => g.page.locator("#said li:not(.head)").allTextContents(), box = () => g.page.locator("#thought").inputValue(), card = () => g.page.locator("#games [aria-pressed=true]").textContent();
+    await g.press("Escape");
+    await g.press("ArrowRight", 4);
+    assert.match(await card(), /Wouldn't it be nice.*Easy wishes/);
+    await g.page.waitForTimeout(1200);
+    await fits(g, "lines-games");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await ask()], ["nice", "Wouldn't it be nice if..."]);
+    await fits(g, "lines-nice-empty");
+    await g.press("Enter");
+    assert.equal(await gold(), 0, "an empty line is no wish");
+    await g.say("we had a <b>slow</b> breakfast");
+    for (const n of [1, 2, 3]) { await g.shot(`lines-nice-rise-${n}`); await g.page.waitForTimeout(250); }
+    assert.deepEqual([await gold(), (await said())[0]], [10, "we had a <b>slow</b> breakfast"], "typed text is only ever text");
+    for (const t of ["the train was on time", "the sun came out", "an old friend called", "dinner cooked itself", "I slept until nine"]) await g.say(t);
+    assert.deepEqual([await gold(), (await g.d()).jots], [65, "6"], "the sixth wish pays more");
+    await g.page.waitForTimeout(2500);
+    await fits(g, "lines-nice-six");
+    await g.press("Escape");
+    assert.match(await card(), /6 wishes in the air today/);
+    await g.press("ArrowRight");
+    await g.press("Enter");
+    assert.equal((await g.d()).phase, "topic");
+    await fits(g, "lines-better-topic");
+    await g.say("my work");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).typing], ["thought", "true"]);
+    await fits(g, "lines-better-thought");
+    await g.say("some days are fine");
+    assert.deepEqual([(await g.d()).phase, await ask()], ["feels", "Does this feel better? some days are fine"]);
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await gold()], ["feels", 65], "Enter alone never answers how it feels");
+    await fits(g, "lines-better-feels");
+    await g.press("Escape");
+    assert.deepEqual([(await g.d()).phase, await box()], ["thought", "some days are fine"], "going back keeps his words");
+    await g.press("Enter");
+    await g.press("ArrowDown");
+    assert.deepEqual([(await g.d()).phase, await gold(), (await said()).includes("some days are fine")], ["thought", 65, false], "a thought that isn't better is let go");
+    for (const t of ["I like my team", "I am good at this", "it brings me new ideas", "I get to choose"]) { await g.say(t); await g.press("ArrowUp"); }
+    assert.deepEqual([await gold(), (await g.d()).jots], [105, "4"]);
+    await g.page.waitForTimeout(2500);
+    await fits(g, "lines-better-four");
+    await g.press("Control+Enter");
+    assert.equal((await g.d()).phase, "topic", "a new subject any time");
+    await g.press("Escape");
+    await g.press("ArrowRight");
+    await g.press("Enter");
+    await g.page.waitForTimeout(1200);
+    await fits(g, "lines-box-empty");
+    await g.say("a blue house by the sea");
+    for (const n of [1, 2, 3, 4, 5]) { await g.shot(`lines-box-drop-${n}`); await g.page.waitForTimeout(250); }
+    for (const t of ["a red bike", "a puppy", "a trip to Japan"]) await g.say(t);
+    assert.equal(await gold(), 145);
+    await g.page.waitForTimeout(3000);
+    await fits(g, "lines-box-four");
+    await g.press("Escape");
+    await g.press("ArrowRight");
+    await g.press("Enter");
+    assert.equal((await g.d()).phase, "plan");
+    await fits(g, "lines-plan-empty");
+    await g.say("the call with Anna");
+    assert.deepEqual([(await g.d()).phase, await ask()], ["how", "How do you want it to go? the call with Anna"]);
+    await fits(g, "lines-plan-how");
+    await g.press("Escape");
+    assert.equal(await box(), "the call with Anna");
+    await g.press("Enter");
+    await g.say("light and quick");
+    assert.deepEqual([(await g.d()).phase, await gold(), (await said())[0]], ["plan", 155, "the call with Anna: light and quick"]);
+    for (const t of ["lunch", "the way home"]) { await g.say(t); await g.say("easy"); }
+    await g.page.waitForTimeout(2500);
+    await fits(g, "lines-plan-three");
+    await g.press("ArrowLeft");
+    await g.page.waitForTimeout(1800);
+    await g.shot("lines-plan-wardrobe");
+    await g.press("Escape");
+    await g.page.reload();
+    await g.ready();
+    assert.deepEqual([(await g.d()).phase, (await g.d()).jots], ["plan", "3"], "everything survives a reload");
+    const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
+    const past = s.past.map((p) => ({ ...p, day: yesterday }));
+    await g.seed({ ...s, day: yesterday, played: yesterday, past });
+    await g.press("ArrowRight", 7);
+    await g.press("Enter");
+    for (const t of ["breakfast", "the gym"]) { await g.say(t); await g.say("calm"); }
+    assert.equal(+(await g.d()).mission, 67, "two of three parts of the day");
+    await g.say("a talk");
+    await g.say("open and kind");
+    assert.deepEqual([(await g.d()).mission, (await g.d()).days], ["100", "2"], "the third part finishes the mission");
+    await g.page.waitForTimeout(3000);
+    await g.shot("lines-mission");
+    await g.press("Escape");
+    await g.press("ArrowLeft");
+    assert.match(await card(), /4 things in your box/, "the box keeps everything");
+    const many = (n, of, k) => Array.from({ length: n }, (_, i) => ({ t: of[i % of.length], level: 6, held: true, day: s.day, g: k }));
+    await g.seed({ phase: "nice", chain: [], gold: 50, past: [...many(24, ["rain on the roof", "a free afternoon"], "nice"), ...many(12, ["a house", "a boat", "a cat", "a cake", "a piano"], "box"), ...many(10, ["lunch: easy"], "plan"), ...many(14, ["I like this"], "better")] });
+    await g.shot("lines-nice-many");
+    for (const name of ["better", "box", "plan"]) { await g.press("Escape"); await g.press("ArrowRight"); await g.press("Enter"); await g.page.waitForTimeout(2500); await g.shot(`lines-${name}-many`); }
+  },
+  async linesphone() {
+    const g = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+    const tap = async (q) => { await g.page.locator(q).first().tap(); await g.page.waitForTimeout(300); }, type = async (t, how = "#leap") => { await g.page.locator("#thought").fill(t); await tap(how); };
+    const sizes = async (name, all = [[360, 780], [360, 416], [320, 568], [839, 412], [412, 839]]) => { for (const [width, height] of all) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(600); await fits(g, `linesphone-${name}-${width}x${height}`); } };
+    const long = "a big bright kitchen with a long wooden table and room for all of my friends and family";
+    await tap("#back");
+    await tap("#games [data-n='4']");
+    assert.equal((await g.d()).phase, "nice");
+    for (const t of ["the sun came out", long]) await type(t);
+    await g.page.waitForTimeout(1800);
+    await sizes("nice");
+    await tap("#back");
+    await tap("#games [data-n='5']");
+    await sizes("topic", [[320, 568], [412, 839]]);
+    await type(long);
+    await sizes("thought");
+    await type(long);
+    assert.equal((await g.d()).phase, "feels");
+    await sizes("feels");
+    await tap("#keys [data-do=up]");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).jots], ["thought", "1"], "one tap answers");
+    await type("a lighter one");
+    await tap("#keys [data-do=down]");
+    assert.equal((await g.d()).jots, "1");
+    await g.page.waitForTimeout(1800);
+    await sizes("better", [[412, 839]]);
+    await tap("#keys [data-do=keep]");
+    assert.equal((await g.d()).phase, "topic", "New subject by touch");
+    await tap("#back");
+    await tap("#games [data-n='6']");
+    for (const t of ["a puppy", long, "a red car"]) await type(t);
+    await g.page.waitForTimeout(2800);
+    await sizes("box");
+    await tap("#back");
+    await tap("#games [data-n='7']");
+    await type(long);
+    await sizes("how");
+    await type(long);
+    await g.page.waitForTimeout(1800);
+    await sizes("plan");
+    await tap("#bar [data-do=panel]");
+    await g.page.waitForTimeout(400);
+    await g.shot("linesphone-menu");
+    assert.match(await g.page.locator("#said").textContent(), /Parts of the day.*In the box.*a puppy/, "the menu lists what he made, game by game");
   },
   // Dictation with the test browser's own beeping microphone, the real server code and a stand-in for Cohere
   async hear() {
