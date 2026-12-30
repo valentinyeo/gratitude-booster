@@ -5,11 +5,12 @@ description: Exhaustively check the climb rules (check-ins, chain, vortex gate) 
 
 # Check the rules
 
-`prototype/rules.mjs` takes the real `step` function out of `site/index.html` and explores every state reachable from five starting feelings, with chains of up to 11 links and a two-outfit wardrobe.
+`prototype/rules.mjs` takes the real `step` function out of `site/index.html` and explores every state reachable from six starting feelings, with chains of up to 11 links and a two-outfit wardrobe.
 
 It proves, within that bound:
 
 - the feeling always stays on the 22-step scale, one step at a time by key or many at once by dragging
+- leaving a climb never skips a check-in, and he comes back to the feeling he left with
 - the chain never shrinks during a climb, and no statement is lost when a new climb starts
 - only a confirmed check-in moves you on the scale
 - only a confirmed check-in opens the vortex, with at least 5 statements and Optimism or higher
