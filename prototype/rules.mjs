@@ -272,6 +272,8 @@ function devices(source) {
   const two = { ...mat, mat: [...mat.mat, { t: "m2", day: "2026-01-02", by: "me" }] }, giveAt = (n) => play(two, ...Array(n).fill(next), { type: "enter", text: "" });
   assert.equal(merge(two, giveAt(1), giveAt(2)).gold, 120, "two different things are both paid");
   const purse = bases[4], spent = step(purse, { type: "keep", text: "" });
+  const bare = { ...purse, phase: "buy", cart: "", buys: [] }, bought = play(bare, { type: "enter", text: "boat" }, { type: "enter", text: "400" }), cleared = step(bought, { type: "over" });
+  for (const o of [merge(bare, { ...bought, gold: bought.gold + 1 }, cleared), merge(bare, cleared, bought)]) assert.equal(o.buys.filter((b) => !b.old).length, 1, "the same thing bought on both and cleared on one is still spent on the other");
   assert.deepEqual([spent.gold, merge(purse, spent, { ...spent, spot: 1 }).gold], [210, 220], "spending it all on both devices pays once");
   const early = fresh({ day: "2026-01-02", played: "2026-01-01", days: 6, won: ["2026-01-01"], phase: "checkin", sel: 5, gold: 1000, chain: Array(5).fill({ t: "a", held: true }) }), vortex = { type: "enter", text: "" };
   const gifted = merge(early, play(early, vortex), play(early, back, vortex)), alone = merge(early, play(early, next, vortex, x), play(early, vortex));
@@ -361,7 +363,7 @@ function switching(source) {
 
 function explore(source) {
   month(source);
-  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source) };
+  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source), "games of one line": lines(source) };
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
@@ -407,7 +409,6 @@ function explore(source) {
     }
   }
   assert.ok(opened > 0, "the vortex can be reached");
-  seenIn["games of one line"] = lines(source);
   return { climb: states, ...seenIn };
 }
 
@@ -489,9 +490,10 @@ const breaks = [
   ["(!!PILE[g]||x.g===g)&&", "", /only the game he is in/],
   ["haul(s).filter(b=>!b.old)", "haul(s)", /money back|money is back|never spends/],
   ["day:isDay,old:isFlag,want", "day:isDay,want", /read back exactly/],
-  ["swept(theirs.buys,mine.buys,bill)", "theirs.buys", /stays cleared/],
-  ["swept(mine.past,theirs.past,line)", "mine.past", /stays cleared/],
-  ["base.buys,bill)]", "base.buys,JSON.stringify)]", /his, once/],
+  ["swept(theirs.buys,mine.buys,base.buys,bill)", "theirs.buys", /stays cleared/],
+  ["swept(mine.past,theirs.past,base.past,line)", "mine.past", /stays cleared/],
+  ["const i=both.indexOf(n);return i>=0&&both.splice(i,1).length;", "return true;", /still spent on the other/],
+  ["extra(mine.buys,base.buys,bill)]", "extra(mine.buys,base.buys,JSON.stringify)]", /his, once/],
   ["menu:g?GAMES.indexOf(g):s.menu", "menu:s.menu", /shows the one he left/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],

@@ -410,8 +410,8 @@ function act(s,e){
 const spoken=s=>[...s.past,...s.chain.map(c=>({...c,day:s.day}))];
 const extra=(all,had,name)=>{const left=new Map();for(const x of had)left.set(name(x),(left.get(name(x))??0)+1);return all.filter(x=>{const n=left.get(name(x))??0;if(n)left.set(name(x),n-1);return !n;});};
 const line=c=>JSON.stringify([c.t,c.day,c.want,c.g]),bill=b=>JSON.stringify([b.t,b.cost,b.day]);
-/* what he cleared away on the other device is cleared here too */
-const swept=(all,other,name)=>{const left=other.filter(x=>x.old).map(name);return all.map(x=>{const i=left.length?left.indexOf(name(x)):-1;if(i<0)return x;left.splice(i,1);return {...x,old:true};});};
+/* what lay there before and he cleared away on the other device is cleared here too. What he made since then stays */
+const swept=(all,other,base,name)=>{const both=base.map(name),left=other.filter(x=>x.old).map(name).filter(n=>{const i=both.indexOf(n);return i>=0&&both.splice(i,1).length;});return all.map(x=>{const i=left.length?left.indexOf(name(x)):-1;if(i<0)return x;left.splice(i,1);return {...x,old:true};});};
 const played=s=>JSON.stringify([s.gold,spoken(s),s.wheels,s.mat,s.buys,s.w,s.owned,s.wear,s.level,s.checked]);
 /* the same thing on both placemats: handed over or done on either device counts. What he did himself on one is no longer the Universe's on the other */
 const byHim=(x,y)=>x?.done&&x.by==="me"&&y?.by==="universe"&&!y.done;
@@ -436,7 +436,7 @@ function merge(base,mine,theirs){
   const doubled=(mine.spree===theirs.spree&&mine.spree!==base.spree?SPREE:0)+(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?Math.min(paid(mine,mineFull),paid(theirs,theirsFull)):0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
-  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),buys:[...swept(theirs.buys,mine.buys,bill),...extra(mine.buys,base.buys,bill)],spree:mine.spree>theirs.spree?mine.spree:theirs.spree,spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...swept(mine.past,theirs.past,line),...told,...lost],
+  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),buys:[...swept(theirs.buys,mine.buys,base.buys,bill),...extra(mine.buys,base.buys,bill)],spree:mine.spree>theirs.spree?mine.spree:theirs.spree,spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...swept(mine.past,theirs.past,base.past,line),...told,...lost],
     wheels:[...theirs.wheels.filter(o=>!twice||o!==theirsFull),...news(mine)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,won:[...new Set([...mine.won,...theirs.won])].sort().slice(-60),
     phase:!moved?mine.phase:w?lacks(w):"home"};
 }

@@ -17,10 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # the browser download sometimes hangs, so a stuck try is stopped and started again
+      # the browser download sometimes hangs, so a stuck try is stopped and started again. The next try leaves out the extra fonts, which is what hangs
       - run: |
           npm install --no-save playwright@1
-          for try in 1 2 3; do timeout -k 5 100 npx playwright install --with-deps chromium && exit 0; echo "try $try got stuck"; sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sudo dpkg --configure -a || true; done
+          deps=--with-deps; for try in 1 2 3; do timeout -k 5 100 npx playwright install $deps chromium && exit 0; deps=; echo "try $try got stuck"; sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sudo dpkg --configure -a || true; done
           exit 1
       - run: node prototype/play.mjs ${{ matrix.scene }}
       - uses: actions/upload-artifact@v4
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0/10, 1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
+        part: [0/12, 1/12, 2/12, 3/12, 4/12, 5/12, 6/12, 7/12, 8/12, 9/12, 10/12, 11/12, 12/12]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

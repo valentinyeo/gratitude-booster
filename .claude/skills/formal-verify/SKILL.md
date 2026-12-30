@@ -32,7 +32,7 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 
 1. Change the rules in `site/index.html`.
 2. Update the assertions if the intended rules changed.
-3. Push. The eleven `rules` jobs in `.github/workflows/play.yml` run the check, 0/10 with the real rules and the others each with a tenth of the deliberate breaks. All eleven must be green.
+3. Push. The thirteen `rules` jobs in `.github/workflows/play.yml` run the check, 0/12 with the real rules and the others each with a twelfth of the deliberate breaks. All thirteen must be green.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
 Last confirmed: commit `7121df3`, eleven green `rules` jobs in run 52791955589 (later runs are listed under Actions). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
