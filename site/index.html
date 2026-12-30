@@ -1077,7 +1077,7 @@ const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain
 function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);tools();return true;}
 /* starting over keeps dust, statements and the mission. A climb ends with its summary, where he can still go on */
 const KEPT={mat:"A clean placemat. The Universe still takes care of the rest",rich:"All of today's money is back. What you bought stays yours",nice:"A clear sky. Your wishes are kept",better:"A fresh start. Your better thoughts are kept",box:"An empty box. What was in it is still yours",plan:"A fresh plan. The old one is kept",script:"A blank page. The old one is kept in your list"};
-function startOver(){const g=IN[S.phase]??GAMES[S.menu],n=S.w?.spokes.length;if(opened())turn(false);send({type:"over"});if(g!=="climb")toast(KEPT[g]??(n?`A fresh wheel. Your ${times(n,"statement is","statements are")} kept`:"A fresh wheel"));}
+function startOver(){const g=IN[S.phase]??GAMES[S.menu],n=S.w?.spokes.length;deaf();if(opened())turn(false);send({type:"over"});if(g!=="climb")toast(KEPT[g]??(n?`A fresh wheel. Your ${times(n,"statement is","statements are")} kept`:"A fresh wheel"));}
 /* starting over inside a game asks for a second press, so a slip never clears it. Any other key or tap in between takes the question back */
 const OWN=["mat","price","thought"],canRestart=s=>s.phase!=="finish"&&loose(s,IN[s.phase]);let sure=0;
 function unsure(){clearTimeout(sure);sure=0;document.body.dataset.sure=false;}
@@ -1383,7 +1383,7 @@ const THINGS=[
   ["bike",/(\b(e-?bike|bike|bicycle|motorbike|motorcycle|scooter)s?|fahrrad|motorrad)\b/i],
   ["car",/\b(cars?|autos?|tesla|porsche|bmw|mercedes|ferrari|audi|jeep|van|camper|truck|wohnmobil)\b/i],
   ["boat",/(\b(boat|yacht|ship|kayak|canoe|cruise)s?|boot|schiff|yacht)\b/i],
-  ["plane",/(\b(trip|flight|plane|jet|travel|holiday|vacation|weekend|ticket|helicopter)s?|fly(ing)?|flug|flugzeug|reise|urlaub)\b/i],
+  ["plane",/(\b(trip|flight|plane|jet|travel|holiday|vacation|weekend|ticket|helicopter|fly|flying)s?|flug|flugzeug|reise|urlaub)\b/i],
   ["pet",/\b(dogs?|pupp(y|ies)|cats?|kittens?|horses?|pony|rabbits?|hund|katze|pferd|hase)\b/i],
   ["tree",/(\b(garden|tree|plant|flower|rose|park|forest|land)s?|garten|baum|bäume|blumen?|pflanzen?|wald)\b/i],
   ["screen",/(\b(computer|laptop|macbook|phone|iphone|ipad|tablet|tv|television|camera|screen|monitor|playstation)s?|handy|fernseher|kamera)\b/i],

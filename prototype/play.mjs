@@ -1052,6 +1052,15 @@ const scenes = {
     assert.deepEqual([await jots(), await gold()], [0, dust], "a blank page, and the dust stays");
     await wait(1200);
     await fits(g, "script-blank");
+    // starting over while he speaks
+    await g.say("A butterfly.");
+    online.queue.push({ text: "A new beginning." });
+    await g.press("Enter");
+    await wait(900);
+    await g.page.locator("#over").click();
+    await g.page.locator("#over").click();
+    assert.deepEqual([await quiet(), await jots()], [true, 0], "starting over stops the microphone");
+    await until("A new beginning.");
   },
   // The same by touch
   async scriptphone() {
