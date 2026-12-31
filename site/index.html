@@ -550,14 +550,16 @@ function merge(base,mine,theirs){
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
   const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:c.day||left.day,want:left.w.want,id:left.w.id??0})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once. Every statement carries the number of its wheel, so equal words on another wheel are never mistaken for it */
-  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.id??0)===(base.w?.id??0),mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&its(c)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(its(c)&&had.delete(c.t)));
+  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.id??0)===(base.w?.id??0),mineNew=extra(mine.past,base.past,line),had=(base.w?.spokes??[]).filter(o=>mineNew.some(c=>c.t===o.t&&its(c))).map(c=>({t:c.t,want:"",id:base.w.id})),told=extra(extra(spoken(theirs),spoken(base),line),had,c=>its(c)?c.t:null);
+  /* started over on one device and played on with on the other: that wheel goes on, so its spokes wait there and not with his statements too */
+  const turned=c=>JSON.stringify([c.id,c.want,c.t]),spinning=w?.id?w.spokes.map(c=>({...c,want:w.want,id:w.id})):[];
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
   const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>sum+(!o.paid&&thing(mine,o)?.paid&&thing(theirs,o)?.paid?DUST:0),0);
   const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?WHEEL_PAY:0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
-  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),buys:[...swept(theirs.buys,mine.buys,base.buys,bill),...extra(mine.buys,base.buys,bill)],spree:mine.spree>theirs.spree?mine.spree:theirs.spree,spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...swept(mine.past,theirs.past,base.past,line),...told,...lost],
+  return {...mine,w,mat:lay(base.mat,mine.mat,theirs.mat),buys:[...swept(theirs.buys,mine.buys,base.buys,bill),...extra(mine.buys,base.buys,bill)],spree:mine.spree>theirs.spree?mine.spree:theirs.spree,spot:0,gold:Math.max(0,mine.gold+theirs.gold-base.gold+refund-doubled),best:Math.max(mine.best,theirs.best),past:[...extra([...swept(mine.past,theirs.past,base.past,line),...told],spinning,turned),...lost],
     wheels:[...theirs.wheels.filter(o=>!twice||o!==theirsFull),...news(mine)],owned:[...new Set([...mine.owned,...theirs.owned])],played:row.played,days:row.days,won:[...new Set([...mine.won,...theirs.won])].sort().slice(-WON),...pooled(base,mine,theirs),
     phase:!moved?mine.phase:w?lacks(w):"home"};
 }
@@ -580,8 +582,7 @@ function tidy(s){
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings","streaks"].includes(s.phase)?s.phase:"home";
   /* saves from before these were counted: at least one round for every day he played, and for every game at least what all he made in it pays today. Playing on always earns that much too, so this never adds anything twice. On the climb the dust is still written on his statements. The purse is not touched */
   const sums=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(GAMES.filter(g=>Object.hasOwn(v,g)&&isNum(v[g])).map(g=>[g,v[g]])):null,some=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n));
-  /* started over on one device and carried on with on the other, a wheel can lie in both places. It counts once */
-  const turned=clean.past.filter(p=>p.want!==undefined),given=sums(s.earned)??{},owed={climb:[...clean.past,...clean.chain].reduce((n,c)=>n+(c.paid??0),0),wheel:DUST*(turned.length+(clean.w?.spokes??[]).filter(c=>!turned.some(p=>p.t===c.t&&(p.id??0)===(clean.w.id??0))).length)+WHEEL_PAY*clean.wheels.length,mat:DUST*clean.mat.length,rich:DUST*clean.buys.length};
+  const given=sums(s.earned)??{},owed={climb:[...clean.past,...clean.chain].reduce((n,c)=>n+(c.paid??0),0),wheel:DUST*(clean.past.filter(p=>p.want!==undefined).length+(clean.w?.spokes.length??0))+WHEEL_PAY*clean.wheels.length,mat:DUST*clean.mat.length,rich:DUST*clean.buys.length};
   for(const g of Object.keys(GOAL)){const n=amount(clean.past.filter(p=>p.g===g),g);owed[g]=DUST*(g==="script"?Math.ceil(n/10):n);}
   clean.earned=some(Object.fromEntries(GAMES.map(g=>[g,Math.max(given[g]??0,owed[g])])));
   clean.rounds=sums(s.rounds)??some(Object.fromEntries(GAMES.map(g=>[g,Math.max(rowOf(daysOf(clean,g),"").all,g==="wheel"?clean.wheels.length+(clean.w?.no?1:0):0)])));

@@ -471,8 +471,15 @@ function stats(source) {
   for (const g of GAMES) { const s = act(tidy(things), { type: "go", to: GAMES.indexOf(g) }, ...once[g]), r = tidy(JSON.parse(JSON.stringify(s))); assert.deepEqual(r.earned, s.earned, "playing on is never credited twice"); }
   assert.deepEqual(tidy({ ...fresh({ day: day(0) }), wheels: [{ from: 9, to: 2 }], mat: Array(31).fill({ t: "x", by: "universe" }), past: [...Array(12).fill({ t: "s", want: "w" }), ...Array(29).fill({ t: "x", g: "nice" }), { t: "word ".repeat(74).trim(), g: "script" }] }).earned, { wheel: 1700, mat: 3100, nice: 2900, script: 800 }, "one dust for each thing, five more for a wheel, and one for ten words");
   // one device starts the open wheel over, the other one plays on with it
-  const both = act(fresh({ day: day(0), played: day(0), days: 1, sel: 9 }), { type: "go", to: 1 }, ...once.wheel, "s2", "s3"), met = merge(both, act(both, "s4"), act(both, { type: "over" }));
-  assert.deepEqual([met.earned.wheel, tidy(JSON.parse(JSON.stringify(met))).earned.wheel], [400, 400], "a wheel that lies in two places counts once");
+  const both = act(fresh({ day: day(0), played: day(0), days: 1, sel: 9 }), { type: "go", to: 1 }, ...once.wheel, "s2", "s2"), over = act(both, { type: "over" });
+  const met = merge(both, act(both, "s4"), over), back = merge(over, act(over, { type: "go", to: 2 }, "u"), met), on = [..."45678901"].map(n => "t" + n);
+  for (const m of [met, back]) for (const end of [m, act({ ...m, phase: "spoke" }, { type: "over" }), act({ ...m, phase: "spoke" }, ...on, "")]) {
+    const all = [...end.past, ...end.w?.spokes ?? []].map(c => c.t);
+    assert.deepEqual([all.filter(t => t === "s2").length, all.filter(t => t === "s4").length], [2, 1], "a wheel started over here and played on there lies in one place");
+    assert.deepEqual([end.earned.wheel, tidy(JSON.parse(JSON.stringify(end))).earned.wheel], Array(2).fill(100 * all.filter(t => /^[st]/.test(t)).length + (end.wheels.length ? 500 : 0)), "and it counts once");
+  }
+  const ended = merge(both, over, act(both, ..."345678901".split("").map(n => "t" + n), "")), words = ended.past.map(c => c.t);
+  assert.deepEqual([words.length, words.filter(t => t === "s2").length, ended.wheels.length], [12, 2, 1], "a wheel started over here and finished there keeps every statement once, also equal ones");
   // a tab with an older version saves without these numbers
   const { earned, rounds, ...older } = JSON.parse(JSON.stringify(act(inside, "g")));
   for (const mine of [inside, act(inside, "h")]) { const o = merge(inside, mine, tidy(older)); assert.ok(o.earned.climb >= mine.earned.climb && o.rounds.climb >= mine.rounds.climb, "an older version never takes these numbers away"); }
@@ -602,7 +609,7 @@ const breaks = [
   ["all[(all.indexOf(s.menu)+e.by+CARDS)%CARDS]", "(s.menu+e.by+CARDS)%CARDS", /arrows follow/],
   ["+refund-doubled", "-doubled", /outfit is paid once/],
   ["gift(Math.min(mine.days,theirs.days)):0", "0:0", /day gift is paid once|reached the vortex on its own/],
-  ["...told,", "", /no statement is lost/],
+  [",...told]", "]", /no statement is lost/],
   ["over=theirsFull&&going(mine.w)", "over=false", /finished on one device|no spoke/],
   ["filter(o=>!twice||o!==theirsFull)", "slice()", /on the tower|finished once/],
   ["...news(mine)]", "...mine.wheels]", /on the tower/],
@@ -635,7 +642,7 @@ const breaks = [
   ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
   ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
-  ["had.delete(c.t)", "false", /finished once|kept once/],
+  ["had,c=>its(c)?c.t:null", "[],c=>its(c)?c.t:null", /finished once|kept once|every statement once/],
   ["wheel\"?!!s.w?.no", "wheel\"?false", /starting over gives|all ten/],
   ["s.chain.length%CHECK===0&&s.checked<s.chain.length", "false", /never skips a check-in/],
   ["{...s,sel:s.level,phase:s.chain", "{...s,phase:s.chain", /the feeling he left with|never skips/],
@@ -673,7 +680,7 @@ const breaks = [
   ["Object.hasOwn(v,g)&&isNum(v[g])", "Object.hasOwn(v,g)", /cannot fake these numbers|stays on the scale/],
   ["Math.max(given[g]??0,owed[g])", "given[g]??0", /has earned its dust|written on its statements|one dust for each/],
   ["Math.max(given[g]??0,owed[g])", "(given[g]??0)+owed[g]", /read back exactly|has earned its dust|credited once|credited twice|written on its statements/],
-  ["p.t===c.t&&(p.id??0)===(clean.w.id??0)", "false", /in two places counts once/],
+  ["w?.id?w.spokes.map(c=>({...c,want:w.want,id:w.id})):[]", "[]", /lies in one place/],
   ["{pic:crypto.randomUUID()}", "{}", /newest wish hangs first/],
   ["{pic:crypto.randomUUID()}", "{pic:\"00000000-0000-4000-8000-000000000000\"}", /a picture of its own/],
   ["p.pic===it.pic?{...p,old:true}", "p.pic?{...p,old:true}", /only the one he picked/],
