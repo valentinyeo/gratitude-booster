@@ -37,4 +37,5 @@ Never run the browser on the shared server. GitHub Actions runs it.
 3. Read the run result once with `gh api "repos/valentinyeo/gratitude-streak/actions/runs?per_page=1"`.
 4. Download the pictures with `gh run download <run-id> -R valentinyeo/gratitude-streak -D <empty dir>`.
 5. Open every picture. Check that the creature, stairs, jump history, statement list and vortex are visible, and that no text is clipped or overlapping.
-6. A green run without looking at the pictures does not count as verified.
+6. A run around midnight UTC can fail in a scene that reloads, because the game rightly starts a new day. Look at the time of the failure, then run that job again.
+7. A green run without looking at the pictures does not count as verified.
