@@ -353,7 +353,7 @@ const CASH=1000,haul=s=>s.buys.filter(b=>b.day===s.day),cash=s=>CASH*(new Set(s.
 /* "$1,500", "1.500", "12.50" or "1.5k" in whole dollars. 0 when there is no price in it */
 const dollars=t=>{const[,n,k]=t.match(/(\d[\d.,]*)\s*(k\b)?/i)??[];return n?Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,"").replace(",","."))*(k?1000:1)):0;};
 /* games of one line at a time. What he makes goes with his statements, marked with its game, so it is kept like every other good thing. OF says which game a screen belongs to, GOAL how many make the mission */
-const GAMES=["climb","wheel","mat","rich","nice","better","box","plan","script"],CARDS=GAMES.length+2,PAGE=250,GOAL={nice:5,better:5,box:5,plan:3,script:PAGE},OF={nice:"nice",topic:"better",thought:"better",feels:"better",box:"box",plan:"plan",how:"plan",script:"script"};
+const GAMES=["climb","wheel","mat","rich","nice","better","box","plan","script"],CARDS=GAMES.length+2,ROWS=5,PAGE=250,GOAL={nice:5,better:5,box:5,plan:3,script:PAGE},OF={nice:"nice",topic:"better",thought:"better",feels:"better",box:"box",plan:"plan",how:"plan",script:"script"};
 /* scripting: he writes his life the way he'd love it, and the goal is one page. It counts words. A long passage is kept in pieces that fit a statement, cut after a sentence where there is one */
 const wordsIn=t=>t.split(/\s+/).filter(Boolean).length,amount=(list,g)=>g==="script"?list.reduce((n,p)=>n+wordsIn(p.t),0):list.length;
 const pieces=t=>t.replace(/\s+/g," ").trim().match(/\S.{0,378}$|\S.{0,377}[.!?](?= )|\S.{0,378}(?= )|\S{1,379}/g)??[];
@@ -399,7 +399,7 @@ function act(s,e){
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+CARDS)%CARDS};
     case "home:enter":return s.menu===CARDS-1?{...s,phase:"settings"}:s.menu===CARDS-2?{...s,phase:"shop",back:"home"}:open(s,s.menu);
-    case "settings:move":return {...s,row:(s.row+e.by+5)%5};
+    case "settings:move":return {...s,row:(s.row+e.by+ROWS)%ROWS};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
     case "title:esc":case "link:esc":case "checkin:esc":case "no:esc":case "feel:esc":case "want:esc":case "spoke:esc":case "after:esc":case "stacked:esc":case "buy:esc":case "nice:esc":case "topic:esc":case "thought:esc":case "box:esc":case "plan:esc":case "script:esc":return leave(s);
@@ -489,7 +489,7 @@ const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Objec
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){
   const clean=fresh(),num=(k,ok=isNum)=>{if(ok(s[k]))clean[k]=s[k];},below=n=>v=>Number.isInteger(v)&&v>=0&&v<n;
-  for(const k of["gold","best","days","beats","checked","spot"])num(k);for(const k of["sel","level","start"])num(k,isLevel);num("day",isDay);num("played",isDay);num("spree",isDay);num("cart",isText);num("topic",isText);num("menu",below(CARDS));num("row",below(4));num("pick",below(WARDROBE.length));
+  for(const k of["gold","best","days","beats","checked","spot"])num(k);for(const k of["sel","level","start"])num(k,isLevel);num("day",isDay);num("played",isDay);num("spree",isDay);num("cart",isText);num("topic",isText);num("menu",below(CARDS));num("row",below(ROWS));num("pick",below(WARDROBE.length));
   clean.chain=rows(s.chain,ENTRY,"t");clean.past=rows(s.past,ENTRY,"t");clean.trail=rows(s.trail,{level:isLevel,at:isNum},"level","at");clean.wheels=rows(s.wheels,TURNED,"from","to");clean.mat=rows(s.mat,THING,"t","by");clean.buys=rows(s.buys,BOUGHT,"t","cost","day");
   /* saves from before the mission only know how many days in a row it was */
   if(Array.isArray(s.won))clean.won=s.won.filter(d=>d&&isDay(d)).slice(-60);else if(clean.played)for(let d=clean.played,n=Math.min(clean.days,60);n>0;n--,d=before(d))clean.won.unshift(d);
@@ -672,7 +672,7 @@ function tuning(t=""){$("tuned").textContent=t;$("tune").disabled=!!trial;}
 /* the window stays until the first sound, so a link that doesn't play is told right where he can change it */
 function tryOut(what){
   if(tube==="failed")return tuning("The music player couldn't load. Reload the page and try again");
-  trial={what,timer:setTimeout(()=>cued&&tube.getPlaylist()?.length?tuned():untuned(),2e4)};misses=0;away=false;tuning("One moment...");
+  clearTimeout(trial?.timer);trial={what,timer:setTimeout(()=>cued&&tube.getPlaylist()?.length?tuned():untuned(),2e4)};misses=0;away=false;tuning("One moment...");
   if(!songs){songs=true;try{localStorage.setItem("climb-music","1");}catch{}}
   if(!tube)spin();else if(cued)load(what);effects();
 }

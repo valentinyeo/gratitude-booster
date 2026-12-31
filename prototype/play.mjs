@@ -480,7 +480,7 @@ const scenes = {
   },
   async bright() {
     const g = await open();
-    const box = g.page.locator("#thought"), ghost = () => box.getAttribute("placeholder"), row = () => g.page.locator("#games button").nth(3).textContent();
+    const box = g.page.locator("#thought"), ghost = () => box.getAttribute("placeholder"), row = () => g.page.locator("#games button").nth(4).textContent();
     const ask = () => g.page.locator("#ask").textContent();
     const home = async () => { for (const k of ["Control+Enter", "Enter", "Escape"]) await g.press(k); assert.equal((await g.d()).phase, "home"); };
     await g.press("Enter");
@@ -1507,6 +1507,16 @@ const scenes = {
     await g.page.waitForTimeout(1800);
     assert.match(await g.page.locator("#toast").textContent(), /won't play that one here/);
     assert.deepEqual([(await log()).at(-1), await kept()], ["video jNQXAC9IVRw", "v:jNQXAC9IVRw"], "what played before goes on");
+    // back to the game's music while a link is still being tried: the first try is forgotten, also when its 20 seconds are over
+    await g.press("Enter");
+    await link("https://www.youtube.com/playlist?list=PLsilent000000");
+    await g.page.locator("#stock").click();
+    await g.page.waitForTimeout(300);
+    assert.deepEqual([(await log()).at(-1), await kept(), await up()], ["load PLY6_a7ky7pKU from 0", "", false]);
+    await g.press("Enter");
+    await link("https://youtu.be/jNQXAC9IVRw");
+    await g.page.waitForTimeout(20500);
+    assert.deepEqual([(await log()).at(-1), await kept()], ["video jNQXAC9IVRw", "v:jNQXAC9IVRw"]);
     // nothing answers at all
     await g.press("Enter");
     await link("https://www.youtube.com/playlist?list=PLsilent000000");
