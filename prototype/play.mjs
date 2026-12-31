@@ -169,6 +169,8 @@ const fits = async (g, name) => {
       const wall = document.getElementById("board"), room = box(document.getElementById("dock")).top - box(seen(wall) ? wall : document.getElementById("log")).bottom;
       if (room < 90 && !full) out.push(`only ${room} left for the world`);
     } else if (box(document.getElementById("stage")).height < 90) out.push("no room left for the world");
+    const hung = [...document.querySelectorAll("#board button")].map(box);
+    if (hung.some((a, i) => hung.slice(i + 1).some((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2))) out.push("pictures on the board lie on each other");
     const row = [...document.querySelectorAll("#pips .swirl")].filter(seen).map((e) => box(e));
     if (row.some((b) => Math.abs(b.top + b.height / 2 - row[0].top - row[0].height / 2) > 4)) out.push("the seven days don't fit on one line");
     return out;

@@ -39,10 +39,10 @@ export async function account() {
   const AI = { run: async (model, { multipart }) => {
     const form = await new Response(multipart.body, { headers: { "content-type": multipart.contentType } }).formData();
     online.painted.push([model, form.get("prompt")]);
-    const next = online.paints.shift() ?? {};
+    const next = online.paints.shift() ?? {}, picture = pictures[(online.painted.length - 1) % pictures.length];
     await new Promise((ok) => setTimeout(ok, next.wait ?? 0));
     if (next.fail) throw new Error(next.fail);
-    return { image: (next.image ?? pictures[(online.painted.length - 1) % pictures.length]).toString("base64") };
+    return { image: (next.image ?? picture).toString("base64") };
   } };
   const kept = new Map(), PICTURES = { head: async (k) => kept.has(k) ? {} : null, get: async (k) => kept.has(k) ? { body: kept.get(k) } : null, put: async (k, v) => { if (online.full) throw new Error("no room"); kept.set(k, v); } };
   const { default: worker } = await import("../site/_worker.js");
