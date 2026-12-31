@@ -480,6 +480,9 @@ function stats(source) {
   }
   const ended = merge(both, over, act(both, ..."345678901".split("").map(n => "t" + n), "")), words = ended.past.map(c => c.t);
   assert.deepEqual([words.length, words.filter(t => t === "s2").length, ended.wheels.length], [12, 2, 1], "a wheel started over here and finished there keeps every statement once, also equal ones");
+  // one of two equal statements taken back here, both kept there
+  const less = act(act(both, { type: "move", by: 1 }), { type: "over" }), pair = merge(both, less, act(both, { type: "over" })).past.filter(c => c.t === "s2").length;
+  assert.equal(pair, 2, "an equal statement kept on the other device is not lost");
   // a tab with an older version saves without these numbers
   const { earned, rounds, ...older } = JSON.parse(JSON.stringify(act(inside, "g")));
   for (const mine of [inside, act(inside, "h")]) { const o = merge(inside, mine, tidy(older)); assert.ok(o.earned.climb >= mine.earned.climb && o.rounds.climb >= mine.rounds.climb, "an older version never takes these numbers away"); }
@@ -639,10 +642,11 @@ const breaks = [
   ["1+Math.floor(Math.random()*2**52)", "1", /one after it|started on two devices/],
   ["&&(w?.id??0)===(base.w?.id??0)", "", /a new statement/],
   ["done:s.day,paid:DUST", "done:s.day", /handed over on one, is paid once/],
-  ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
+  ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels|finished once/],
   ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
   ["had,c=>its(c)?c.t:null", "[],c=>its(c)?c.t:null", /finished once|kept once|every statement once/],
+  ["extra(shared,extra(shared,mineNew.filter(its),word),word)", "shared.filter(o=>mineNew.some(c=>c.t===o.t&&its(c)))", /other device is not lost/],
   ["wheel\"?!!s.w?.no", "wheel\"?false", /starting over gives|all ten/],
   ["s.chain.length%CHECK===0&&s.checked<s.chain.length", "false", /never skips a check-in/],
   ["{...s,sel:s.level,phase:s.chain", "{...s,phase:s.chain", /the feeling he left with|never skips/],

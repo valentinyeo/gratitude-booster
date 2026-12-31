@@ -550,7 +550,7 @@ function merge(base,mine,theirs){
   /* started over: the old spokes already went to his statements, so everything on this wheel is new */
   const lost=left?extra(left.w.spokes,base.w&&going(left.w)?base.w.spokes:[],c=>c.t).map(c=>({t:c.t,level:left.w.from||left.level,held:true,day:c.day||left.day,want:left.w.want,id:left.w.id??0})):[];
   /* the wheel both had open: whoever finished it or started over put its spokes with his statements, and they belong there once. Every statement carries the number of its wheel, so equal words on another wheel are never mistaken for it */
-  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.id??0)===(base.w?.id??0),mineNew=extra(mine.past,base.past,line),had=(base.w?.spokes??[]).filter(o=>mineNew.some(c=>c.t===o.t&&its(c))).map(c=>({t:c.t,want:"",id:base.w.id})),told=extra(extra(spoken(theirs),spoken(base),line),had,c=>its(c)?c.t:null);
+  const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.id??0)===(base.w?.id??0),mineNew=extra(mine.past,base.past,line),word=c=>c.t,shared=base.w?.spokes??[],had=extra(shared,extra(shared,mineNew.filter(its),word),word).map(c=>({t:c.t,want:"",id:base.w.id})),told=extra(extra(spoken(theirs),spoken(base),line),had,c=>its(c)?c.t:null);
   /* started over on one device and played on with on the other: that wheel goes on, so its spokes wait there and not with his statements too */
   const turned=c=>JSON.stringify([c.id,c.want,c.t]),spinning=w?.id?w.spokes.map(c=>({...c,want:w.want,id:w.id})):[];
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
