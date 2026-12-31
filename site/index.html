@@ -131,6 +131,18 @@ body[data-phase=script] #leap{display:block;cursor:pointer;white-space:nowrap}
 #page h2,#sheet h2{margin:0 0 6px;font-size:19px}
 #page p,#sheet p{margin:0 0 .7em;font-size:16.5px;line-height:1.5;overflow-wrap:anywhere}
 #page .none{opacity:.75}
+#board{position:absolute;right:16px;top:72px;bottom:16px;width:min(420px,46%);box-sizing:border-box;padding:12px;overflow-y:auto;scrollbar-width:thin;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;align-content:start;gap:12px;background:#d9a066;border:6px solid var(--paper);border-radius:14px;box-shadow:0 8px 26px #0b102855}
+#board[hidden]{display:none}
+#board .none{grid-column:1/-1;margin:0;padding:12px 14px;border-radius:8px;background:var(--paper);color:var(--ink);font-size:17px}
+#board button{display:block;min-width:0;min-height:0;padding:6px 6px 7px;border:0;border-radius:4px;background:#fff;color:var(--ink);box-shadow:0 3px 9px #1c234466;text-align:center;font-weight:400;font-size:14px;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
+#board button i{display:grid;place-items:center;aspect-ratio:1;margin-bottom:5px;border-radius:2px;overflow:hidden;background:var(--paper);color:var(--ink2);font-style:normal;font-size:15px}
+#board img{display:block;width:100%;height:100%;object-fit:cover}
+#board .big{grid-column:1/-1;font-size:17px;font-weight:700}
+#board .big i{aspect-ratio:4/3}
+#board .busy i{background:linear-gradient(100deg,#ffd9a0,#ffc0c9,#bfe3ff,#ffd9a0) 0 0/300% 100%;animation:paint 2.4s linear infinite}
+@keyframes paint{to{background-position:-300% 0}}
+@media (prefers-reduced-motion:reduce){#board .busy i{animation:none}}
+#board button[aria-pressed=true]{outline:4px solid var(--gold)}
 /* the choice of games and the streaks take the whole window */
 body:is([data-phase=home],[data-phase=streaks]) #dock{inset:0;height:auto;z-index:1;justify-content:flex-start;gap:clamp(8px,1.5vh,16px);padding:clamp(14px,3.6vh,44px) clamp(18px,4vw,80px);overflow-y:auto;scrollbar-width:thin;background:var(--ink)}
 body:is([data-phase=home],[data-phase=streaks]) :is(#beat,#mo){display:none}
@@ -138,11 +150,11 @@ body:is([data-phase=home],[data-phase=streaks]) #ask{font-size:clamp(22px,2vw,32
 body:is([data-phase=home],[data-phase=streaks]) #air{inset:0}
 body:is([data-phase=home],[data-phase=streaks]) #air #toast{left:50%;top:auto;bottom:22px;translate:-50% 0;max-width:80%}
 #pips .dusty{margin-left:auto;color:var(--gold);font-size:22px;white-space:nowrap}
-body[data-phase=home] #games{flex:1 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:clamp(8px,1.4vh,18px)}
+body[data-phase=home] #games{flex:1 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr)) auto;gap:clamp(8px,1.4vh,18px)}
 body[data-phase=home] #games button{display:flex;flex-direction:column;gap:3px;padding:clamp(8px,1.5vh,20px) clamp(12px,1.2vw,24px)}
 body[data-phase=home] #games button b{font-size:clamp(18px,1.5vw,27px)}
 body[data-phase=home] #games button span{font-size:clamp(14px,1vw,18px);line-height:1.3}
-#games .nums{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;margin-top:auto;padding-top:6px}
+#games .nums{display:grid;gap:1px 10px;margin-top:auto;padding-top:6px}
 #games .nums em{font-size:1.35em}
 #games em,#streaks em{font-style:normal;font-weight:700;color:var(--gold)}
 #games button[aria-pressed=true] em{color:#8a5200}
@@ -236,7 +248,8 @@ body:is([data-phase=title],[data-phase=checkin],[data-phase=feel],[data-phase=af
 #purse span{white-space:nowrap}
 body:is([data-phase=home],[data-phase=streaks]) #dock{inset:var(--roof) 0 0;z-index:auto;align-content:flex-start;gap:8px;padding:12px var(--side) max(14px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0;overscroll-behavior:contain}
 body:is([data-phase=home],[data-phase=streaks]) #ask{font-size:19px}
-body[data-phase=home] #games{flex:1 0 100%;grid-template-columns:1fr 1fr;grid-auto-rows:auto;gap:8px}
+body[data-phase=home] #games{flex:1 0 100%;grid-template-columns:1fr 1fr;grid-template-rows:none;gap:8px}
+body[data-phase=home] #games button:nth-last-child(3){grid-column:1/-1}
 body[data-phase=home] #games button{gap:1px;padding:8px 11px}
 body[data-phase=home] #games button b{font-size:16px}
 body[data-phase=home] #games button span{font-size:13.5px}
@@ -248,7 +261,6 @@ body[data-phase=home] #games :is(.tool,.all){display:none}
 #streaks li{grid-template-columns:repeat(3,auto) 1fr;gap:3px 14px;padding:9px 0;font-size:14px}
 #streaks li b{grid-column:1/-1;font-size:16px}
 #streaks .strip{grid-column:1/-1;grid-row:2;margin:2px 3px 3px 0}
-#pick button:last-child{grid-column:1/-1}
 #keys{display:flex;flex:1 0 100%;order:5;flex-wrap:wrap;gap:8px}
 #keys button{flex:1;min-height:44px;border-radius:22px;font-size:16px}
 #keys button.step{flex:0 0 54px}
@@ -300,6 +312,16 @@ body[data-typing=true] #keys button{background:var(--glass)}
 #mat .done{opacity:.8}
 #mat .done span{text-decoration:line-through;text-decoration-color:var(--gold);text-decoration-thickness:2px}
 #card{position:absolute;left:var(--side);right:var(--side);bottom:calc(var(--floor,80px) + 8px);padding:12px 14px;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 6px 24px #0b102866}
+#board{left:var(--side);right:var(--side);bottom:auto;width:auto;padding:4px;overflow:auto hidden;scrollbar-width:none;display:flex;gap:8px;border:0;background:none;box-shadow:none;--tile:min(190px,23dvh)}
+#board button{flex:none;width:var(--tile);padding:5px 5px 4px;font-size:13px}
+#board button i{font-size:13px;margin-bottom:3px}
+#board button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-low=true] #board{--tile:72px}
+body[data-low=true] #board button{padding:4px}
+body[data-low=true] #board button i{margin:0;font-size:11px}
+body[data-low=true] #board button span{display:none}
+#card img{display:block;width:min(100%,46dvh);aspect-ratio:1;object-fit:cover;margin:0 auto 10px;border-radius:12px}
+body[data-low=true] #card img{width:92px;margin:0 0 8px}
 #card p{margin:0 0 10px;padding-right:36px;font-size:17px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
 #card button:not(.shut){min-height:44px;margin:0 8px 4px 0;border-radius:22px;font-size:15px}
 #card button:not(.main,.shut){border-color:var(--ink2);background:none;color:var(--ink)}
@@ -344,12 +366,12 @@ body[data-tiny=true] #map{display:none}
 @media (max-width:340px){#log,#bar{gap:4px}#goal{width:40px}}
 @media (max-width:360px){#tabs{gap:4px}#tabs button{padding-inline:5px;font-size:15px}}
 @media (max-height:720px) and (pointer:coarse){#pick button span{display:none}}
-@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(5,minmax(0,1fr))}#streaks .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}body:is([data-phase=home],[data-phase=streaks]) #pips span{flex-basis:auto}#pick{grid-template-columns:repeat(3,minmax(0,1fr))}#pick button:last-child{grid-column:auto}}
+@media (max-height:520px) and (min-width:600px) and (pointer:coarse){body[data-phase=home] #games{grid-template-columns:repeat(5,minmax(0,1fr))}#streaks .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}body:is([data-phase=home],[data-phase=streaks]) #pips span{flex-basis:auto}body[data-phase=home] #games button:nth-last-child(3){grid-column:auto}#pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-height:340px) and (pointer:coarse){body[data-typing=true] #keys{display:none}}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="mat" hidden></div><div id="card" hidden></div><div id="page" hidden></div><div id="top"><button data-do="games">Games</button><button id="over" data-do="over"><span>↻ Start over</span><span>Press again</span></button></div></div>
+<div id="stage"><canvas id="c3"></canvas><div id="words" aria-hidden="true"></div><div id="mat" hidden></div><div id="card" hidden></div><div id="page" hidden></div><div id="board" role="group" aria-label="Your vision board" hidden></div><div id="top"><button data-do="games">Games</button><button id="over" data-do="over"><span>↻ Start over</span><span>Press again</span></button></div></div>
 <div id="air"><div id="toast" role="status"></div></div>
 <aside id="log"><button id="back" data-do="esc" hidden>←</button><div id="purse"><b id="gold">0</b><span>gold dust</span></div><div id="goal" role="img"></div><div id="bar"><button data-do="over" aria-label="Start over"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></svg></button><button data-do="shop" aria-label="Wardrobe"><svg viewBox="0 0 24 24"><path d="M12 9V7.5a2.2 2.2 0 1 0-2.2-2.2M12 9 3 16.5c-.8.7-.3 2 .7 2h16.6c1 0 1.5-1.3.7-2z"/></svg></button><button data-do="panel" aria-label="Menu" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><div id="panel"><div id="tabs"><button data-do="side" data-side="play">Games</button><button data-do="side" data-side="said">My list</button><button data-do="side" data-side="feel">Mood</button><button data-do="side" data-side="more">More</button><button data-do="panel" aria-label="Close">✕</button></div><div id="switcher"><div id="pick" role="group" aria-label="Pick a game"></div><div id="also"><button data-do="over"><span>↻ Start over</span><span>Tap again to start over</span></button><button data-do="shop">Wardrobe</button></div></div><p id="power"></p><h2 id="count"></h2><ul id="said" aria-labelledby="count"></ul><p id="more"><kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll</p><div id="deck"><div id="tube">Music starts with your first key</div></div><p id="mute"></p><div id="switches"></div></div></aside>
 <div id="motes" aria-hidden="true"></div>
@@ -366,7 +388,7 @@ const WARDROBE=[["strawberry","Strawberry","body",150],["flowers","Flower crown"
 
 /* ---------- rules: (state, event) -> state ---------- */
 const fresh=(keep={})=>({phase:"home",menu:0,row:0,w:null,wheels:[],mat:[],spot:0,buys:[],cart:"",topic:"",spree:"",sel:14,level:14,start:14,chain:[],past:[],trail:[],checked:0,starts:[],best:0,gold:0,beats:0,owned:[],wear:{},pick:0,back:"title",day:"",played:"",days:0,won:[],earned:{},rounds:{},last:null,...keep});
-/* dust comes from the vortex: getting there pays the gift of the day, and after that every good thing pays. Before it nothing does. On the climb a statement pays more the deeper he is */
+/* every good thing pays one piece of dust, in every game. Getting into the vortex pays the gift of the day on top, and on the climb a statement in there pays more the deeper he is */
 const WAVE=4,WHEEL_PAY=5*DUST,coins=n=>Math.floor(n/DUST);
 const depth=s=>s.checked&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>depth(s)>=FLY;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -387,12 +409,14 @@ const CASH=1000,haul=s=>s.buys.filter(b=>b.day===s.day),cash=s=>CASH*(new Set(s.
 /* "$1,500", "1.500", "12.50" or "1.5k" in whole dollars. 0 when there is no price in it */
 const dollars=t=>{const[,n,k]=t.match(/(\d[\d.,]*)\s*(k\b)?/i)??[];return n?Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,"").replace(",","."))*(k?1000:1)):0;};
 /* games of one line at a time. What he makes goes with his statements, marked with its game, so it is kept like every other good thing. OF says which game a screen belongs to, GOAL how many make the mission */
-const GAMES=["climb","wheel","mat","rich","nice","better","box","plan","script"],CARDS=GAMES.length+3,WON=3650,ROWS=5,PAGE=250,GOAL={nice:5,better:5,box:5,plan:3,script:PAGE},OF={nice:"nice",topic:"better",thought:"better",feels:"better",box:"box",plan:"plan",how:"plan",script:"script"};
+const GAMES=["climb","wheel","mat","rich","nice","better","box","plan","script","board"],CARDS=GAMES.length+3,WON=3650,ROWS=5,PAGE=250,GOAL={nice:5,better:5,box:5,plan:3,script:PAGE,board:3},OF={nice:"nice",topic:"better",thought:"better",feels:"better",box:"box",plan:"plan",how:"plan",script:"script",board:"board"},STAYS=["box","board"];
 /* scripting: he writes his life the way he'd love it, and the goal is one page. It counts words. A long passage is kept in pieces that fit a statement, cut after a sentence where there is one */
 const wordsIn=t=>t.split(/\s+/).filter(Boolean).length,amount=(list,g)=>g==="script"?list.reduce((n,p)=>n+wordsIn(p.t),0):list.length;
 const pieces=t=>t.replace(/\s+/g," ").trim().match(/\S.{0,378}$|\S.{0,377}[.!?](?= )|\S.{0,378}(?= )|\S{1,379}/g)??[];
 const made=(s,g)=>amount(s.past.filter(p=>p.g===g&&p.day===s.day),g);
-const jot=(s,t,phase)=>{const g=OF[s.phase];return {...s,phase,cart:"",past:[...s.past,{t,level:s.level,held:true,day:s.day,g}],gold:s.gold+DUST};};
+const jot=(s,t,phase,more)=>{const g=OF[s.phase];return {...s,phase,cart:"",past:[...s.past,{t,level:s.level,held:true,day:s.day,g,...more}],gold:s.gold+DUST};};
+/* vision board: a wish hangs there at once, and its picture gets a number of its own, so painting it again or on another device never makes a second one. The newest comes first */
+const WALL=60,onBoard=s=>s.past.filter(p=>p.pic&&!p.old).reverse().slice(0,WALL);
 /* on which days he played a game, and how many of them in a row: now and at best */
 const daysOf=(s,g)=>g==="mat"?s.mat.flatMap(m=>[m.day,m.on,m.done]):g==="rich"?s.buys.map(b=>b.day):g==="wheel"?[...s.wheels,...s.past.filter(p=>p.want!==undefined),...s.w?.spokes??[]].map(w=>w.day):[...s.past.filter(p=>g==="climb"?!p.g&&p.want===undefined:p.g===g).map(p=>p.day),...g==="climb"&&s.chain.length?[s.day]:[]];
 const rowOf=(days,today)=>{let now=0,best=0,last="";const all=[...new Set(days)].filter(Boolean).sort();for(const d of all){now=last&&before(d)===last?now+1:1;best=Math.max(best,now);last=d;}return{all:all.length,best,now:last&&today&&last>=before(today)?now:0};};
@@ -408,7 +432,7 @@ function open(was,n){
   return g==="climb"?resume(s):g==="wheel"?roll(s,s.w??blank):{...s,phase:g==="rich"?"buy":g!=="better"?g:s.topic?"thought":"topic"};
 }
 /* starting over clears the scene and nothing else. What lay there is marked old: it is still his, still paid and still counts for the mission */
-const PILE={mat:"mat",rich:"buys"},pile=g=>PILE[g]??"past",lies=(s,g)=>x=>!x.old&&(!!PILE[g]||x.g===g)&&(g==="box"||x.day===s.day||g==="mat"&&[x.on,x.done].includes(s.day));
+const PILE={mat:"mat",rich:"buys"},pile=g=>PILE[g]??"past",lies=(s,g)=>x=>!x.old&&(!!PILE[g]||x.g===g)&&(STAYS.includes(g)||x.day===s.day||g==="mat"&&[x.on,x.done].includes(s.day));
 const loose=(s,g)=>!!g&&(g==="climb"?s.chain.length>0:g==="wheel"?!!s.w?.no:s[pile(g)].some(lies(s,g))||g==="better"&&!!s.topic);
 function again(s,g){
   if(!loose(s,g))return s;
@@ -417,7 +441,7 @@ function again(s,g){
   const on=lies(s,g);return open({...s,topic:g==="better"?"":s.topic,[pile(g)]:s[pile(g)].map(x=>on(x)?{...x,old:true}:x)},GAMES.indexOf(g));
 }
 /* what each game brought him: rounds is how often he started one, earned its gold dust, with the gift of the day in the game that got him into the vortex */
-const untouched=(s,g)=>g==="climb"?!s.chain.length:g==="wheel"?!s.w?.no:!s[pile(g)].some(x=>lies(s,g)(x)&&(g!=="box"||x.day===s.day)),began=(s,n,g)=>untouched(s,g)&&(g==="climb"?n.chain.length>0:g==="wheel"?!!n.w?.no:n[pile(g)].length>s[pile(g)].length);
+const untouched=(s,g)=>g==="climb"?!s.chain.length:g==="wheel"?!s.w?.no:!s[pile(g)].some(x=>lies(s,g)(x)&&(!STAYS.includes(g)||x.day===s.day)),began=(s,n,g)=>untouched(s,g)&&(g==="climb"?n.chain.length>0:g==="wheel"?!!n.w?.no:n[pile(g)].length>s[pile(g)].length);
 function credit(s,n){
   const g=IN[s.phase];if(!g||n===s||n.day!==s.day)return n;
   const up=n.gold-s.gold,play=began(s,n,g),plus=(o,by)=>by>0?{...o,[g]:(o[g]??0)+by}:o;
@@ -450,7 +474,10 @@ function act(s,e){
     case "settings:esc":case "streaks:esc":case "streaks:enter":return {...s,phase:"home"};
     case "title:esc":case "link:esc":case "checkin:esc":case "no:esc":case "feel:esc":case "want:esc":case "spoke:esc":case "after:esc":case "stacked:esc":case "buy:esc":case "nice:esc":case "topic:esc":case "thought:esc":case "box:esc":case "plan:esc":case "script:esc":return leave(s);
     case "mat:move":return {...s,spot:clamp(s.spot+e.by,0,onMat(s).length)};
-    case "mat:esc":return s.spot?{...s,spot:0}:leave(s);
+    case "board:move":return {...s,spot:clamp(s.spot+e.by,0,onBoard(s).length)};
+    case "mat:esc":case "board:esc":return s.spot?{...s,spot:0}:leave(s);
+    case "board:enter":case "board:keep":{const t=e.text.trim(),it=onBoard(s)[s.spot-1];if(t)return {...jot(s,t,"board",{pic:crypto.randomUUID()}),spot:0};
+      return e.type==="keep"&&it?{...s,spot:0,past:s.past.map(p=>p.pic===it.pic?{...p,old:true}:p)}:s;}
     case "mat:keep":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return {...s,spot:0,mat:[...s.mat,{t,day:s.day,by:"me"}],gold:s.gold+DUST};if(it?.by!=="me")return s;
       return {...s,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day,paid:DUST}:m),gold:s.gold+DUST};}
     case "mat:enter":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return hand(s,[...s.mat,{t,day:s.day,by:"universe",on:s.day}]);if(!it)return s;
@@ -498,7 +525,7 @@ function act(s,e){
 /* two devices played from the same save: keep everything both of them added since. Where only one answer fits, the device he is on wins */
 const spoken=s=>[...s.past,...s.chain.map(c=>({...c,day:s.day}))];
 const extra=(all,had,name)=>{const left=new Map();for(const x of had)left.set(name(x),(left.get(name(x))??0)+1);return all.filter(x=>{const n=left.get(name(x))??0;if(n)left.set(name(x),n-1);return !n;});};
-const line=c=>JSON.stringify([c.t,c.day,c.want,c.g]),bill=b=>JSON.stringify([b.t,b.cost,b.day]);
+const line=c=>JSON.stringify([c.t,c.day,c.want,c.g,c.pic]),bill=b=>JSON.stringify([b.t,b.cost,b.day]);
 /* what lay there before and he cleared away on the other device is cleared here too. What he made since then stays */
 const swept=(all,other,base,name)=>{const both=base.map(name),left=other.filter(x=>x.old).map(name).filter(n=>{const i=both.indexOf(n);return i>=0&&both.splice(i,1).length;});return all.map(x=>{const i=left.length?left.indexOf(name(x)):-1;if(i<0)return x;left.splice(i,1);return {...x,old:true};});};
 const played=s=>JSON.stringify([s.gold,spoken(s),s.wheels,s.mat,s.buys,s.w,s.owned,s.wear,s.level,s.checked]);
@@ -535,7 +562,7 @@ function merge(base,mine,theirs){
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
 const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
-const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,old:isFlag,want:isText,id:isNum,g:v=>Object.hasOwn(GOAL,v)},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},BOUGHT={t:isText,cost:isNum,day:isDay,old:isFlag},THING={t:isText,old:isFlag,day:isDay,on:isDay,done:isDay,paid:isNum,by:v=>v==="me"||v==="universe"};
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,old:isFlag,want:isText,id:isNum,g:v=>Object.hasOwn(GOAL,v),pic:v=>typeof v==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v)},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},BOUGHT={t:isText,cost:isNum,day:isDay,old:isFlag},THING={t:isText,old:isFlag,day:isDay,on:isDay,done:isDay,paid:isNum,by:v=>v==="me"||v==="universe"};
 const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){
@@ -548,7 +575,7 @@ function tidy(s){
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
   const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum,day:isDay},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.id)&&{id:w.id}}:null;
-  const fits=p=>["title","link","mat","buy","nice","topic","box","plan","script"].includes(p)||["price","how"].includes(p)&&clean.cart!==""||p==="thought"&&clean.topic!==""||p==="feels"&&clean.topic!==""&&clean.cart!==""||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
+  const fits=p=>["title","link","mat","buy","nice","topic","box","plan","script","board"].includes(p)||["price","how"].includes(p)&&clean.cart!==""||p==="thought"&&clean.topic!==""||p==="feels"&&clean.topic!==""&&clean.cart!==""||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings","streaks"].includes(s.phase)?s.phase:"home";
   /* saves from before these were counted: at least one round for every day he played, and the dust still written on his statements */
   const sums=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(GAMES.filter(g=>Object.hasOwn(v,g)&&isNum(v[g])).map(g=>[g,v[g]])):null,some=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n));
@@ -573,7 +600,7 @@ const cloud={is:"off",who:"",busy:false,again:false,timer:0};
 const settled=()=>S===sync.base||JSON.stringify(S)===JSON.stringify(sync.base);
 const keepSync=()=>{try{localStorage.setItem(SYNC,JSON.stringify(sync));}catch{}};
 async function call(body){
-  const r=await fetch("/api/save",{method:body?"PUT":"GET",body,keepalive:!!body&&body.length<16e3,redirect:"manual",signal:AbortSignal.timeout(8000),headers:{"x-game":"1","x-requested-with":"XMLHttpRequest"}});
+  const r=await fetch("/api/save",{method:body?"PUT":"GET",body,keepalive:!!body&&body.length<16e3,redirect:"manual",signal:AbortSignal.timeout(8000),headers:{"x-game":"2","x-requested-with":"XMLHttpRequest"}});
   if(r.type==="opaqueredirect"||r.status===401){cloud.is="out";return null;}
   if(r.status===204||r.status===404){cloud.is="off";return null;}
   if(!r.ok&&r.status!==409)throw new Error(`save ${r.status}`);
@@ -827,7 +854,7 @@ const WHEEL=["no","feel","want","spoke","after","stacked"],wheeling=s=>WHEEL.inc
 /* what lies in the scene of one of the games of one line, all of it and today's, and how many he made today. Asked for in every picture, so it is only counted when his statements change */
 let tally={};const jots=(s,g)=>{if(tally.past!==s.past||tally.day!==s.day)tally={past:s.past,day:s.day};return tally[g]??=(all=>{const today=all.filter(p=>p.day===s.day);return{all,today,size:amount(today,g),n:made(s,g)};})(s.past.filter(p=>p.g===g&&!p.old));};
 const lined=s=>GOAL[gameOf(s)]?gameOf(s):null,share=s=>Math.min(1,jots(s,gameOf(s)).size/GOAL[gameOf(s)]);
-const writes=s=>["link","no","want","spoke","mat","price","nice","topic","thought","box","plan","how","script"].includes(s.phase)||s.phase==="buy"&&wallet(s)>0,chooses=s=>["title","checkin","feel","after"].includes(s.phase),climbing=s=>["link","checkin","finish"].includes(ph(s)),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
+const writes=s=>["link","no","want","spoke","mat","price","nice","topic","thought","box","plan","how","script","board"].includes(s.phase)||s.phase==="buy"&&wallet(s)>0,chooses=s=>["title","checkin","feel","after"].includes(s.phase),climbing=s=>["link","checkin","finish"].includes(ph(s)),spun=s=>ph(s)==="stacked"?SPOKES:s.w?.spokes.length??0;
 /* the feeling to show on his face and in the sky; on the wheel it lifts with every statement */
 /* in the games of one line the first one already lifts him to Contentment */
 const mood=s=>OF[ph(s)]?share(s)?Math.min(s.level,Math.round(8-7*share(s))):s.level:ph(s)==="mat"?Math.max(1,s.level-put(s)):["buy","price"].includes(ph(s))?Math.round(s.level-(s.level-1)*.9*spentPart(s)):ph(s)==="stacked"?s.wheels.at(-1).to:wheeling(s)&&s.w?.from&&s.phase!=="after"?Math.round(s.w.from-(s.w.from-1)*.8*spun(s)/SPOKES):["link","finish"].includes(ph(s))?s.level:s.sel;
@@ -837,13 +864,13 @@ const SAY="Enter your positive statement",money=n=>"$"+n.toLocaleString("en-US")
 const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 /* name, what it is now, how to change it */
 const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["Your own music",()=>!mine?"Paste a YouTube link":mine[0]==="v"?"Your video":"Your playlist",()=>tunes()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
-/* the nine games, each with how far he is */
+/* the ten games, each with how far he is */
 const cards=s=>[["Gratitude streak",s.chain.length?`Carry on: ${times(s.chain.length,"statement","statements")} so far`:s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time"],
   ["Focus wheel",s.w?.no?`Carry on: ${s.w.spokes.length} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels"],
   ["Placemat",handed(s)?`${times(handed(s),"thing","things")} handed over today`:"A new one every day. Hand it all over"],
   ["Prosperity game",!wallet(s)?`All spent. ${money(cash(s)+CASH)} tomorrow`:bag(s).length?`${money(wallet(s))} left to spend today`:`${money(cash(s))} to spend today. Buy what you love`],
   ...Object.keys(GOAL).map(g=>{const{all,size}=jots(s,g);return[LINED[g].name,LINED[g].card(size,all.length)];})];
-const MADE={nice:["wish","wishes"],better:["better thought","better thoughts"],box:["thing","things"],plan:["part of a day","parts of a day"],script:["word","words"]};
+const MADE={nice:["wish","wishes"],better:["better thought","better thoughts"],box:["thing","things"],plan:["part of a day","parts of a day"],script:["word","words"],board:["picture","pictures"]};
 /* everything he ever made in a game, in one line */
 function record(s,g){
   if(g==="climb"){const n=spoken(s).filter(p=>!p.g&&p.want===undefined).length;return`${times(n,"statement","statements")} in all${s.chain.length?`, longest chain ${s.best}`:""}`;}
@@ -866,6 +893,8 @@ function games(s){
   const all=(set?PREFS.map(([title,now])=>[title,now()]):[...cards(s),["Streaks",`${times(rowOf([...GAMES.flatMap(g=>daysOf(s,g)),...s.won],s.day).all,"day","days")} played. See the row of every game`],["Wardrobe","Dress him up with gold dust"],["Settings","Music, sounds and AI"]]).map(([title,line],n)=>card(n,title,line));$("games").innerHTML=(set?all:order(s).map(n=>all[n])).join("");
   if(!set&&!phone.matches)$("games").querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest"});
 }
+/* the cards stand in five columns on a computer. Up and down stay in the column, also around the end */
+const COLS=5;function hop(by){const at=order(S).indexOf(S.menu),rows=Math.ceil((CARDS-at%COLS)/COLS);return(Math.floor(at/COLS)+by+rows)%rows*COLS+at%COLS-at;}
 /* the same games in the phone's menu, one tap away from every screen */
 function switcher(s){const all=!phone.matches?[]:cards(s).map(([title,line],n)=>`<button data-do="go" data-n="${n}" aria-pressed="${GAMES[n]===IN[ph(s)]}"><b>${title}</b><span>${line}</span></button>`);$("pick").innerHTML=order(s).map(n=>all[n]??"").join("");}
 const LINED={
@@ -874,6 +903,7 @@ const LINED={
   box:{name:"Creation box",card:(n,all)=>all?`${times(all,"thing","things")} in your box`:"Fill it with what you'd love",aim:"Put 5 things in your box",tip:"Whatever is in the box is yours",said:"In the box"},
   plan:{name:"Segment intending",card:n=>n?`${times(n,"part","parts")} of today set`:"Decide how the next hour goes",aim:"Set 3 parts of your day",tip:"Before each part of the day, say how you want it",said:"Parts of the day"},
   script:{name:"Scripting",card:n=>n?`${times(n,"word","words")} on today's page`:"Speak a page of your dream life, as if it's real",aim:`Fill a page of ${PAGE} words`,tip:"You are the writer. Life plays what you write",said:"My dream life"},
+  board:{name:"Vision board",card:(n,all)=>all?`${times(all,"picture","pictures")} on your board`:"Say what you'd love and see it painted",aim:"Put 3 pictures on your board",tip:"Look at it often, as if it's already yours",said:"On your vision board"},
 };
 /* every screen of those games: what it asks, a note, what the button does, an example in the empty box */
 const LINE={
@@ -885,6 +915,7 @@ const LINE={
   plan:{ask:()=>"What are you about to do next?",go:"Next",eg:"Like: breakfast, a call"},
   how:{ask:s=>`How do you want it to go? ${s.cart}`,go:"Set it",eg:"Like: easy and kind"},
   script:{ask:()=>"",go:"Add to page"},
+  board:{ask:s=>onBoard(s)[s.spot-1]?.t??"What would you love to see in your life?",go:"Picture it",eg:"Like: a white house by the sea"},
 };
 /* what the Universe took today. It is done with, so there is nothing left to pick */
 const given=s=>s.mat.map((m,i)=>({...m,i})).filter(m=>m.on===s.day&&!m.old).reverse(),put=s=>given(s).length,crossed=s=>s.mat.filter(m=>m.done===s.day&&m.by==="me"&&!m.old).reverse(),didIt=s=>s.mat.filter(m=>m.done&&m.by==="me").length;
@@ -898,8 +929,8 @@ function placemat(s){
 }
 /* on a phone: as many notes as fit beside him, the rest behind "+N more". One note opens as a card, the headings open both lists */
 function notes(s){
-  const box=$("mat"),card=$("card"),sheet=$("sheet"),on=phone.matches&&s.phase==="mat",open=onMat(s),it=on&&open[s.spot-1];
-  card.hidden=!it;card.innerHTML=it?`<p>${plain(it.t)}</p><button class="main" data-do="did">I did it</button><button data-do="act">Hand it to the Universe</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
+  const box=$("mat"),card=$("card"),sheet=$("sheet"),on=phone.matches&&s.phase==="mat",open=onMat(s),it=on&&open[s.spot-1],seen=phone.matches&&s.phase==="board"&&onBoard(s)[s.spot-1];
+  card.hidden=!it&&!seen;card.innerHTML=seen?`${pics.has(seen.pic)?"":`<img src="/api/picture/${seen.pic}" alt="">`}<p>${plain(seen.t)}</p>${pics.get(seen.pic)==="no"?'<button class="main" data-do="develop">Paint it</button>':""}<button data-do="did">Take it down</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:it?`<p>${plain(it.t)}</p><button class="main" data-do="did">I did it</button><button data-do="act">Hand it to the Universe</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
   if(!on){if(sheet.open&&s.phase!=="script")sheet.close();return;}
   const mine=by=>by==="me"?[...open.map((m,k)=>({...m,k:k+1})),...crossed(s)]:given(s);
   const side=(by,title,none)=>{const all=mine(by),few=all.slice(0,6);return`<section aria-label="${title}" data-all="${all.length}"><h2><button data-do="list">${title}</button></h2>${few.map(m=>!m.k?`<button class="note${m.by==="me"?" done":""}" data-do="list" data-at="${m.i}"><span>${plain(m.t)}</span></button>`:`<button class="note" data-do="spot" data-k="${m.k}" data-at="${m.i}" aria-pressed="${s.spot===m.k}"><span>${plain(m.t)}</span></button>`).join("")||`<span class="none">${none}</span>`}<button class="more" data-do="list" hidden></button></section>`;};
@@ -911,6 +942,31 @@ function notes(s){
   const list=(by,title)=>`<h2>${title}</h2><ul>${mine(by).map(m=>`<li>${!m.k?`<span class="${m.by==="me"?"done":""}">${plain(m.t)}</span>`:`<button data-do="spot" data-k="${m.k}">${plain(m.t)}</button>`}</li>`).join("")||"<li><span>Nothing yet</span></li>"}</ul>`;
   sheet.setAttribute("aria-label","Your placemat");sheet.innerHTML=list("universe","The Universe")+list("me","Me, today")+`<button class="shut" data-do="unlist" aria-label="Close">✕</button>`;
 }
+/* the vision board. A picture is painted by the game's own server and kept there, the save only knows its number. pics says which one is being painted ("busy") or has none ("no"). Every tile is made once, so a picture never flickers */
+const pics=new Map(),tiles=new Map(),NOPIC={you:"That's your 20 pictures for today. The wish hangs there, paint it tomorrow",all:"All of today's free pictures are used up. The wish hangs there, paint it tomorrow",out:"You're signed out. Reload the page to sign in, nothing is lost",words:"The painter can't paint those words. Try others",off:"Pictures only work in the online game. Your wish hangs there anyway",failed:"The picture didn't work. Pick it and try again"};
+function wall(s){
+  const box=$("board"),list=onBoard(s),newest=box.firstElementChild;box.hidden=s.phase!=="board"||phone.matches&&!list.length;if(box.hidden)return;
+  const all=list.map((p,i)=>{
+    let el=tiles.get(p.pic);if(!el){el=document.createElement("button");el.innerHTML="<i></i><span></span>";el.lastChild.textContent=p.t;el.dataset.do="spot";tiles.set(p.pic,el);}
+    const is=pics.get(p.pic)??"",frame=el.firstChild;el.dataset.k=i+1;el.setAttribute("aria-pressed",s.spot===i+1);el.className=`${!phone.matches&&i===Math.max(0,s.spot-1)?"big ":""}${is}`;
+    if(is)frame.textContent=is==="busy"?"Painting...":"No picture yet";
+    else if(!frame.querySelector("img")){const img=new Image();img.loading="lazy";img.alt="";img.onerror=()=>{if(pics.has(p.pic))return;pics.set(p.pic,"no");if(S.phase==="board")paint();};img.src=`/api/picture/${p.pic}`;frame.replaceChildren(img);}
+    return el;});
+  if(!all.length)box.innerHTML='<p class="none">Your board is empty. Say what you\'d love, and an online painter makes a picture of it</p>';
+  else if(all.length!==box.children.length||all.some((el,i)=>el!==box.children[i]))box.replaceChildren(...all);
+  if(s.spot)all[s.spot-1]?.scrollIntoView({block:"nearest",inline:"nearest"});else if(box.firstElementChild!==newest)box.scrollTo(0,0);
+}
+async function develop(p){
+  if(!p||pics.get(p.pic)==="busy")return;pics.set(p.pic,"busy");paint();let why="failed";
+  try{const r=await fetch(`/api/picture/${p.pic}`,{method:"PUT",body:JSON.stringify({words:p.t}),redirect:"manual",signal:AbortSignal.timeout(45e3),headers:{"content-type":"application/json","x-game":"2","x-requested-with":"XMLHttpRequest"}});
+    why=r.status===200?"":r.type==="opaqueredirect"||r.status===401?"out":r.status===429?(await r.json()).error:r.status===422?"words":[204,404,405,501].includes(r.status)?"off":"failed";
+  }catch{}
+  if(why)pics.set(p.pic,"no");else pics.delete(p.pic);
+  if(S.phase!=="board")return;paint();
+  if(why)toast(NOPIC[why]??NOPIC.failed,6000);else{tune([0,4,7,12],.08,.2,1.6);V.joy=1;V.gust=.6;world?.pop(0,60);}
+}
+/* a picture that wasn't there may be by now, painted on his other device */
+function lookAgain(){for(const[id,is]of pics)if(is==="no")pics.delete(id);if(S.phase==="board")wall(S);}
 /* a new note goes to him first, then to its side */
 function flight(was){
   const i=S.mat.findIndex((m,k)=>m!==was.mat[k]),m=S.mat[i];if(!m||m.done||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
@@ -927,8 +983,9 @@ function layout(changed){
   if(on){
     const g=$("stage").getBoundingClientRect(),map=$("map").getBoundingClientRect();
     free.t=$("log").getBoundingClientRect().bottom-g.top;free.b=covers(S)?h*.4:g.bottom-$("dock").getBoundingClientRect().top;if(!opened())free.r=chooses(S)&&map.width?g.right-map.left:0;
+    const board=$("board");if(!board.hidden){board.style.top=free.t+8+"px";free.t+=board.offsetHeight+8;}
     document.body.style.setProperty("--floor",free.b+"px");
-  }else{free.t=free.b=0;const paper=$("page");free.r=paper.hidden?0:paper.offsetWidth+40;}
+  }else{free.t=free.b=0;$("board").style.top="";const paper=[$("page"),$("board")].find(e=>!e.hidden);free.r=paper?paper.offsetWidth+40:0;}
   const now=JSON.stringify([free,h,document.body.clientWidth]);if(changed||now!==fitted){fitted=now;notes(S);}
 }
 /* what each screen of the wheel asks */
@@ -968,7 +1025,7 @@ function week(s){
 }
 const dayName=day=>!day?"Earlier":day===S.day?"Earlier today":day===before(S.day)?"Yesterday":new Date(day+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const recap=l=>`${dayName(l.day)}: ${l.n} ${l.n===1?"statement":"statements"}, ${name(l.from)} to ${name(l.to)}. All saved. Today starts fresh`;
-/* what the next good thing brings: dust once he is in the vortex, and until then one step closer */
+/* what the next good thing brings: always dust, and until the vortex also one step closer */
 const reach=(s,left)=>s.played>=s.day?"Each one pays 1 dust":`${left} more to the vortex${phone.matches?"":", each pays 1 dust"}`;
 function paint(){
   if(picked&&picked!==S.phase)picked="";
@@ -981,7 +1038,7 @@ function paint(){
   $("gate").textContent=turn?"How you feel about it":deep?`${inside(s)?"In the vortex":"Edge of the vortex"}. ${deep} dust each`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=n&&["checkin","finish"].includes(s.phase)&&n%CHECK===0?CHECK:n%CHECK,count=lined(s)?jots(s,lined(s)).n:0;
   $("pips").innerHTML=s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${coins(s.gold)} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s)+(covers(s)&&!phone.matches?`<b class="dusty">${coins(s.gold)} gold dust</b>`:""):s.phase==="mat"?`<span style="margin:0">${phone.matches?"":`${handed(s)} handed over today. `}${reach(s,HANDS-handed(s))}</span>`:lined(s)?`<span style="margin:0">${phone.matches?"":`${count} today. `}${reach(s,GOAL[lined(s)]-count)}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. ${s.played>=s.day?reach(s):phone.matches?"":"Spend it all to reach the vortex"}`:`You spent ${money(bag(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}. ${spun(s)<s.w.peak?"This spot was already paid":reach(s,SPOKES-spun(s))}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${coins(WHEEL_PAY)}`:s.phase==="spoke"?"":`A full wheel pays ${coins(WHEEL_PAY)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>${climbPay}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?s.played===s.day?`. Come back tomorrow for ${coins(gift(s.days+1))} dust`:". Today's mission is still open":""}${typing?`, check-in in ${CHECK-done}. ${climbPay}`:""}</span>`);
-  $("say").hidden=!typing;$("thought").hidden=s.phase==="script";$("long").hidden=!$("thought").hidden;scripted(s);if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("thought").inputMode=s.phase==="price"?"decimal":"text";$("leap").textContent=LINE[s.phase]?LINE[s.phase].go??"":s.phase==="mat"?"Hand over":s.phase==="price"?"Buy it":s.phase==="buy"?"Next":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
+  $("say").hidden=!typing;$("thought").hidden=s.phase==="script";$("long").hidden=!$("thought").hidden;scripted(s);wall(s);if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("thought").inputMode=s.phase==="price"?"decimal":"text";$("leap").textContent=LINE[s.phase]?LINE[s.phase].go??"":s.phase==="mat"?"Hand over":s.phase==="price"?"Buy it":s.phase==="buy"?"Next":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
     const it=WARDROBE[s.pick],own=s.owned.includes(it.id),on=s.wear[it.slot]===it.id,short=Math.ceil((it.price-s.gold)/DUST),locked=!own&&it.days;
@@ -989,7 +1046,7 @@ function paint(){
     const can=own?on?"take off":"wear":!locked&&short<=0?"buy":"";
     hints(can?"":locked?`You are on day ${streak(s)}`:`${short} more dust to go`,[["←","→"],"browse"],...(can?[[["Enter"],can]]:[]),[["Esc"],"back"]);
   }
-  const redo=canRestart(s)&&!phone.matches&&!OWN.includes(s.phase)?[[["Ctrl Enter"],IN[s.phase]==="climb"?"finish":"start over"]]:[],idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:LINE[s.phase]?LINE[s.phase].eg??"":phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"Ask the Universe",buy:"Something you'd love",price:"The price"}[s.phase]??"":"";
+  const redo=canRestart(s)&&!phone.matches&&!own(s)?[[["Ctrl Enter"],IN[s.phase]==="climb"?"finish":"start over"]]:[],idea=offer(s),lift=idea?[[["↑"],"use these words"]]:[];hint=idea?`${idea.positive?"Even brighter":"A kinder way to say it"}: ${idea.text}`:LINE[s.phase]?LINE[s.phase].eg??"":phone.matches?{link:"A positive statement",spoke:"A positive statement",mat:"Ask the Universe",buy:"Something you'd love",price:"The price"}[s.phase]??"":"";
   if(s.phase==="home"){games(s);$("ask").textContent="What do you want to play?";const going=loose(s,GAMES[s.menu]);hints("",...(phone.matches?[]:[[["←","→","↑","↓"],"choose"],[["Enter"],s.menu>=GAMES.length?"open":going?"carry on":"play"],...(going?[[["N"],"start over"]]:[])]));}
   streaks(s);if(s.phase==="streaks"){$("ask").textContent="Your streaks";hints("Every gold square is a day you played. Today is the last one.",[["Esc"],"back"]);}
   if(s.phase==="settings"){games(s);$("ask").textContent="Settings";hints(plain(account()),[["←","→"],"choose"],[["Enter"],"change"],[["Esc"],"back"]);}
@@ -998,7 +1055,9 @@ function paint(){
   if(s.phase==="mat"&&phone.matches){$("ask").textContent="What can the Universe take care of?";hints("",[["Esc"],s.spot?"back":"games"]);}
   else if(s.phase==="mat"){const it=onMat(s)[s.spot-1];$("ask").textContent=it?it.t:"What can the Universe take care of?";
     hints("",...it?[[["Enter"],"hand it over"],[["Ctrl Enter"],"I did it"]]:[[["Enter"],"hand it over"],[["Ctrl Enter"],"I'll do it today"]],...(onMat(s).length?[[["↑","↓"],"pick one"]]:[]),[["Esc"],it?"back":handed(s)?"leave it on the table":"games"]);}
-  if(LINE[s.phase]&&s.phase!=="script"){const{ask,note,go}=LINE[s.phase];$("ask").textContent=ask(s);
+  if(s.phase==="board"){const it=onBoard(s)[s.spot-1],bare=it&&pics.get(it.pic)==="no";$("ask").textContent=phone.matches?LINE.board.ask({...s,spot:0}):LINE.board.ask(s);
+    hints("",...(phone.matches?[]:[...(!it?[[["Enter"],"picture it"]]:bare?[[["Enter"],"paint it"]]:[]),...(it?[[["Ctrl Enter"],"take it down"]]:[]),...(onBoard(s).length?[[["↑","↓"],"look at one"]]:[])]),...redo,[["Esc"],it?"back":"games"]);}
+  else if(LINE[s.phase]&&s.phase!=="script"){const{ask,note,go}=LINE[s.phase];$("ask").textContent=ask(s);
     hints(plain(note?.(s)??""),...(s.phase==="feels"?[[["↑"],"yes, better"],[["↓"],"not really"]]:phone.matches?[]:[[["Enter"],go.toLowerCase()]]),...(s.phase==="thought"?[[["Ctrl Enter"],"new subject"]]:[]),...redo,[["Esc"],["how","feels"].includes(s.phase)?"back":"games"]);}
   if(s.phase==="buy"){const more=wallet(s);$("ask").textContent=more?`What would you love to buy? You have ${money(more)}`:`All spent! Tomorrow you get ${money(cash(s)+CASH)}`;
     hints("",...(!more?[[["Enter"],"choose a game"]]:phone.matches?[]:[[["Enter"],"next"]]),...redo,[["Esc"],"games"]);}
@@ -1103,7 +1162,8 @@ function send(e){
   if(wheeling(S)||wheeling(was)&&e.type!=="go")turned(was);
   if(ph(S)==="mat"&&S.mat!==was.mat)laid(was);
   if(S.buys.length>was.buys.length)bought(was);else if(was.phase==="buy"&&S.phase==="price")tune([0,7],.09,.2,1.2);
-  if(OF[was.phase]&&S.past.length>was.past.length&&S.past.at(-1).g)noted(was,was.phase==="feels"?was.cart:e.text.trim());
+  if(OF[was.phase]&&S.past.length>was.past.length&&S.past.at(-1).g){noted(was,was.phase==="feels"?was.cart:e.text.trim());if(was.phase==="board")develop(S.past.at(-1));}
+  else if(was.phase==="board"&&e.type==="keep"){tune([7,4,0],.1,.2,1.2);toast("Taken down. The wish stays in your list");}
   else if(was.phase==="feels"&&e.type==="move"){V.tap=1;tune([4,0],.14,.2,1.2);toast("Good to know. Reach for a softer one");}
   else if(["topic","plan","thought"].includes(was.phase)&&e.type==="enter")tune([0,7],.09,.2,1.2);
   if(was.phase==="mat"&&S.phase==="home"&&put(was)){V.wheel.ride=0;V.wheel.kind=0;V.joy=1;tune([12,7,4,0],.16,.2,1.8);toast("Left on the table. It's all taken care of");}
@@ -1122,7 +1182,7 @@ const gain=was=>S.gold-was.gold-(S.played!==was.played?gift(S.days):0);
 function noted(was,text){
   if(was.phase==="script")return penned(was,text);
   const R=V.wheel,g=OF[was.phase],n=made(S,g),paid=gain(was),full=n===GOAL[g],k=(n-1)%5;R.ride=0;R.kind=n%4;R.toss=0;V.quiet=0;V.joy=1;V.gust=full?1.4:.6;
-  launch(text,0,true);bell(CLIMB[k]+Math.min(12,Math.floor((n-1)/5)*2),0,.3,1.2);bell(CLIMB[k]+({nice:19,better:12,box:7,plan:14})[g],.14,.16,1.8);if(g==="box")bell(-17,.7,.35,.8);if(full)tune([0,4,7,12,16],.09,.22,1.8);
+  launch(text,0,true);bell(CLIMB[k]+Math.min(12,Math.floor((n-1)/5)*2),0,.3,1.2);bell(CLIMB[k]+({nice:19,better:12,box:7,plan:14,board:17})[g],.14,.16,1.8);if(g==="box")bell(-17,.7,.35,.8);if(full)tune([0,4,7,12,16],.09,.22,1.8);
   if(g==="plan"&&!full)toast("Set. Now go and enjoy it");
   setTimeout(()=>{payout(paid);world?.pop(0,full?120:40);},600);
 }
@@ -1210,10 +1270,11 @@ async function brighten(said,phase){
 const offer=s=>idea&&s.phase===idea.phase&&(s.phase==="spoke"?s.w.spokes:s.chain).at(-1)?.t===idea.said?idea:null;
 function take(){const now=offer(S),box=$("thought");if(!now||box.value)return false;box.value=now.text;box.focus();box.setSelectionRange(now.text.length,now.text.length);tools();return true;}
 /* starting over keeps dust, statements and the mission. A climb ends with its summary, where he can still go on */
-const KEPT={mat:"A clean placemat. The Universe still takes care of the rest",rich:"All of today's money is back. What you bought stays yours",nice:"A clear sky. Your wishes are kept",better:"A fresh start. Your better thoughts are kept",box:"An empty box. What was in it is still yours",plan:"A fresh plan. The old one is kept",script:"A blank page. The old one is kept in your list"};
+const KEPT={mat:"A clean placemat. The Universe still takes care of the rest",rich:"All of today's money is back. What you bought stays yours",nice:"A clear sky. Your wishes are kept",better:"A fresh start. Your better thoughts are kept",box:"An empty box. What was in it is still yours",plan:"A fresh plan. The old one is kept",script:"A blank page. The old one is kept in your list",board:"An empty board. Your wishes are kept in your list"};
 function startOver(){const g=IN[S.phase]??GAMES[S.menu],n=S.w?.spokes.length;deaf();if(opened())turn(false);send({type:"over"});if(g!=="climb")toast(KEPT[g]??(n?`A fresh wheel. Your ${times(n,"statement is","statements are")} kept`:"A fresh wheel"));}
 /* starting over inside a game asks for a second press, so a slip never clears it. Any other key or tap in between takes the question back */
-const OWN=["mat","price","thought"],canRestart=s=>s.phase!=="finish"&&loose(s,IN[s.phase]);let sure=0;
+/* there Ctrl Enter means something of its own */
+const OWN=["mat","price","thought"],own=s=>OWN.includes(s.phase)||s.phase==="board"&&s.spot>0,canRestart=s=>s.phase!=="finish"&&loose(s,IN[s.phase]);let sure=0;
 function unsure(){clearTimeout(sure);sure=0;document.body.dataset.sure=false;}
 function restart(){
   if(!canRestart(S))return;
@@ -1226,7 +1287,8 @@ let lastEnter=-1e3,lastKey=Date.now();
 function enter(type="enter"){if(sure)unsure();const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=pen().value;
   if(S.phase==="script"&&(mic||!text.trim()))return void(hears&&dictate());if(S.phase==="script"&&tape.some(p=>p.busy))return;
   if(mic){if(!mic.writing||!text.trim())return void(mic.writing||dictate());deaf();}
-  if(phone.matches&&S.phase==="mat"&&!text.trim())return $("thought").focus();
+  if(phone.matches&&(S.phase==="mat"||S.phase==="board"&&!S.spot)&&!text.trim())return $("thought").focus();
+  if(S.phase==="board"&&type==="enter"&&!text.trim()){const it=onBoard(S)[S.spot-1];if(it&&pics.get(it.pic)==="no")develop(it);return;}
   if(unpicked(S)){bell(-5,0,.2);toast(phone.matches?"Pick how it feels first":"Pick how it feels first, with ↑ and ↓");return;}
   if(S.phase==="feels"){bell(-5,0,.2);toast(phone.matches?"Does it feel better? Tap your answer":"Does it feel better? ↑ for yes, ↓ for not really");return;}
   /* a price that can't be paid stays in the box, so he can change it */
@@ -1324,7 +1386,7 @@ const turn=(open,side="play")=>{
   if(open){pen().blur();if(!closer&&window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>{closer=null;turn(false);};}}else{closer?.destroy();closer=null;}
   trip(S);fit();
 };
-const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const all=order(S),by=S.phase==="settings"?+b.dataset.n-S.row:all.indexOf(+b.dataset.n)-all.indexOf(S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>OWN.includes(S.phase)&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),did:()=>send({type:"keep",text:""}),over:()=>restart(),games:()=>send({type:"games"}),go:b=>{turn(false);send({type:"go",to:+b.dataset.n});},list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),read:()=>readPage(),dictate,esc:()=>send({type:"esc"}),
+const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const all=order(S),by=S.phase==="settings"?+b.dataset.n-S.row:all.indexOf(+b.dataset.n)-all.indexOf(S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>own(S)&&enter("keep"),develop:()=>develop(onBoard(S)[S.spot-1]),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),did:()=>send({type:"keep",text:""}),over:()=>restart(),games:()=>send({type:"games"}),go:b=>{turn(false);send({type:"go",to:+b.dataset.n});},list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),read:()=>readPage(),dictate,esc:()=>send({type:"esc"}),
   shop:()=>{if(opened())turn(false);send({type:S.phase==="shop"?"esc":"shop"});},panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,tunes:()=>tunes(),untune:()=>$("tunes").close(),stock:()=>tryOut(""),roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
@@ -1341,7 +1403,7 @@ function room(){const v=visualViewport,css=document.documentElement.style;if(!v|
 visualViewport?.addEventListener("resize",room);visualViewport?.addEventListener("scroll",room);room();
 turn(false);phone.addEventListener("change",()=>{turn(false);paint();effects();});
 function morning(){if(S.day===today())return false;clearTimeout(toastT);send({type:"day",today:today()});if(S.last)toast(recap(S.last),9000);return true;}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)morning();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){morning();lookAgain();}});
 addEventListener("keydown",e=>{
   if(document.querySelector("dialog[open]"))return;
   const idle=Date.now()-lastKey;lastKey=Date.now();if(idle>18e5&&morning()){e.preventDefault();return;}
@@ -1350,9 +1412,9 @@ addEventListener("keydown",e=>{
   const ctrl=e.ctrlKey||e.metaKey;
   if(e.isComposing||e.altKey||(ctrl&&e.key!=="Enter"))return;
   const typing=writes(S);
-  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&ctrl&&!mic&&canRestart(S)&&!OWN.includes(S.phase)&&!(typing&&pen().value.trim()))restart();else if(!e.repeat)enter(ctrl&&OWN.includes(S.phase)?"keep":"enter");}
+  if(e.key==="Enter"){e.preventDefault();if(!e.repeat&&ctrl&&!mic&&canRestart(S)&&!own(S)&&!(typing&&pen().value.trim()))restart();else if(!e.repeat)enter(ctrl&&own(S)?"keep":"enter");}
   else if(S.phase==="script"&&$("long").value&&/^(Arrow|Page)/.test(e.key))return;
-  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value)||S.phase==="mat"&&$("thought").value)return;if(S.phase==="streaks")return $("dock").scrollBy(0,e.key==="ArrowUp"?-80:80);send({type:"move",by:(e.key==="ArrowUp"?-1:1)*(S.phase==="home"&&!phone.matches?4:1)});}
+  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat&&take())return;if(S.phase==="spoke"&&(e.repeat||$("thought").value)||["mat","board"].includes(S.phase)&&$("thought").value)return;if(S.phase==="streaks")return $("dock").scrollBy(0,e.key==="ArrowUp"?-80:80);const by=e.key==="ArrowUp"?-1:1;send({type:"move",by:S.phase==="home"&&!phone.matches?hop(by):by});}
   else if(e.key==="Escape"&&!e.repeat){e.preventDefault();send({type:"esc"});}
   else if(S.phase==="home"&&!e.repeat&&e.key.toLowerCase()==="n"){e.preventDefault();if(loose(S,GAMES[S.menu]))startOver();}
   else if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();const box=$(covers(S)?"dock":"said");box.scrollBy(0,(e.key==="PageUp"?-.8:.8)*box.clientHeight);}
@@ -1437,7 +1499,7 @@ function tagWheel(){
 const label=document.createElement("span");label.className="tag";label.hidden=true;$("words").append(label);
 /* the newest thing wears its name */
 function tagBuy(){
-  const g=OF[S.phase],b=g==="script"?null:g?jots(S,g).today.at(-1):S.buys.at(-1);label.hidden=!(b&&(g||["buy","price"].includes(S.phase))&&b?.day===S.day&&!b.old&&V.wheel.toss>(g==="box"?1.9:.8)&&V.zoom<.4&&V.wheel.cut<.5);if(label.hidden)return;const t=b.t.length>46?b.t.slice(0,44).trimEnd()+"…":b.t;if(label.textContent!==t)label.textContent=t;
+  const g=OF[S.phase],b=["script","board"].includes(g)?null:g?jots(S,g).today.at(-1):S.buys.at(-1);label.hidden=!(b&&(g||["buy","price"].includes(S.phase))&&b?.day===S.day&&!b.old&&V.wheel.toss>(g==="box"?1.9:.8)&&V.zoom<.4&&V.wheel.cut<.5);if(label.hidden)return;const t=b.t.length>46?b.t.slice(0,44).trimEnd()+"…":b.t;if(label.textContent!==t)label.textContent=t;
   const box=$("words"),p=g?world.mark():world.plot();label.style.maxWidth="200px";label.style.transform=`translate(${clamp(p.x-label.offsetWidth/2,8,box.clientWidth-label.offsetWidth-8)}px,${clamp(p.y-label.offsetHeight,free.t+8,box.clientHeight-free.b-label.offsetHeight-6)}px)`;
 }
 function words(){

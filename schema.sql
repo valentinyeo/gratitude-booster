@@ -6,3 +6,9 @@ CREATE TABLE IF NOT EXISTS saves (
   at TEXT NOT NULL,
   PRIMARY KEY (email, day)
 );
+CREATE TABLE IF NOT EXISTS pictures (
+  day TEXT NOT NULL,
+  email TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  PRIMARY KEY (day, email)
+);

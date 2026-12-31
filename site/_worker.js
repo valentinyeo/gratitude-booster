@@ -1,4 +1,6 @@
 // Serves the game and keeps each player's save. Cloudflare Access does the sign-in, this checks its signature on every call.
+const VERSION = "2"; // of the save. Raise it when a page from before would lose something new
+const PAINTER = "@cf/black-forest-labs/flux-2-klein-4b", EACH = 20, ALL = 90; // pictures a day, for one player and for everyone together: that stays within Cloudflare's free amount
 const LIMIT = 1_500_000, SOUND = 1_200_000; // about 37 seconds of 16 kHz speech
 let certs = { at: 0, keys: [] };
 
@@ -77,17 +79,68 @@ async function hear(request, env) {
   } catch { return reply(502, { error: "dictation did not answer" }); }
 }
 
+// Paints one wish for the vision board and keeps the picture under the player's name. Asking again for the same one paints nothing new
+async function draw(request, env, email, id) {
+  if (!env.AI || !env.PICTURES) return reply(501, { error: "no painter" });
+  let words;
+  try { words = JSON.parse(await request.text()).words; } catch { return reply(400, { error: "not json" }); }
+  words = typeof words === "string" ? words.replace(/\s+/g, " ").trim() : "";
+  if (!words || words.length > 300) return reply(400, { error: "no words" });
+  const place = `${email}/${id}`;
+  if (await env.PICTURES.head(place)) return reply(200, { id });
+  // Counted before painting and in one statement, so many at once can't slip past. Cloudflare's free amount starts again at midnight UTC
+  const day = new Date().toISOString().slice(0, 10);
+  const { meta } = await env.DB.prepare(`INSERT INTO pictures (day, email, n) SELECT ?1, ?2, 1
+    WHERE COALESCE((SELECT SUM(n) FROM pictures WHERE day = ?1), 0) < ?4
+    ON CONFLICT (day, email) DO UPDATE SET n = pictures.n + 1 WHERE pictures.n < ?3`).bind(day, email, EACH, ALL).run();
+  if (!meta.changes) {
+    const mine = await env.DB.prepare("SELECT n FROM pictures WHERE day = ? AND email = ?").bind(day, email).first();
+    return reply(429, { error: mine?.n >= EACH ? "you" : "all" });
+  }
+  let image;
+  try {
+    const form = new FormData();
+    form.set("prompt", `A warm, bright, dreamy, family-friendly photograph, natural light, no text: ${words}`);
+    form.set("width", "768");
+    form.set("height", "768");
+    const sent = new Response(form);
+    ({ image } = await env.AI.run(PAINTER, { multipart: { body: sent.body, contentType: sent.headers.get("content-type") } }));
+  } catch (e) {
+    await env.DB.prepare("UPDATE pictures SET n = n - 1 WHERE day = ? AND email = ? AND n > 0").bind(day, email).run();
+    return /nsfw|flagged|safety|3030/i.test(String(e?.message)) ? reply(422, { error: "words" }) : reply(502, { error: "the painter did not answer" });
+  }
+  try {
+    const picture = bytes(image);
+    if (picture[0] !== 0xff || picture[1] !== 0xd8) throw new Error("not a jpeg");
+    await env.PICTURES.put(place, picture, { httpMetadata: { contentType: "image/jpeg" } });
+  } catch { return reply(502, { error: "the picture got lost" }); }
+  return reply(200, { id });
+}
+
+// Only ever his own: the name in front comes from the sign-in, never from the address
+async function show(env, email, id) {
+  const picture = await env.PICTURES?.get(`${email}/${id}`);
+  if (!picture) return reply(404, { error: "no picture" });
+  return new Response(picture.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    if (pathname !== "/api/save" && pathname !== "/api/hear") return reply(404, { error: "not found" });
+    const [, id] = pathname.match(/^\/api\/picture\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/) ?? [], game = request.headers.get("x-game");
+    if (!id && pathname !== "/api/save" && pathname !== "/api/hear") return reply(404, { error: "not found" });
     const email = await player(request, env);
     if (!email) return reply(401, { error: "signed out" });
     // The custom header keeps other websites from saving, or dictating, in his name
-    if (pathname === "/api/hear") return request.method === "POST" && request.headers.get("x-game") === "1" ? hear(request, env) : reply(405, { error: "not allowed" });
+    if (pathname === "/api/hear") return request.method === "POST" && game ? hear(request, env) : reply(405, { error: "not allowed" });
+    // An <img> can't send that header, so looking only needs the sign-in
+    if (id) return request.method === "GET" ? show(env, email, id) : request.method === "PUT" && game ? draw(request, env, email, id) : reply(405, { error: "not allowed" });
+    if (request.method === "PUT" && !game) return reply(405, { error: "not allowed" });
+    // A tab still open from an older version would drop what it doesn't know. It takes this as "no online save", keeps its game in the browser and joins again after a reload
+    if (game !== VERSION) return reply(404, { error: "reload the page" });
     if (request.method === "GET") return reply(200, await latest(env, email));
-    if (request.method === "PUT" && request.headers.get("x-game") === "1") return store(request, env, email);
+    if (request.method === "PUT") return store(request, env, email);
     return reply(405, { error: "not allowed" });
   },
 };

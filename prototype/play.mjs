@@ -6,7 +6,7 @@ import { account } from "./account.mjs";
 
 mkdirSync("shots", { recursive: true });
 // A page opened as a file:// loses localStorage on about 4 reloads in 10 here, a served one on none. Always serve it.
-const spoken = ["hear", "script", "scriptphone"].includes(process.argv[2]), online = spoken || process.argv[2] === "save" ? await account() : null;
+const spoken = ["hear", "script", "scriptphone"].includes(process.argv[2]), online = spoken || ["save", "board", "boardphone"].includes(process.argv[2]) ? await account() : null;
 const server = createServer(async (q, r) => {
   if (online && q.url.startsWith("/api/")) return online.answer(q, r);
   const file = { "/app.webmanifest": "application/manifest+json", "/icon-192.png": "image/png", "/icon-512.png": "image/png" }[q.url];
@@ -65,7 +65,7 @@ const voice = () => {
     return to.stream;
   };
 };
-async function open({ youtube = false, mic = false, ...options } = {}) {
+async function open({ youtube = false, mic = false, net = false, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
   if (mic) await page.addInitScript(voice);
   await page.addInitScript((k) => {
@@ -86,7 +86,7 @@ async function open({ youtube = false, mic = false, ...options } = {}) {
   });
   if (!youtube) await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && !(mic && /Failed to load resource|feature flag gating model|On-device AI is disabled/.test(m.text())) && problems.push(m.text()));
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver Message|requested language options are not supported/.test(m.text()) && !(net && /Failed to load resource/.test(m.text())) && !(mic && /Failed to load resource|feature flag gating model|On-device AI is disabled/.test(m.text())) && problems.push(m.text()));
   page.on("request", (r) => requests.push(r.url()));
   const ready = () => page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.goto(url);
@@ -155,7 +155,7 @@ const fits = async (g, name) => {
     for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#long,#page,#gate,#purse,#goal,.run")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
       if (!seen(el) || el.closest("[inert]") || document.querySelector("dialog[open]") && !el.closest("dialog")) continue;
-      const listed = !touch && el.closest("#mat"), rolls = full && el.closest("#dock") && box(el).top > 0; // on a computer the placemat scrolls, and a mouse can hit a smaller line
+      const listed = !touch && el.closest("#mat") || el.closest("#board"), rolls = full && el.closest("#dock") && box(el).top > 0; // on a computer the placemat scrolls, a mouse can hit a smaller line, and the pictures of the vision board roll everywhere
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1 && !rolls)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && !["thought", "long"].includes(el.id)) out.push(`${label} is clipped`);
       // a small looking button still has to answer a thumb that lands a little above or below it
@@ -163,10 +163,10 @@ const fits = async (g, name) => {
       if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
     }
     if (touch && !document.body.classList.contains("open") && !document.querySelector("dialog[open]")) {
-      const parts = [...document.querySelectorAll("#back,#purse,#goal,#bar button,#gate,#map,#dock>:not(#beat),#mat h2,#mat .note,#mat .more,#card")].filter(seen);
+      const parts = [...document.querySelectorAll("#back,#purse,#goal,#bar button,#board,#gate,#map,#dock>:not(#beat),#mat h2,#mat .note,#mat .more,#card")].filter(seen);
       const covers = (a, b) => { const p = box(a), q = box(b); return Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2; };
       parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (covers(a, b) && ![a, b].some((x) => x.id === "card")) out.push(`${a.id || a.textContent} lies on ${b.id || b.textContent}`); }));
-      const room = box(document.getElementById("dock")).top - box(document.getElementById("log")).bottom;
+      const wall = document.getElementById("board"), room = box(document.getElementById("dock")).top - box(seen(wall) ? wall : document.getElementById("log")).bottom;
       if (room < 90 && !full) out.push(`only ${room} left for the world`);
     } else if (box(document.getElementById("stage")).height < 90) out.push("no room left for the world");
     const row = [...document.querySelectorAll("#pips .swirl")].filter(seen).map((e) => box(e));
@@ -561,7 +561,7 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    await g.choose(11);
+    await g.choose(12);
     for (const k of ["Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
@@ -750,7 +750,7 @@ const scenes = {
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /All spent. \$2,000 tomorrow/);
     await g.choose(2);
     assert.deepEqual([(await g.d()).game, await said()], ["mat", []], "the other games show his statements again");
-    await g.choose(11);
+    await g.choose(12);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Settings/);
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
     await g.seed({ ...s, day: yesterday, played: yesterday, spree: yesterday, buys: s.buys.map((b) => ({ ...b, day: yesterday })) });
@@ -1149,7 +1149,12 @@ const scenes = {
     }
     await g.page.setViewportSize({ width: 1280, height: 720 });
     await g.press("ArrowDown");
-    assert.equal(await at(), 4, "down goes to the card below");
+    assert.equal(await at(), 5, "down goes to the card below");
+    for (const want of [10, 0]) { await g.press("ArrowDown"); assert.equal(await at(), want, "and around the end in the same column"); }
+    await g.press("ArrowRight", 4);
+    await g.press("ArrowUp");
+    assert.equal(await at(), 9, "also where the last row is shorter");
+    await g.press("ArrowLeft", 4);
     await g.press("ArrowUp");
     assert.equal(await at(), 0);
     await g.press("ArrowLeft", 3);
@@ -1159,7 +1164,7 @@ const scenes = {
     for (const [width, height] of [[1920, 1032], [1024, 700], [1280, 720]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `streaks-page-${width}`); }
     assert.match(await text("#streaks .tiles"), /3days in a row into the vortex3longest row13days played5missions done/);
     const rows = await g.page.locator("#streaks li").allTextContents();
-    assert.equal(rows.length, 10);
+    assert.equal(rows.length, 11);
     assert.match(rows[0], /Into the vortex.*3 in a row.*3 longest.*5 days/);
     assert.match(rows[1], /Gratitude streak.*3 in a row.*6 longest.*9 days/, "the longest running row is on top");
     assert.match(rows[2], /Wouldn't it be nice.*2 in a row.*2 longest.*2 days/);
@@ -1169,10 +1174,10 @@ const scenes = {
     assert.equal((await g.d()).phase, "streaks", "the page survives a reload");
     await g.press("Escape");
     assert.equal((await g.d()).phase, "home");
-    await g.page.locator("#games [data-n='9']").click();
+    await g.page.locator("#games [data-n='10']").click();
     await g.page.locator("#streaks button").click();
     await g.page.waitForTimeout(260);
-    assert.deepEqual([(await g.d()).phase, await at()], ["home", 9], "with the mouse there and back too");
+    assert.deepEqual([(await g.d()).phase, await at()], ["home", 10], "with the mouse there and back too");
     // playing counts, starting over begins a new round
     await g.press("ArrowRight", 4);
     assert.equal(await at(), 1);
@@ -1182,7 +1187,7 @@ const scenes = {
     await g.press("Escape");
     assert.match(await text("#games [data-n='2']"), /2 plays.*40 dust earned.*1 day in a row/, "five things and the gift of the day belong to the game that got him there");
     const order = () => g.page.locator("#games button").evaluateAll((all) => all.map((b) => +b.dataset.n));
-    assert.deepEqual(await order(), [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11], "the most dust first, and what is no game stays last");
+    assert.deepEqual(await order(), [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "the most dust first, and what is no game stays last");
     await g.choose(1);
     await g.press("ArrowLeft");
     assert.equal(await at(), 2, "the arrows follow the order on the screen");
@@ -1191,10 +1196,10 @@ const scenes = {
     const p = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), tap = async (q) => { await p.page.locator(q).first().tap(); await p.page.waitForTimeout(500); };
     await p.seed(old);
     for (const [width, height] of [[320, 568], [360, 640], [839, 412], [740, 360], [412, 839]]) { await p.page.setViewportSize({ width, height }); await p.page.waitForTimeout(500); await fits(p, `streaksphone-games-${width}`); }
-    await p.page.locator("#games [data-n='9']").scrollIntoViewIfNeeded();
+    await p.page.locator("#games [data-n='10']").scrollIntoViewIfNeeded();
     await p.page.waitForTimeout(300);
     await p.shot("streaksphone-games-end");
-    await tap("#games [data-n='9']");
+    await tap("#games [data-n='10']");
     assert.equal((await p.d()).phase, "streaks");
     assert.equal(await p.page.locator("#dock").evaluate((d) => d.scrollTop), 0, "the page starts at its top");
     for (const [width, height] of [[320, 568], [360, 640], [839, 412], [740, 360], [412, 839]]) { await p.page.setViewportSize({ width, height }); await p.page.waitForTimeout(500); await fits(p, `streaksphone-page-${width}`); }
@@ -1205,13 +1210,160 @@ const scenes = {
     assert.equal((await p.d()).phase, "shop", "the wardrobe opens from the streaks");
     await tap("#keys [data-do=esc]");
     assert.equal((await p.d()).phase, "home");
-    await tap("#games [data-n='9']");
+    await tap("#games [data-n='10']");
     await tap("#back");
     assert.equal((await p.d()).phase, "home");
   },
+  // The vision board with the real server code, a stand-in painter and a stand-in shelf for the pictures
+  async board() {
+    await online.draws();
+    const g = await open({ net: true }), gold = async () => +(await g.d()).gold, ask = () => g.page.locator("#ask").textContent(), tiles = () => g.page.locator("#board button span").allTextContents(), toast = (want) => g.page.waitForFunction((t) => document.getElementById("toast").textContent.includes(t), want, { timeout: 20000 });
+    const painted = (n) => g.page.waitForFunction((n) => { const all = [...document.querySelectorAll("#board img")], wait = all.find((i) => !i.complete || !i.naturalWidth); if (wait) wait.scrollIntoView({ block: "nearest", inline: "nearest" }); else document.getElementById("board").scrollTo(0, 0); return all.length === n && !wait; }, n, { timeout: 20000, polling: 200 }); // pictures further down only load when he scrolls there
+    const words = () => { const s = online.doc()?.state; return s ? [...s.past, ...s.chain].map((c) => c.t).sort() : []; }, until = async (what, test) => { for (let i = 0; i < 80; i++) { if (await test()) return; await g.page.waitForTimeout(250); } assert.fail(`never happened: ${what}`); };
+    await g.press("Escape");
+    await g.choose(9);
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Vision board.*see it painted.*Not played yet/);
+    await fits(g, "board-games");
+    await g.press("Enter");
+    assert.deepEqual([(await g.d()).phase, await ask()], ["board", "What would you love to see in your life?"]);
+    await g.page.waitForTimeout(1200);
+    await fits(g, "board-empty");
+    await g.press("Enter");
+    assert.equal(online.painted.length, 0, "an empty box paints nothing");
+    online.paints.push({ wait: 1800 });
+    await g.say("a white <b>house</b> by the sea");
+    assert.deepEqual([await gold(), await tiles(), await g.page.locator("#board .busy").count()], [1, ["a white <b>house</b> by the sea"], 1], "the wish hangs there and pays at once, and typed text is only ever text");
+    await g.shot("board-painting");
+    await painted(1);
+    assert.match(online.painted[0][1], /no text: a white <b>house<\/b> by the sea$/);
+    await g.page.waitForTimeout(1500);
+    await fits(g, "board-one");
+    // he types on while two are being painted
+    online.paints.push({ wait: 2500 }, { wait: 300 });
+    await g.say("a red car");
+    await g.say("a long table with all my friends");
+    await g.page.keyboard.type("half a wi");
+    await painted(3);
+    assert.equal(await g.page.locator("#thought").inputValue(), "half a wi", "a picture that arrives leaves his typing alone");
+    await g.press("ArrowDown");
+    assert.equal(await g.page.locator("#board [aria-pressed=true]").count(), 0, "so do the arrows");
+    await g.page.locator("#thought").fill("");
+    assert.deepEqual([await gold(), (await g.d()).jots], [3, "3"]);
+    await g.page.waitForTimeout(1500);
+    await fits(g, "board-three");
+    await g.press("ArrowDown", 2);
+    assert.deepEqual([await ask(), await g.page.locator("#board .big span").textContent()], ["a red car", "a red car"], "the one he looks at is big");
+    await fits(g, "board-look");
+    await g.press("Escape");
+    assert.deepEqual([(await g.d()).phase, await g.page.locator("#board [aria-pressed=true]").count()], ["board", 0]);
+    await g.press("ArrowDown", 3);
+    await g.press("Control+Enter");
+    assert.deepEqual([await tiles(), await gold()], [["a long table with all my friends", "a red car"], 3], "taken down, and the dust stays");
+    await toast("Taken down");
+    // pictures that don't come
+    online.paints.push({ fail: "boom" });
+    await g.say("a boat");
+    await toast("Pick it and try again");
+    assert.deepEqual([await gold(), await g.page.locator("#board .no").count()], [4, 1], "the wish hangs there anyway");
+    await g.page.waitForTimeout(600);
+    await fits(g, "board-missing");
+    await g.press("ArrowDown");
+    assert.match(await g.page.locator("#help").textContent(), /paint it.*take it down/);
+    await g.press("Enter");
+    await painted(3);
+    await g.press("Escape");
+    online.paints.push({ fail: "3030: Input prompt contains NSFW content." });
+    await g.say("something odd");
+    await toast("Try others");
+    online.used(20);
+    await g.say("a quiet lake");
+    await toast("your 20 pictures for today");
+    online.used(1);
+    online.used(89, "third@example.com");
+    await g.say("a warm bath");
+    await toast("free pictures are used up");
+    online.used(1, "third@example.com");
+    online.out = true;
+    await g.say("a new bike");
+    await toast("signed out");
+    online.out = false;
+    await g.page.reload();
+    await g.ready();
+    await painted(3);
+    assert.deepEqual([(await g.d()).phase, (await tiles()).length, await g.page.locator("#board .no").count()], ["board", 7, 4], "the board survives a reload, with and without a picture");
+    await until("everything is saved", () => words().includes("a new bike"));
+    // a tab from before this version: it can't read or write the save, keeps its game, and joins again after a reload
+    const old = (route) => route.continue({ headers: { ...route.request().headers(), "x-game": "1" } });
+    await g.page.route("**/api/save", old);
+    await g.page.reload();
+    await g.ready();
+    await g.press("Escape");
+    await g.choose(4);
+    await g.press("Enter");
+    await g.say("from an old tab");
+    await g.page.waitForTimeout(2500);
+    assert.ok(!words().includes("from an old tab"), "an old tab does not write into the save");
+    const had = words();
+    await g.page.unroute("**/api/save", old);
+    await g.page.reload();
+    await g.ready();
+    await until("it joins again", () => words().includes("from an old tab"));
+    assert.deepEqual(words(), [...had, "from an old tab"].sort(), "nothing is lost and nothing is there twice");
+    assert.equal(online.doc().state.past.filter((p) => p.pic).length, 8, "every wish still knows its picture");
+    // starting over
+    await g.press("Escape");
+    await g.choose(9);
+    assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /7 pictures on your board.*8 pictures in all/);
+    await g.press("Enter");
+    const dust = await gold();
+    await g.press("Control+Enter", 2);
+    assert.deepEqual([await tiles(), await gold(), (await g.d()).phase], [[], dust, "board"], "an empty board, and the dust stays");
+    await g.shot("board-over");
+  },
+  // The same by touch
+  async boardphone() {
+    const g = await open({ net: true, viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), tap = async (q) => { await g.page.locator(q).first().tap(); await g.page.waitForTimeout(400); }, type = async (t) => { await g.page.locator("#thought").fill(t); await tap("#leap"); };
+    const painted = (n) => g.page.waitForFunction((n) => { const all = [...document.querySelectorAll("#board img")], wait = all.find((i) => !i.complete || !i.naturalWidth); if (wait) wait.scrollIntoView({ block: "nearest", inline: "nearest" }); else document.getElementById("board").scrollTo(0, 0); return all.length === n && !wait; }, n, { timeout: 20000, polling: 200 }); // pictures further down only load when he scrolls there
+    const sizes = async (name, all = [[360, 780], [360, 416], [320, 568], [740, 360], [839, 412], [412, 839]]) => { for (const [width, height] of all) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(600); await fits(g, `boardphone-${name}-${width}x${height}`); } };
+    await tap("#back");
+    await tap("#games [data-n='9']");
+    assert.equal((await g.d()).phase, "board");
+    await sizes("empty", [[360, 416], [412, 839]]);
+    await tap("#leap");
+    assert.equal(await g.page.evaluate(() => document.activeElement.id), "thought", "an empty box only asks for words");
+    online.paints.push({ wait: 1500 });
+    await type("a white house by the sea");
+    await fits(g, "boardphone-painting");
+    await painted(1);
+    for (const t of ["a red car", "a long table with all of my friends and family in the garden", "a calm lake"]) await type(t);
+    await painted(4);
+    await g.page.waitForTimeout(1500);
+    await sizes("four");
+    await tap("#board button:nth-child(2)");
+    assert.equal(await g.page.locator("#card").isVisible(), true, "a tap opens it big");
+    await sizes("card");
+    await tap("#card .shut");
+    assert.deepEqual([await g.page.locator("#card").isVisible(), (await g.d()).phase], [false, "board"]);
+    await tap("#board button:nth-child(2)");
+    await tap("#card [data-do=did]");
+    assert.deepEqual([await g.page.locator("#board button").count(), (await g.d()).gold], [3, "4"], "taken down by touch");
+    online.paints.push({ fail: "boom" });
+    await type("a boat");
+    await g.page.waitForTimeout(500);
+    await tap("#board .no");
+    await fits(g, "boardphone-missing");
+    await tap("#card [data-do=develop]");
+    await painted(4);
+    await tap("#back");
+    assert.equal((await g.d()).phase, "board", "the arrow closes the card first");
+    await tap("#bar [data-do=panel]");
+    await tap("#tabs [data-side=said]");
+    assert.match(await g.page.locator("#said").textContent(), /On your vision board.*a boat/);
+    await g.shot("boardphone-menu");
+  },
   // Leaving, coming back and starting over in the middle of every game, on a computer
   async switch() {
-    const g = await open(), names = ["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan", "script"];
+    const g = await open({ net: true }), names = ["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan", "script", "board"];
     const games = "#top [data-do=games]", over = g.page.locator("#over"), gold = async () => +(await g.d()).gold, card = () => g.page.locator("#games [aria-pressed=true]").textContent(), saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
     const go = async (name) => {
       if ((await g.d()).phase !== "home") { await g.page.locator(games).click(); await g.page.waitForTimeout(260); }
@@ -1271,6 +1423,7 @@ const scenes = {
       box: async () => { await g.say("a piano"); await g.say("a red bike"); },
       plan: async () => { await g.say("lunch"); await g.say("easy"); },
       script: async () => { await g.say("I wake up by the sea."); await g.say("My dog runs ahead."); },
+      board: async () => { await g.say("a blue door"); await g.say("a lake"); },
     };
     const left = { wheel: async () => (await g.d()).spokes, mat: () => g.page.locator("#mat li:not(.none)").count(), rich: async () => 1000 - (await g.d()).wallet };
     for (const [name, act] of Object.entries(fill)) {
@@ -1316,7 +1469,7 @@ const scenes = {
     await tap("#keys [data-do=enter]");
     for (const t of thoughts.slice(0, 3)) await type(t);
     await tap(menu);
-    assert.equal(await g.page.locator("#pick button").count(), 9, "the menu opens with all nine games");
+    assert.equal(await g.page.locator("#pick button").count(), 10, "the menu opens with all ten games");
     assert.match(await g.page.locator("#pick [aria-pressed=true]").textContent(), /Gratitude streak.*Carry on: 3 statements/);
     for (const [width, height] of [[320, 568], [360, 640], [360, 780], [839, 412], [740, 360], [412, 839]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(400); await fits(g, `switchphone-menu-${width}x${height}`); }
     await tap("#pick [data-n='2']");
@@ -1456,7 +1609,7 @@ const scenes = {
     };
     // The same from the choice of games into Wouldn't it be nice, where every wish pays
     const wish = async (page, t) => {
-      const press = async (k) => { await page.keyboard.press(k); await page.waitForTimeout(260); }, turn = async (k, game) => { for (let i = 0; i < 12 && (await page.evaluate(() => document.body.dataset.game)) !== game; i++) await press(k); };
+      const press = async (k) => { await page.keyboard.press(k); await page.waitForTimeout(260); }, turn = async (k, game) => { for (let i = 0; i < 14 && (await page.evaluate(() => document.body.dataset.game)) !== game; i++) await press(k); };
       await turn("ArrowRight", "nice");
       await press("Enter");
       await page.keyboard.type(t);
@@ -1544,7 +1697,7 @@ const scenes = {
     await until("it is saved after signing in", () => words(online.doc().state).includes("while signed out"));
     const phase = () => pc.page.evaluate(() => document.body.dataset.phase);
     for (let i = 0; i < 8 && (await phase()) !== "home"; i++) await pc.press({ link: "Escape", title: "Escape", checkin: "Escape" }[await phase()] ?? "Enter");
-    for (let i = 0; i < 12 && !/Settings/.test(await pc.page.locator("#games [aria-pressed=true]").textContent()); i++) await pc.press("ArrowLeft");
+    for (let i = 0; i < 14 && !/Settings/.test(await pc.page.locator("#games [aria-pressed=true]").textContent()); i++) await pc.press("ArrowLeft");
     await pc.press("Enter");
     assert.match(await pc.page.locator("#help").textContent(), /Saved online for player@example.com/);
     await pc.page.screenshot({ path: "shots/save-settings.png" });
@@ -1610,7 +1763,7 @@ const scenes = {
     await g.press("ArrowLeft");
     assert.deepEqual(await log(), ["volume 35", "load PLmine_0123456789 from 1"], "after a reload his playlist goes on at the same song");
     // every kind of link
-    const go = async () => { for (let i = 0; i < 3 && (await g.d()).phase !== "home"; i++) await g.press("Escape"); for (let i = 0; i < 12 && !/Settings/.test(await row()); i++) await g.press("ArrowLeft"); await g.press("Enter"); for (let i = 0; i < 6 && !/Your own music/.test(await row()); i++) await g.press("ArrowRight"); };
+    const go = async () => { for (let i = 0; i < 3 && (await g.d()).phase !== "home"; i++) await g.press("Escape"); for (let i = 0; i < 14 && !/Settings/.test(await row()); i++) await g.press("ArrowLeft"); await g.press("Enter"); for (let i = 0; i < 6 && !/Your own music/.test(await row()); i++) await g.press("ArrowRight"); };
     await go();
     for (const [t, want] of [
       ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "video jNQXAC9IVRw"], ["youtu.be/jNQXAC9IVRw?si=x", "video jNQXAC9IVRw"], ["https://www.youtube.com/shorts/jNQXAC9IVRw", "video jNQXAC9IVRw"], ["https://m.youtube.com/live/jNQXAC9IVRw?t=3", "video jNQXAC9IVRw"],
