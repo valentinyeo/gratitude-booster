@@ -1138,7 +1138,7 @@ const scenes = {
     await g.seed(old);
     const climb = await text("#games [data-n='0']");
     for (const want of [/Longest chain 23.*45 statements in all/, /9 plays/, /135 dust earned/, /3 days in a row/, /6 longest row/]) assert.match(climb, want, "a save from before shows what it knows");
-    assert.match(await text("#games [data-n='1']"), /1 wheel in your tower.*Best lift: up 10.*1 play.*0 days in a row.*1 longest row/);
+    assert.match(await text("#games [data-n='1']"), /1 wheel in your tower.*Best lift: up 10.*1 play.*17 dust earned.*0 days in a row.*1 longest row/);
     assert.match(await text("#games [data-n='3']"), /\$900 spent on 1 thing/);
     assert.match(await text("#pips"), /533 gold dust/);
     for (const [width, height] of [[1920, 1032], [1440, 900], [1280, 720], [1024, 700]]) {
@@ -1187,9 +1187,9 @@ const scenes = {
     await g.press("Enter");
     for (const t of ["the taxes", "a parking spot", "the weather", "a good table", "the flight"]) await g.say(t);
     await g.press("Escape");
-    assert.match(await text("#games [data-n='2']"), /2 plays.*40 dust earned.*1 day in a row/, "five things and the gift of the day belong to the game that got him there");
+    assert.match(await text("#games [data-n='2']"), /2 plays.*41 dust earned.*1 day in a row/, "the one from before, five things and the gift of the day belong to the game that got him there");
     const order = () => g.page.locator("#games button").evaluateAll((all) => all.map((b) => +b.dataset.n));
-    assert.deepEqual(await order(), [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "the most dust first, and what is no game stays last");
+    assert.deepEqual(await order(), [0, 2, 1, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12], "the most dust first, and what is no game stays last");
     await g.choose(1);
     await g.press("ArrowLeft");
     assert.equal(await at(), 2, "the arrows follow the order on the screen");

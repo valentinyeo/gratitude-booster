@@ -261,7 +261,7 @@ function devices(source) {
     fresh({ ...today, phase: "feels", topic: "o", cart: "c", past: [{ t: "v", day: "2026-01-02", held: true, g: "better" }], gold: 1000 }),
     fresh({ ...today, phase: "plan", past: [{ t: "v", day: "2026-01-02", held: true, g: "nice" }], gold: 1000 }),
     fresh({ ...today, phase: "script", past: [{ t: "v w", day: "2026-01-02", held: true, g: "script" }], gold: 1000 }),
-  ];
+  ].map((s) => ({ ...s, earned: tidy(s).earned }));
   const plays = [[]];
   for (const p of plays) if (p.length < 4) for (const e of [x, esc, next, back, shop, beat, keep]) plays.push([...p, e]);
   const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
@@ -464,6 +464,12 @@ function stats(source) {
   const inside = act(fresh({ day: day(0), sel: 5 }), { type: "go", to: 0 }, "", "a", "b", "c", "d", "e", "", "f");
   assert.deepEqual(inside.earned, { climb: GIFT(1) + 800 }, "the climb earned the gift and every statement");
   assert.equal(tidy({ ...JSON.parse(JSON.stringify(inside)), earned: undefined }).earned.climb, 800, "an older save starts with the dust written on its statements");
+  // a save that only counted the climb: every game gets what the things in it pay today, once, and the purse stays as it is
+  const things = { ...JSON.parse(JSON.stringify(all)), earned: { climb: 700 } }, credited = tidy(things);
+  assert.deepEqual([GAMES.filter((g) => !credited.earned[g]), credited.earned.climb, credited.gold], [[], 700, things.gold], "every game he played has earned its dust");
+  assert.deepEqual(tidy(JSON.parse(JSON.stringify(credited))).earned, credited.earned, "and it is credited once");
+  for (const g of GAMES) { const s = act(tidy(things), { type: "go", to: GAMES.indexOf(g) }, ...once[g]), r = tidy(JSON.parse(JSON.stringify(s))); assert.deepEqual(r.earned, s.earned, "playing on is never credited twice"); }
+  assert.deepEqual(tidy({ ...fresh({ day: day(0) }), wheels: [{ from: 9, to: 2 }], mat: Array(31).fill({ t: "x", by: "universe" }), past: [...Array(12).fill({ t: "s", want: "w" }), ...Array(29).fill({ t: "x", g: "nice" }), { t: "word ".repeat(74).trim(), g: "script" }] }).earned, { wheel: 1700, mat: 3100, nice: 2900, script: 800 }, "one dust for each thing, five more for a wheel, and one for ten words");
   // a tab with an older version saves without these numbers
   const { earned, rounds, ...older } = JSON.parse(JSON.stringify(act(inside, "g")));
   for (const mine of [inside, act(inside, "h")]) { const o = merge(inside, mine, tidy(older)); assert.ok(o.earned.climb >= mine.earned.climb && o.rounds.climb >= mine.rounds.climb, "an older version never takes these numbers away"); }
@@ -662,6 +668,8 @@ const breaks = [
   ["Math.max(m,t,m+t-b)", "m+t-b", /never takes these numbers away/],
   ["day:c.day||s.day,want,id:id??0", "day:s.day,want,id:id??0", /counts for both days/],
   ["Object.hasOwn(v,g)&&isNum(v[g])", "Object.hasOwn(v,g)", /cannot fake these numbers|stays on the scale/],
+  ["Math.max(given[g]??0,owed[g])", "given[g]??0", /has earned its dust|written on its statements|one dust for each/],
+  ["Math.max(given[g]??0,owed[g])", "(given[g]??0)+owed[g]", /read back exactly|has earned its dust|credited once|credited twice|written on its statements/],
   ["{pic:crypto.randomUUID()}", "{}", /newest wish hangs first/],
   ["{pic:crypto.randomUUID()}", "{pic:\"00000000-0000-4000-8000-000000000000\"}", /a picture of its own/],
   ["p.pic===it.pic?{...p,old:true}", "p.pic?{...p,old:true}", /only the one he picked/],
