@@ -1162,6 +1162,10 @@ const scenes = {
     assert.equal((await g.d()).phase, "streaks", "the page survives a reload");
     await g.press("Escape");
     assert.equal((await g.d()).phase, "home");
+    await g.page.locator("#games [data-n='9']").click();
+    await g.page.locator("#streaks button").click();
+    await g.page.waitForTimeout(260);
+    assert.deepEqual([(await g.d()).phase, await at()], ["home", 9], "with the mouse there and back too");
     // playing counts, starting over begins a new round
     await g.press("ArrowRight", 4);
     assert.equal(await at(), 1);

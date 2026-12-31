@@ -149,8 +149,10 @@ body[data-phase=home] #games button span{font-size:clamp(14px,1vw,18px);line-hei
 #streaks .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:clamp(8px,1.8vh,20px)}
 #streaks .tiles span{padding:clamp(6px,1.3vh,14px) 16px;border-radius:12px;background:var(--ink2);color:var(--soft);font-size:16px;line-height:1.25}
 #streaks .tiles em{display:block;font-size:clamp(24px,2.4vw,38px);line-height:1.15}
+#streaks{position:relative}
+#streaks button{position:absolute;right:0;bottom:calc(100% + 4px);min-height:44px;font-size:16px;cursor:pointer}
 #streaks ul{margin:0;padding:0;list-style:none}
-#streaks li{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,3fr) repeat(3,minmax(88px,.55fr));align-items:center;gap:12px;padding:clamp(4px,1vh,11px) 0;border-top:1px solid #c3cbee33;font-size:17px;line-height:1.3;color:var(--soft)}
+#streaks li{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,3fr) repeat(3,minmax(88px,.55fr));align-items:center;gap:12px;padding:clamp(4px,1.9vh - 5px,20px) 0;border-top:1px solid #c3cbee33;font-size:clamp(17px,1.05vw,21px);line-height:1.3;color:var(--soft)}
 #streaks li b{color:var(--paper)}
 #streaks li.none{opacity:.7}
 #streaks .strip{display:flex;gap:3px}
@@ -848,14 +850,14 @@ function record(s,g){
   if(g==="rich")return`${money(s.buys.reduce((n,b)=>n+b.cost,0))} spent on ${times(s.buys.length,"thing","things")}`;
   return`${times(amount(s.past.filter(p=>p.g===g),g),...MADE[g])} in all`;
 }
-const figures=(s,g)=>{const{all,now,best}=rowOf(daysOf(s,g),s.day);return all?`<span class="all">${record(s,g)}</span><span class="nums"><span><em>${s.rounds[g]??0}</em> ${s.rounds[g]===1?"play":"plays"}</span><span><em>${coins(s.earned[g]??0)}</em> dust earned</span><span><em>${now}</em> ${now===1?"day":"days"} in a row</span><span><em>${best}</em> longest row</span></span>`:`<span class="nums"><span>Not played yet</span></span>`;};
+const figures=(s,g)=>{const{all,now,best}=rowOf(daysOf(s,g),s.day);return all||s.rounds[g]?`<span class="all">${record(s,g)}</span><span class="nums"><span><em>${s.rounds[g]??0}</em> ${s.rounds[g]===1?"play":"plays"}</span><span><em>${coins(s.earned[g]??0)}</em> dust earned</span><span><em>${now}</em> ${now===1?"day":"days"} in a row</span><span><em>${best}</em> longest row</span></span>`:`<span class="nums"><span>Not played yet</span></span>`;};
 /* the streaks page: getting into the vortex first, then every game, the longest running row on top. A square is a day, today is the last one */
 function streaks(s){
   const box=$("streaks"),opens=box.hidden;box.hidden=s.phase!=="streaks";if(box.hidden)return;if(opens)$("dock").scrollTop=0;
   const won=rowOf(s.won,s.day),days=GAMES.map(g=>daysOf(s,g)),strip=[s.day];while(strip.length<(phone.matches?14:28))strip.unshift(before(strip[0]));
   const row=(name,list,r,first)=>{const had=new Set(list),n=strip.filter(d=>had.has(d)).length;return`<li class="${r.all?"":"none"}"><b>${name}</b><span class="strip" role="img" aria-label="${n} of the last ${strip.length} days">${strip.map(d=>`<i class="${had.has(d)?"on":""}"></i>`).join("")}</span><span><em>${r.now}</em> in a row</span><span><em>${r.best}</em> longest</span><span><em>${r.all}</em> ${r.all===1?"day":"days"}</span></li>`;};
   const list=GAMES.map((g,i)=>({name:cards(s)[i][0],days:days[i],r:rowOf(days[i],s.day)})).sort((a,b)=>b.r.now-a.r.now||b.r.best-a.r.best||b.r.all-a.r.all);
-  box.innerHTML=`<div class="tiles">${[[streak(s),"days in a row into the vortex"],[Math.max(won.best,streak(s)),"longest row"],[rowOf([...days.flat(),...s.won],s.day).all,"days played"],[won.all,"missions done"]].map(([n,t])=>`<span><em>${n}</em>${t}</span>`).join("")}</div><ul>${row("Into the vortex",s.won,{...won,now:streak(s),best:Math.max(won.best,streak(s))})}${list.map(o=>row(o.name,o.days,o.r)).join("")}</ul>`;
+  box.innerHTML=`<div class="tiles">${[[streak(s),"days in a row into the vortex"],[Math.max(won.best,streak(s)),"longest row"],[rowOf([...days.flat(),...s.won],s.day).all,"days played"],[won.all,"missions done"]].map(([n,t])=>`<span><em>${n}</em>${t}</span>`).join("")}</div><ul>${row("Into the vortex",s.won,{...won,now:streak(s),best:Math.max(won.best,streak(s))})}${list.map(o=>row(o.name,o.days,o.r)).join("")}</ul>${phone.matches?"":`<button data-do="games">Games</button>`}`;
 }
 function games(s){
   const set=s.phase==="settings",at=set?s.row:s.menu,card=(n,title,line)=>`<button ${!set&&n>GAMES.length?'class="tool" ':""}data-do="play" data-n="${n}" aria-pressed="${at===n}"><b>${title}</b><span>${line}</span>${!set&&n<GAMES.length?figures(s,GAMES[n]):""}</button>`;
