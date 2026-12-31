@@ -26,7 +26,12 @@ const stub = `window.YT = { Player: class {
   now(s) { this.state = s; setTimeout(() => this.o.events.onStateChange({ data: s, target: this })); }
   getPlayerState() { return this.state; }
   setVolume(v) { this.note("volume " + v); } setLoop() {} getPlaylist() { return this.list; } getPlaylistIndex() { return this.i; }
-  loadPlaylist(p) { this.list = [1, 2, 3]; this.i = p.index ?? 0; this.note("load " + p.list + " from " + this.i); this.now(1); }
+  loadPlaylist(p, n) {
+    this.note(Array.isArray(p) ? "video " + p : "load " + p.list + " from " + (p.index ?? 0)); this.i = p.index ?? n ?? 0;
+    const bad = /private/.test(Array.isArray(p) ? p[0] : p.list), silent = /silent/.test(p.list);
+    this.list = bad || silent ? null : Array.isArray(p) ? p : [1, 2, 3];
+    if (bad) setTimeout(() => this.o.events.onError({ data: 150 }), window.slow ?? 20); else if (!silent) this.now(1);
+  }
   playVideo() { this.note("play"); this.now(1); } pauseVideo() { this.note("pause"); this.now(2); }
   nextVideo() { this.i++; this.note("next"); this.now(1); }
 } }; window.onYouTubeIframeAPIReady();`;
@@ -141,7 +146,7 @@ const fits = async (g, name) => {
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
     for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#long,#page,#gate,#purse,#goal,.run")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
-      if (!seen(el) || el.closest("[inert]") || document.getElementById("sheet").open && !el.closest("#sheet")) continue;
+      if (!seen(el) || el.closest("[inert]") || document.querySelector("dialog[open]") && !el.closest("dialog")) continue;
       const listed = !touch && el.closest("#mat"); // on a computer the placemat scrolls, and a mouse can hit a smaller line
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1)) out.push(`${label} is off the screen`);
       if (el.scrollWidth > el.clientWidth + 1 && !["thought", "long"].includes(el.id)) out.push(`${label} is clipped`);
@@ -149,7 +154,7 @@ const fits = async (g, name) => {
       const hit = (dy) => { const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return top?.closest("button") === el || !!top?.closest("#card") && !el.closest("#card"); }; // an open card may lie over the notes
       if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
     }
-    if (touch && !document.body.classList.contains("open") && !document.getElementById("sheet").open) {
+    if (touch && !document.body.classList.contains("open") && !document.querySelector("dialog[open]")) {
       const parts = [...document.querySelectorAll("#back,#purse,#goal,#bar button,#gate,#map,#dock>:not(#beat),#mat h2,#mat .note,#mat .more,#card")].filter(seen);
       const covers = (a, b) => { const p = box(a), q = box(b); return Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2; };
       parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (covers(a, b) && ![a, b].some((x) => x.id === "card")) out.push(`${a.id || a.textContent} lies on ${b.id || b.textContent}`); }));
@@ -445,8 +450,8 @@ const scenes = {
     await g.page.evaluate(() => window.deck.playVideo());
     for (const k of ["Escape", "ArrowLeft", "Enter"]) await g.press(k);
     assert.equal((await g.d()).phase, "settings");
-    assert.match(await g.page.locator("#games").textContent(), /Music.*On.*When you leave this tab.*Music pauses.*Sound effects.*On/);
-    await g.press("ArrowRight");
+    assert.match(await g.page.locator("#games").textContent(), /Music.*On.*Your own music.*Paste a YouTube link.*When you leave this tab.*Music pauses.*Sound effects.*On/);
+    await g.press("ArrowRight", 2);
     await g.press("Enter");
     await g.shot("settings");
     assert.match(await g.page.locator("#games").textContent(), /Music keeps playing/);
@@ -1446,6 +1451,100 @@ const scenes = {
     assert.match(await pc.page.locator("#help").textContent(), /Saved online for player@example.com/);
     await pc.page.screenshot({ path: "shots/save-settings.png" });
   },
+  // His own playlist or video, by keyboard and by touch, with the stand-in player
+  async tunes() {
+    const g = await open(), log = () => g.page.evaluate(() => window.deck?.log ?? null), said = () => g.page.locator("#tuned").textContent(), up = () => g.page.locator("#tunes").isVisible(), kept = () => g.page.evaluate(() => localStorage.getItem("climb-list")), row = () => g.page.locator("#games [aria-pressed=true]").textContent();
+    const link = async (t) => { await g.page.locator("#link").fill(t); await g.press("Enter"); await g.page.waitForTimeout(150); };
+    for (const k of ["Escape", "ArrowLeft", "Enter", "ArrowRight"]) await g.press(k);
+    assert.match(await row(), /Your own music.*Paste a YouTube link/);
+    await fits(g, "tunes-settings");
+    await g.press("Enter");
+    assert.ok(await up());
+    assert.equal(await g.page.evaluate(() => document.activeElement.id), "link", "he can paste right away");
+    assert.equal(await g.page.locator("#stock").isVisible(), false, "nothing to go back to yet");
+    await fits(g, "tunes-empty");
+    await g.press("Enter");
+    assert.deepEqual([await said(), await up()], ["", true], "an empty box does nothing");
+    for (const t of ["hello", "https://example.com/watch?v=jNQXAC9IVRw", "https://www.youtube.com/", "https://www.youtube.com/playlist?list=WL"]) { await link(t); assert.match(await said(), /isn't a YouTube playlist or video/, t); }
+    await fits(g, "tunes-wrong");
+    await link("https://www.youtube.com/playlist?list=PLprivate00000");
+    assert.match(await said(), /won't play that one here/);
+    assert.deepEqual([(await log()).at(-1), await kept(), await up()], ["load PLY6_a7ky7pKU from 0", null, true], "a private list is told at once, and the game's music goes on");
+    await fits(g, "tunes-private");
+    await link("Listen to this: https://music.youtube.com/playlist?list=PLmine_0123456789&si=T07g");
+    assert.deepEqual([(await log()).at(-1), await kept(), await up()], ["load PLmine_0123456789 from 0", "l:PLmine_0123456789", false], "his playlist plays, also from a shared text");
+    assert.match(await g.page.locator("#toast").textContent(), /Your playlist plays now/);
+    assert.match(await row(), /Your playlist/);
+    await g.press("Escape");
+    await g.press("ArrowRight", 1);
+    await g.press("Enter");
+    await g.press("ArrowRight");
+    assert.equal((await log()).at(-1), "next", "the arrow skips in his playlist too");
+    await g.page.reload();
+    await g.ready();
+    await g.press("Escape");
+    assert.equal(await log(), null);
+    await g.press("ArrowLeft");
+    assert.deepEqual(await log(), ["volume 35", "load PLmine_0123456789 from 1"], "after a reload his playlist goes on at the same song");
+    // every kind of link
+    const go = async () => { for (let i = 0; i < 3 && (await g.d()).phase !== "home"; i++) await g.press("Escape"); for (let i = 0; i < 12 && !/Settings/.test(await row()); i++) await g.press("ArrowLeft"); await g.press("Enter"); for (let i = 0; i < 6 && !/Your own music/.test(await row()); i++) await g.press("ArrowRight"); };
+    await go();
+    for (const [t, want] of [
+      ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "video jNQXAC9IVRw"], ["youtu.be/jNQXAC9IVRw?si=x", "video jNQXAC9IVRw"], ["https://www.youtube.com/shorts/jNQXAC9IVRw", "video jNQXAC9IVRw"], ["https://m.youtube.com/live/jNQXAC9IVRw?t=3", "video jNQXAC9IVRw"],
+      ["https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw&start_radio=1", "video jNQXAC9IVRw"], ["https://www.youtube.com/watch?v=jNQXAC9IVRw&list=WL&index=2", "video jNQXAC9IVRw"],
+      ["https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLother_123456789", "load PLother_123456789 from 0"], ["https://music.youtube.com/playlist?list=OLAK5uy_abcdefghijk", "load OLAK5uy_abcdefghijk from 0"], ["https://youtu.be/jNQXAC9IVRw", "video jNQXAC9IVRw"],
+    ]) { await g.press("Enter"); await link(t); assert.deepEqual([(await log()).at(-1), await up()], [want, false], t); }
+    assert.match(await row(), /Your video/);
+    // closing the window while a link is still being tried, with the music off before
+    await g.press("Tab");
+    assert.equal((await log()).at(-1), "pause");
+    await g.page.evaluate(() => { window.slow = 1500; });
+    await g.press("Enter");
+    await link("https://youtu.be/privateabcd");
+    assert.match(await said(), /One moment/);
+    await g.press("Escape");
+    assert.deepEqual([await up(), (await g.d()).phase], [false, "settings"], "Esc only closes the window");
+    await g.page.waitForTimeout(1800);
+    assert.match(await g.page.locator("#toast").textContent(), /won't play that one here/);
+    assert.deepEqual([(await log()).at(-1), await kept()], ["video jNQXAC9IVRw", "v:jNQXAC9IVRw"], "what played before goes on");
+    // nothing answers at all
+    await g.press("Enter");
+    await link("https://www.youtube.com/playlist?list=PLsilent000000");
+    await g.page.waitForFunction(() => /won't play/.test(document.getElementById("tuned").textContent), null, { timeout: 25000 });
+    assert.equal(await kept(), "v:jNQXAC9IVRw");
+    await g.page.locator("#stock").click();
+    await g.page.waitForTimeout(400);
+    assert.deepEqual([(await log()).at(-1), await kept(), await up()], ["load PLY6_a7ky7pKU from 0", "", false], "one click brings the game's music back");
+    assert.match(await row(), /Paste a YouTube link/);
+    // his own stopped working since last time
+    await g.page.evaluate(() => localStorage.setItem("climb-list", "v:privateabcd"));
+    await g.page.reload();
+    await g.ready();
+    await g.press("ArrowRight");
+    await g.page.waitForTimeout(500);
+    assert.deepEqual([await log(), await kept()], [["volume 35", "video privateabcd", "load PLY6_a7ky7pKU from 0"], "v:privateabcd"], "then the game's music plays and his link is kept");
+    // by touch, on every screen size
+    const t = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), tap = async (s) => { await t.page.locator(s).tap(); await t.page.waitForTimeout(350); };
+    await tap("#bar [data-do=panel]");
+    await tap("#tabs [data-side=more]");
+    await fits(t, "tunes-phone-menu");
+    for (const [width, height] of [[320, 568], [360, 416], [839, 412], [412, 839]]) {
+      await t.page.setViewportSize({ width, height });
+      await tap("#switches [data-do=tunes]");
+      await tap("#tune");
+      await t.page.locator("#link").fill("not a link");
+      await tap("#tune");
+      await fits(t, `tunes-phone-${width}x${height}`);
+      await tap("#tunes .out");
+      assert.equal(await t.page.locator("#tunes").isVisible(), false);
+    }
+    await tap("#switches [data-do=tunes]");
+    await t.page.locator("#link").fill("https://youtube.com/playlist?list=PLphone_123456789&si=a");
+    await tap("#tune");
+    assert.equal(await t.page.evaluate(() => window.deck.log.at(-1)), "load PLphone_123456789 from 0");
+    await tap("#switches [data-do=tunes]");
+    await fits(t, "tunes-phone-back");
+  },
   async youtube() {
     const g = await open({ youtube: true });
     await g.press("ArrowDown");
@@ -1457,6 +1556,14 @@ const scenes = {
     await g.shot("youtube");
     const text = await g.page.frameLocator("#deck iframe").locator("body").innerText().catch((e) => String(e));
     console.log("player says:", text.replace(/\s+/g, " ").slice(0, 300));
+    // his own video in the real player. What YouTube answers a test machine proves nothing, so it is only written down
+    await g.page.locator("#thought").fill("");
+    for (const k of ["Escape", "ArrowLeft", "Enter", "ArrowRight", "Enter"]) await g.press(k);
+    await g.page.keyboard.type("https://youtu.be/jNQXAC9IVRw?si=abc");
+    await g.press("Enter");
+    await g.page.waitForTimeout(22000);
+    console.log("his own video:", await g.page.evaluate(() => JSON.stringify([document.getElementById("tunes").open, document.getElementById("tuned").textContent, document.getElementById("toast").textContent, localStorage.getItem("climb-list")])));
+    await g.shot("youtube-own");
     problems.length = 0;
   },
   async wheel() {

@@ -34,7 +34,7 @@ Played like this, everything you write stays in your own browser. There is no ac
 
 `site/_worker.js` is optional. On Cloudflare Pages it adds a save that follows one person across their devices, behind a Cloudflare Access sign-in, and dictation through Cohere, which receives the recording. The database tables are in `schema.sql`.
 
-The page loads Three.js from jsDelivr, a font from Google and music through YouTube's player, so those services see a visit.
+The page loads Three.js from jsDelivr, a font from Google and music through YouTube's player (the game's playlist, or your own from Settings), so those services see a visit.
 
 ## How it is built
 

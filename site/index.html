@@ -90,6 +90,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 #help{font-size:16px;color:var(--soft);margin:0}
 kbd{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border-radius:5px;padding:0 .4em}
 [hidden]{display:none!important}
+#tunes{width:min(480px,calc(100% - 24px));margin:max(12px,14vh) auto auto;padding:18px 20px 20px;border:0;border-radius:20px;background:var(--paper);color:var(--ink)}
+#tunes::backdrop{background:#0b102880}
+#tunes h2{margin:0 44px 6px 0;font-size:21px}
+#tunes p{margin:0 0 12px;font-size:17px;line-height:1.35}
+#tunes #tuned{margin:10px 0 0;font-weight:700}
+#tunes #tuned:empty{display:none}
+#link{width:100%;height:48px;background:#fff;border:2px solid var(--ink2);border-radius:12px;color:var(--ink);font:inherit;font-size:17px;padding:0 12px;outline:none}
+#link:focus{border-color:#a86a00}
+#tunes .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#tunes .row button{flex:1 1 auto;cursor:pointer}
+#tunes .row button:not(.main){background:none;border-color:var(--ink2);color:var(--ink)}
+#tunes .row button:disabled{opacity:.6}
+#tunes .out{position:absolute;top:6px;right:6px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;color:var(--ink);font-size:18px;cursor:pointer}
+@media (max-height:520px){#tunes{margin-top:8px;padding:12px 16px 14px}#tunes .row{margin-top:10px}}
 @media(max-width:1000px){:root{--rail:180px;--log:180px;--dock:200px}#trip,#mo{display:none}#ask{font-size:20px}#dock{padding:12px 14px}}
 #panel{display:contents}
 #games{display:flex;gap:12px}
@@ -308,6 +322,7 @@ body[data-tiny=true] #map{display:none}
 <aside id="rail"><div id="gate"></div><div id="map"><ul id="scale" role="listbox" tabindex="0" aria-label="How do you feel right now?"></ul><svg id="trip" role="img" aria-label="Your jumps this session"></svg></div></aside>
 <main id="dock"><div id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="mo"></span><div id="pips"></div><p id="ask" aria-live="polite"></p><div id="games" role="group" aria-labelledby="ask"></div><form id="say"><input id="thought" maxlength="90" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-labelledby="ask"><textarea id="long" rows="3" maxlength="8000" spellcheck="false" enterkeyhint="send" aria-labelledby="ask" hidden></textarea><button type="button" id="mic" data-do="dictate" aria-label="Dictate" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span></span></button><button type="button" id="me" data-do="keep" hidden>I'll do it</button><button id="leap" class="main">Leap</button></form><p id="help"></p><div id="keys"></div></main>
 <dialog id="sheet" aria-label="Your placemat"></dialog>
+<dialog id="tunes" aria-labelledby="tunesname"><form><h2 id="tunesname">Your own music</h2><p id="tunesay">Paste the link of a YouTube playlist or video.</p><input id="link" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="https://youtube.com/..." aria-labelledby="tunesay"><p id="tuned" role="status"></p><div class="row"><button class="main" id="tune">Play it</button><button type="button" id="stock" data-do="stock">Back to the game's music</button></div><button type="button" class="out" data-do="untune" aria-label="Close">✕</button></form></dialog>
 <script type="module">
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
 /* gold is kept in hundredths, so every old save still adds up. DUST is one whole piece, the only thing he ever sees */
@@ -384,7 +399,7 @@ function act(s,e){
   switch(s.phase+":"+e.type){
     case "home:move":return {...s,menu:(s.menu+e.by+CARDS)%CARDS};
     case "home:enter":return s.menu===CARDS-1?{...s,phase:"settings"}:s.menu===CARDS-2?{...s,phase:"shop",back:"home"}:open(s,s.menu);
-    case "settings:move":return {...s,row:(s.row+e.by+4)%4};
+    case "settings:move":return {...s,row:(s.row+e.by+5)%5};
     case "settings:enter":return {...s};
     case "settings:esc":return {...s,phase:"home"};
     case "title:esc":case "link:esc":case "checkin:esc":case "no:esc":case "feel:esc":case "want:esc":case "spoke:esc":case "after:esc":case "stacked:esc":case "buy:esc":case "nice:esc":case "topic:esc":case "thought:esc":case "box:esc":case "plan:esc":case "script:esc":return leave(s);
@@ -635,13 +650,39 @@ function rung(level,up){
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
-  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"");
+  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="tunes">Your own music</button>`)+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"");
   if(tube===null)$("tube").textContent=`Music starts with your first ${phone.matches?"tap":"key"}`;
   $("deck").hidden=!songs||tube==="failed";fit();if(S.phase==="settings")games(S);
 }
 
-/* ---------- music: his YouTube playlist, in YouTube's own player ---------- */
+/* ---------- music: the game's YouTube playlist or his own, in YouTube's own player ---------- */
 const LIST="PLY6_a7ky7pKU";
+/* his own is "l:" and a playlist or "v:" and one video, and it is only kept once it has played. trial is the link he just gave, dud means his own would not play this time */
+let mine="",trial=null,dud=false;try{const kept=localStorage.getItem("climb-list")??"";if(/^[lv]:[\w-]{11,64}$/.test(kept))mine=kept;}catch{}
+/* a mix or a private list that comes with a video gives just the video */
+function linked(text){
+  const at=text.match(/(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/\S*/i)?.[0];if(!at)return"";
+  let u;try{u=new URL(/^https?:/i.test(at)?at:`https://${at}`);}catch{return"";}
+  const l=u.searchParams.get("list")??"",v=u.searchParams.get("v")??(u.host+u.pathname).match(/(?:youtu\.be|\/(?:shorts|live|embed|v))\/([\w-]{11})\/?$/)?.[1]??"",video=/^[\w-]{11}$/.test(v)?`v:${v}`:"";
+  return /^[\w-]{12,64}$/.test(l)&&!(video&&/^RD(?!CLAK)/.test(l))?`l:${l}`:video;
+}
+const load=(what,index=0)=>what[0]==="v"?tube.loadPlaylist([what.slice(2)],0):tube.loadPlaylist({list:what?what.slice(2):LIST,listType:"playlist",index}),usual=()=>dud?"":mine;
+function tunes(){$("link").value="";$("stock").hidden=!mine;tuning(trial?"One moment...":"");$("tunes").showModal();$("link").focus();}
+function tuning(t=""){$("tuned").textContent=t;$("tune").disabled=!!trial;}
+/* the window stays until the first sound, so a link that doesn't play is told right where he can change it */
+function tryOut(what){
+  if(tube==="failed")return tuning("The music player couldn't load. Reload the page and try again");
+  trial={what,timer:setTimeout(()=>cued&&tube.getPlaylist()?.length?tuned():untuned(),2e4)};misses=0;away=false;tuning("One moment...");
+  if(!songs){songs=true;try{localStorage.setItem("climb-music","1");}catch{}}
+  if(!tube)spin();else if(cued)load(what);effects();
+}
+function tuned(){
+  const what=trial.what;clearTimeout(trial.timer);trial=null;mine=what;dud=false;try{localStorage.setItem("climb-list",what);localStorage.removeItem("climb-song");}catch{}
+  if($("tunes").open)$("tunes").close();tuning();toast(!what?"The game's music is back":what[0]==="v"?"Your video plays now":"Your playlist plays now");effects();
+}
+function untuned(){
+  clearTimeout(trial.timer);trial=null;misses=0;const t="YouTube won't play that one here. It may be private, or not allowed outside YouTube";tuning(t);if(!$("tunes").open)toast(t,6000);if(cued&&songs)load(usual());
+}
 let songs=true,tube=null,cued=false,misses=0;try{songs=localStorage.getItem("climb-music")!=="0";}catch{}
 /* the music stops when he leaves the tab and picks up when he is back, unless he paused it himself */
 let roam=false,away=false,mic=null;try{roam=localStorage.getItem("climb-roam")==="1";}catch{}
@@ -660,17 +701,20 @@ function spin(){
   tube="loading";
   window.onYouTubeIframeAPIReady=()=>{
     tube=new YT.Player("tube",{width:"100%",height:"200",playerVars:{autoplay:1,disablekb:1,playsinline:1,rel:0},events:{
-      onReady:()=>{tube.setVolume(35);cued=true;if(songs)tube.loadPlaylist({list:LIST,listType:"playlist",index:at()});effects();},
-      onStateChange:e=>{if(e.data!==1)return;misses=0;if(!songs)tube.pauseVideo();else if(outside()){away=true;tube.pauseVideo();}else tube.setLoop(true);try{localStorage.setItem("climb-song",tube.getPlaylistIndex());}catch{}},
-      onError:()=>{if(++misses<6)tube.nextVideo();},
+      onReady:()=>{tube.setVolume(35);cued=true;if(trial)load(trial.what);else if(songs)load(usual(),at());effects();},
+      onStateChange:e=>{if(e.data!==1)return;misses=0;if(trial)tuned();if(!songs)tube.pauseVideo();else if(outside()){away=true;tube.pauseVideo();}else tube.setLoop(true);if(!dud)try{localStorage.setItem("climb-song",tube.getPlaylistIndex());}catch{}},
+      onError:()=>{
+        const what=trial?trial.what:usual(),more=what[0]!=="v"&&++misses<6&&(!what||tube.getPlaylist()?.length);if(more)return tube.nextVideo();
+        if(trial)untuned();else if(what){dud=true;misses=0;toast("YouTube won't play your music right now, so here is the game's",6000);if(songs)load("");effects();}
+      },
     }});
   };
-  const js=document.createElement("script");js.src="https://www.youtube.com/iframe_api";js.onerror=()=>{tube="failed";effects();};document.head.append(js);
+  const js=document.createElement("script");js.src="https://www.youtube.com/iframe_api";js.onerror=()=>{tube="failed";if(trial){clearTimeout(trial.timer);trial=null;tuning("The music player couldn't load. Reload the page and try again");}effects();};document.head.append(js);
 }
 function music(){
   songs=!songs;try{localStorage.setItem("climb-music",songs?"1":"0");}catch{}
   if(songs&&!tube)spin();
-  if(cued){if(!songs)tube.pauseVideo();else if(tube.getPlaylist()?.length)tube.playVideo();else tube.loadPlaylist({list:LIST,listType:"playlist"});}
+  if(cued){if(!songs)tube.pauseVideo();else if(tube.getPlaylist()?.length)tube.playVideo();else load(usual());}
   effects();
 }
 
@@ -728,7 +772,7 @@ let picked="";const unpicked=s=>["feel","after"].includes(s.phase)&&picked!==s.p
 const SAY="Enter your positive statement",money=n=>"$"+n.toLocaleString("en-US"),spentPart=s=>1-wallet(s)/cash(s);
 const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 /* name, what it is now, how to change it */
-const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
+const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["Your own music",()=>!mine?"Paste a YouTube link":mine[0]==="v"?"Your video":"Your playlist",()=>tunes()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
 /* the nine games, each with how far he is */
 const cards=s=>[["Gratitude streak",s.chain.length?`Carry on: ${times(s.chain.length,"statement","statements")} so far`:s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time"],
   ["Focus wheel",s.w?.no?`Carry on: ${s.w.spokes.length} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels"],
@@ -1197,12 +1241,14 @@ const turn=(open,side="play")=>{
   trip(S);fit();
 };
 const TAP={up:()=>take()||send({type:"move",by:-1}),down:()=>send({type:"move",by:1}),play:b=>{const by=+b.dataset.n-(S.phase==="settings"?S.row:S.menu);if(by)send({type:"move",by});send({type:"enter",text:""});},left:()=>send({type:"move",by:-1}),right:()=>send({type:"move",by:1}),enter:()=>enter(),keep:()=>OWN.includes(S.phase)&&enter("keep"),spot:b=>{$("sheet").close();send({type:"move",by:+b.dataset.k===S.spot?-S.spot:+b.dataset.k-S.spot});},act:()=>send({type:"enter",text:""}),did:()=>send({type:"keep",text:""}),over:()=>restart(),games:()=>send({type:"games"}),go:b=>{turn(false);send({type:"go",to:+b.dataset.n});},list:()=>{deaf();if(S.spot)send({type:"move",by:-S.spot});$("thought").blur();$("sheet").showModal();},unlist:()=>$("sheet").close(),read:()=>readPage(),dictate,esc:()=>send({type:"esc"}),
-  shop:()=>{if(opened())turn(false);send({type:S.phase==="shop"?"esc":"shop"});},panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
+  shop:()=>{if(opened())turn(false);send({type:S.phase==="shop"?"esc":"shop"});},panel:()=>turn(!document.body.classList.contains("open")),side:b=>turn(true,b.dataset.side),music,tunes:()=>tunes(),untune:()=>$("tunes").close(),stock:()=>tryOut(""),roam:()=>roaming(),effects:()=>effects(true),next:()=>playing()&&tube.nextVideo(),install:()=>{const ask=installer;installer=null;ask?.prompt();effects();}};
 for(const type of ["beforeinstallprompt","appinstalled"])addEventListener(type,()=>{if(type==="appinstalled")installer=null;effects();});
 const rouse=()=>{V.quiet=0;wake();if(songs&&!tube)spin();};
 addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
 $("sheet").addEventListener("click",e=>{const b=e.currentTarget.getBoundingClientRect();if(e.target===e.currentTarget&&e.clientY<b.top)e.currentTarget.close();});
 addEventListener("click",e=>{const on=e.target.closest("[data-do]"),act=on?.dataset.do;if(!act)return;if(act!=="music")rouse();else wake();TAP[act](on);});
+$("tunes").addEventListener("submit",e=>{e.preventDefault();const text=$("link").value.trim(),what=linked(text);if(trial||!text)return;if(what)tryOut(what);else tuning("That isn't a YouTube playlist or video. In YouTube, press Share and copy the link");});
+$("tunes").addEventListener("close",()=>setTimeout(focus));
 $("say").addEventListener("submit",e=>{e.preventDefault();rouse();enter();});
 const opened=()=>document.body.classList.contains("open");
 const pick=e=>{if(opened()||!chooses(S)||!e.buttons)return;const b=list.getBoundingClientRect(),by=clamp(Math.floor((e.clientY-b.top)/b.height*N)+1,1,N)-S.sel;if(unpicked(S)){picked=S.phase;paint();if(!by)rung(S.sel,true);}if(by)send({type:"move",by});};
@@ -1213,7 +1259,7 @@ turn(false);phone.addEventListener("change",()=>{turn(false);paint();effects();}
 function morning(){if(S.day===today())return false;clearTimeout(toastT);send({type:"day",today:today()});if(S.last)toast(recap(S.last),9000);return true;}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)morning();});
 addEventListener("keydown",e=>{
-  if($("sheet").open)return;
+  if(document.querySelector("dialog[open]"))return;
   const idle=Date.now()-lastKey;lastKey=Date.now();if(idle>18e5&&morning()){e.preventDefault();return;}
   if(opened()){if(e.key==="Escape"){e.preventDefault();turn(false);}return;}
   V.quiet=0;if(e.key!=="Escape"){wake();if(songs&&!tube&&e.key!=="Tab")spin();}
