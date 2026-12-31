@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 const page = readFileSync("site/index.html", "utf8");
 const constants = page.match(/^const N=.*$/m)[0];
 const wardrobe = `const WARDROBE=[{id:"a",slot:"body",price:200},{id:"b",slot:"head",price:600},{id:"c",slot:"neck",price:0,days:3}];`;
-// what getting into the vortex pays on the nth day in a row, and what a good thing pays: nothing before that
-const GIFT = (days) => 1500 + 500 * Math.min(days, 7), worth = (s) => (s.played === s.day ? 100 : 0);
+// what getting into the vortex pays on the nth day in a row, and what a good thing pays, before the vortex and after it
+const GIFT = (days) => 1500 + 500 * Math.min(days, 7), worth = () => 100;
 const rules = page.slice(page.indexOf("const fresh="), page.indexOf("const KEY="));
 
 const LONGEST = 11;
@@ -30,16 +30,16 @@ function month(source) {
     assert.equal(step(s, { type: "day", today: day(n) }), s, "a day begins once");
     assert.equal(step(s, { type: "day", today: day(n - 1) }), s, "a clock set back changes nothing");
     const near = five(s), low = feel(near, 21);
-    assert.deepEqual([near.gold - s.gold, near.played === near.day, low.played === low.day, low.gold], [0, false, false, s.gold], "a day only counts, and only pays, once he is in the vortex");
+    assert.deepEqual([near.gold - s.gold, near.played === near.day, low.played === low.day, low.gold], [500, false, false, s.gold + 500], "a day only counts, and its gift only comes, once he is in the vortex");
     const p = play(s);
     assert.deepEqual(p.won, Array.from({ length: n }, (_, i) => day(i + 1)), "every day he made it is remembered");
-    assert.deepEqual([p.days, p.gold - s.gold], [n, GIFT(n)], "each day in a row pays once, more each day up to seven");
+    assert.deepEqual([p.days, p.gold - s.gold], [n, GIFT(n) + 500], "each day in a row pays once, more each day up to seven");
     assert.equal(p.owned.includes("c"), n >= 3, "the day gift comes on its day");
     s = play(step(step(p, { type: "over" }), { type: "enter" }));
-    assert.equal(s.gold - p.gold, 0, "a second round the same day has no second day gift");
+    assert.equal(s.gold - p.gold, 500, "a second round the same day has no second day gift");
   }
   const missed = play(step(s, { type: "day", today: day(42) }));
-  assert.deepEqual([missed.days, missed.gold - s.gold, missed.owned], [1, GIFT(1), s.owned], "missing a day starts the row again and takes nothing away");
+  assert.deepEqual([missed.days, missed.gold - s.gold, missed.owned], [1, GIFT(1) + 500, s.owned], "missing a day starts the row again and takes nothing away");
   const legacy = step({ ...fresh(), phase: "link", chain: [{ t: "x" }], gold: 5 }, { type: "day", today: day(5) });
   assert.deepEqual([legacy.phase, legacy.gold, legacy.past[0].day, play(legacy).days], ["home", 5, day(4), 2], "a session from before days counts as yesterday");
 }
@@ -91,7 +91,7 @@ function wheel(source) {
   assert.deepEqual([next.phase, next.days, next.gold], ["stacked", 2, 500 + GIFT(2)], "finishing yesterday's wheel is today's mission");
   const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01" }));
   const climbed = [{ type: "esc" }, { type: "move", by: -1 }, { type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
-  assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 0, 0], "starting two games is not the mission yet");
+  assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 100, 0], "starting two games is not the mission yet");
   const round = step(step({ ...climbed, wheels: [{ day: "2026-01-01" }] }, { type: "over" }), { type: "enter" });
   assert.deepEqual([round.wheels.length, round.w.spokes.length], [1, s.w.spokes.length], "a new round keeps the tower and the open wheel");
   const morning = step(round, { type: "day", today: "2026-01-02" });
@@ -112,10 +112,10 @@ function placemat(source) {
       if (s.phase !== "mat" && e.type !== "day" && !(e.type === "enter" && s.menu === 2)) continue;
       if (e.type === "over" && s.mat.length > 3) continue; // clearing it is the same with more on it
       const n = step(s, e), picked = s.phase === "mat" && e.text !== undefined && !e.text.trim() ? onMat(s)[s.spot - 1] : null, it = e.type === "enter" ? picked : null, did = e.type === "keep" && picked?.by === "me", first = n.played === s.played ? 0 : GIFT(n.days);
-      const giving = s.phase === "mat" && e.type === "enter" && (e.text.trim() || it);
+      const giving = s.phase === "mat" && (e.type === "enter" && (e.text.trim() || it) || e.type === "keep" && e.text.trim());
       assert.ok(n.mat.length >= s.mat.length && s.mat.every((m, i) => n.mat[i].t === m.t), "nothing ever falls off the placemat");
       assert.ok(s.mat.every((m, i) => (!m.done || n.mat[i].done) && (m.by === "me" || n.mat[i].by === "universe")), "what the Universe has, it keeps");
-      assert.equal(n.gold - s.gold, giving || did ? first + worth(s) : 0, "handing over and doing pay once he is in the vortex, and nothing else pays");
+      assert.equal(n.gold - s.gold, giving || did ? first + worth(s) : 0, "everything put on the placemat pays, so do handing over and doing, and nothing else pays");
       if (did) assert.ok(!picked.done && n.mat[picked.i].done === s.day && n.mat[picked.i].by === "me", "what he did himself is crossed off on his side");
       assert.equal(n.played === n.day, n.mat.filter((m) => m.on === n.day).length >= 5, "five things handed over are the mission of the day");
       assert.ok(n.spot >= 0 && n.spot <= onMat(n).length, "he can only pick what is there");
@@ -127,7 +127,7 @@ function placemat(source) {
     }
   }
   const six = Array(6).fill({ type: "enter", text: "x" }).reduce(step, start);
-  assert.equal(six.gold, GIFT(1) + 100, "the first five open the vortex, and the sixth pays");
+  assert.equal(six.gold, GIFT(1) + 600, "all six pay, and the first five open the vortex");
   return states;
 }
 
@@ -153,7 +153,7 @@ function prosperity(source) {
         const b = n.buys.at(-1);
         assert.ok(s.phase === "price" && b.t === s.cart && b.t && b.cost > 0 && b.day === s.day && n.phase === "buy", "a thing is bought with its name and its price");
         assert.ok(e.type === "keep" || e.text.trim(), "Enter alone never spends anything");
-        assert.equal(n.gold - s.gold, first + worth(s), "buying pays once he is in the vortex");
+        assert.equal(n.gold - s.gold, first + worth(s), "buying pays");
       } else assert.equal(n.gold, s.gold, "only buying pays");
       assert.equal(n.played === n.day, wallet(n) === 0 || s.played === n.day, "spending it all is the mission of the day");
       if (e.type === "over" && s.phase !== "shop") assert.ok(n === s || n.phase === "buy" && wallet(n) === cash(n), "starting over brings all of the day's money back");
@@ -192,7 +192,7 @@ function lines(source) {
           const p = n.past.at(-1);
           assert.deepEqual([`${s.phase}:${e.type}`, p.t, p.g, p.day, p.held], [makes, text, g, s.day, true], "every game keeps his words under its own name");
           assert.ok(e.by === undefined || e.by < 0, "only a thought that feels better counts");
-          assert.equal(n.gold - s.gold, first + worth(s), "each one pays once he is in the vortex");
+          assert.equal(n.gold - s.gold, first + worth(s), "each one pays");
         } else assert.equal(n.gold, s.gold, "nothing else in these games pays");
         if (e.type === "over" && s.phase !== "shop") assert.ok(!n.topic && !n.past.some((p) => !p.old && (g === "box" || p.day === n.day)), "starting over clears the scene");
         if (s.phase === "feels" && e.type === "enter") assert.equal(n, s, "Enter alone never answers how it feels");
@@ -229,7 +229,7 @@ function script(source) {
         if (!/\S{380}/.test(e.text)) assert.equal(more.map((p) => p.t).join(" "), flat(e.text), "no word is cut in two");
         if (e.text === story) assert.ok(more.length > 1 && more.every((p) => p.t.endsWith(".")), "a long passage is cut after a sentence");
         assert.ok(more.every((p) => p.g === "script" && p.day === s.day && p.held), "the page keeps his words under its own name");
-        assert.equal(n.gold - s.gold - first, worth(s) * Math.ceil(more.reduce((sum, p) => sum + count(p.t), 0) / 10), "every ten words pay once he is in the vortex");
+        assert.equal(n.gold - s.gold - first, worth(s) * Math.ceil(more.reduce((sum, p) => sum + count(p.t), 0) / 10), "every ten words pay");
       } else assert.deepEqual([more.length, n.gold], [0, s.gold], "nothing else on the page pays");
       assert.deepEqual(tidy(JSON.parse(JSON.stringify(n))).past, JSON.parse(JSON.stringify(n.past)), "a long passage survives a reload");
       if (e.type === "over" && s.phase !== "shop") assert.ok(!n.past.some((p) => !p.old && p.day === n.day), "starting over gives a blank page");
@@ -309,14 +309,13 @@ function devices(source) {
   const own = play(mat, next, { type: "keep", text: "" });
   assert.deepEqual([own.gold, merge(mat, own, { ...own, gold: own.gold, spot: 1 }).gold, merge(mat, own, given).gold, merge(mat, given, own).gold], [1100, 1100, 1100, 1100], "his own thing, crossed off on both devices or handed over on one, is paid once");
   for (const o of [merge(mat, own, given), merge(mat, given, own)]) assert.deepEqual(o.mat.map((m) => [m.t, m.by, !!m.done, !!m.on]), [["u", "universe", false, true], ["m", "me", true, false]], "and he did it himself");
-  const calm = { ...mat, played: "2026-01-01" }, unpaid = play(calm, next, { type: "enter", text: "" });
-  assert.equal(merge(calm, unpaid, { ...unpaid, spot: 1 }).gold, 1000, "what paid nothing on either device takes nothing away");
+  const calm = { ...mat, played: "2026-01-01" };
   const reached = { ...calm, phase: "box", past: Array(4).fill({ t: "w", day: "2026-01-02", held: true, g: "box" }) }, arrive = [{ type: "enter", text: "fifth" }, { type: "esc" }], onTable = (s) => ({ ...s, phase: "mat", spot: 0 });
   const late1 = play(onTable(play(reached, ...arrive)), next, { type: "enter", text: "" }), late2 = play(onTable(play(reached, ...arrive)), next, { type: "keep", text: "" });
-  assert.deepEqual([late1, late2].map((s) => s.gold), [1100 + GIFT(3), 1100 + GIFT(3)], "after the vortex the thing on the table pays");
-  for (const o of [merge(reached, late1, late1), merge(reached, late1, late2), merge(reached, late2, late1)]) assert.equal(o.gold, 1100 + GIFT(3), "a shared thing is paid once, also when each device reached the vortex on its own");
+  assert.deepEqual([late1, late2].map((s) => s.gold), [1200 + GIFT(3), 1200 + GIFT(3)], "after the vortex the thing on the table pays");
+  for (const o of [merge(reached, late1, late1), merge(reached, late1, late2), merge(reached, late2, late1)]) assert.equal(o.gold, 1300 + GIFT(3), "a shared thing is paid once, also when each device reached the vortex on its own");
   const early1 = play(onTable(reached), next, { type: "enter", text: "" });
-  for (const o of [merge(reached, early1, late1), merge(reached, late1, early1)]) assert.equal(o.gold, 1100 + GIFT(3), "and what only one device was paid for stays");
+  for (const o of [merge(reached, early1, late1), merge(reached, late1, early1)]) assert.equal(o.gold, 1200 + GIFT(3), "the same when only one of them had reached it");
   const two = { ...mat, mat: [...mat.mat, { t: "m2", day: "2026-01-02", by: "me" }] }, giveAt = (n) => play(two, ...Array(n).fill(next), { type: "enter", text: "" });
   assert.equal(merge(two, giveAt(1), giveAt(2)).gold, 1200, "two different things are both paid");
   const purse = bases[4], spent = step(purse, { type: "keep", text: "" });
@@ -412,7 +411,7 @@ function switching(source) {
 
 // The numbers on the choice of games and the streaks page
 function stats(source) {
-  const { fresh, step, merge, tidy, IN, GAMES, daysOf, rowOf } = new Function(`${source};return{fresh,step,merge,tidy,IN,GAMES,daysOf,rowOf}`)();
+  const { fresh, step, merge, tidy, IN, GAMES, daysOf, rowOf, order } = new Function(`${source};return{fresh,step,merge,tidy,IN,GAMES,daysOf,rowOf,order}`)();
   const day = (n) => new Date(Date.UTC(2026, 0, 30 + n, 12)).toISOString().slice(0, 10), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0), up = { type: "move", by: -1 };
   for (const [days, today, want] of [[[], 0, [0, 0, 0]], [[0], 0, [1, 1, 1]], [[0, 0, 1, 2], 2, [3, 3, 3]], [[2, 0, 1], 3, [3, 3, 3]], [[0, 1, 2], 4, [3, 3, 0]], [[0, 1, 2, 5, 6], 6, [5, 3, 2]], [[0, 1, 5, 6, 7], 7, [5, 3, 3]]]) {
     const r = rowOf([...days.map(day), undefined, ""], day(today));
@@ -446,6 +445,11 @@ function stats(source) {
     assert.ok(tidy({ ...old, day: "" }).rounds[g] >= 1, "also one from before days counted");
     all = act(all, go, ...once[g], { type: "esc" }, { type: "esc" });
   }
+  // the game that earned the most comes first, and the arrows go through the games as they stand
+  const rich = { ...fresh({ phase: "home" }), earned: { mat: 900, plan: 500, nice: 550, climb: 40 } }, want = [2, 4, 7, 0, 1, 3, 5, 6, 8, 9, 10, 11];
+  assert.deepEqual(order(rich), want, "the most dust comes first, equal games keep their order");
+  assert.deepEqual(want.map((_, i) => step({ ...rich, menu: 2 }, { type: "move", by: i }).menu), want, "the arrows follow the order on the screen");
+  assert.equal(step({ ...rich, menu: 2 }, { type: "move", by: -1 }).menu, 11, "the arrows follow it around the end too");
   assert.deepEqual(all.rounds, Object.fromEntries(GAMES.map((g) => [g, 1])), "nine games, one round each");
   // the open climb goes to his statements overnight. That is no round of the game he happened to be looking at
   for (const g of ["nice", "better", "box", "plan", "script"]) {
@@ -458,8 +462,8 @@ function stats(source) {
   assert.deepEqual([two.wheels.length, two.rounds.wheel, rowOf(daysOf(two, "wheel"), day(1)).now], [1, 1, 2], "a wheel over two days counts for both days");
   // in the vortex a statement pays the climb, and the gift goes to the game that got him there
   const inside = act(fresh({ day: day(0), sel: 5 }), { type: "go", to: 0 }, "", "a", "b", "c", "d", "e", "", "f");
-  assert.deepEqual(inside.earned, { climb: GIFT(1) + 300 }, "the climb earned the gift and the statement");
-  assert.equal(tidy({ ...JSON.parse(JSON.stringify(inside)), earned: undefined }).earned.climb, 300, "an older save starts with the dust written on its statements");
+  assert.deepEqual(inside.earned, { climb: GIFT(1) + 800 }, "the climb earned the gift and every statement");
+  assert.equal(tidy({ ...JSON.parse(JSON.stringify(inside)), earned: undefined }).earned.climb, 800, "an older save starts with the dust written on its statements");
   // a tab with an older version saves without these numbers
   const { earned, rounds, ...older } = JSON.parse(JSON.stringify(act(inside, "g")));
   for (const mine of [inside, act(inside, "h")]) { const o = merge(inside, mine, tidy(older)); assert.ok(o.earned.climb >= mine.earned.climb && o.rounds.climb >= mine.rounds.climb, "an older version never takes these numbers away"); }
@@ -493,7 +497,7 @@ function explore(source) {
         assert.ok(n.gold >= s.gold - price, "gold dust is never lost");
         if (n.chain.length > s.chain.length) {
           const deep = s.checked && s.level <= 7 ? 8 - s.level : 0;
-          assert.equal(n.gold - s.gold, 100 * deep, "statements pay by depth, and nothing outside the vortex");
+          assert.equal(n.gold - s.gold, 100 * Math.max(1, deep), "statements pay by depth, and one outside the vortex");
         }
         else if (bought) assert.equal(s.gold - n.gold, price, "an outfit costs its price");
         else assert.equal(n.gold - s.gold, 0, "nothing else pays");
@@ -531,24 +535,24 @@ const breaks = [
   ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence|all nine games/],
   ['=>pieces(e.text)'.slice(2) + ".map", "[e.text.trim()].map", /every word he said|cut in two|cut after a sentence|survives a reload/],
   ['case "plan:esc":case "script:esc":return', 'case "plan:esc":return', /Esc leads out|Esc leaves the page/],
-  ["day:s.day,g}],gold:s.gold+good(s)}", "day:s.day,g}],gold:s.gold+DUST}", /pays once he is in the vortex|on the table pays/],
-  ["good=s=>s.played>=s.day?DUST:0", "good=s=>DUST", /once he is in the vortex|spot on the wheel|nothing else pays|starting two games/],
+  ["day:s.day,g}],gold:s.gold+DUST}", "day:s.day,g}]}", /each one pays|on the table pays/],
+  ["by:\"me\"}],gold:s.gold+DUST}", "by:\"me\"}]}", /everything put on the placemat pays/],
   ["DUST*(15+5*Math.min(days,7))", "DUST*(15+5*days)", /each day in a row pays once/],
   [",g:v=>Object.hasOwn(GOAL,v)", "", /read back exactly/],
   ["e.by<0?jot", "e.by?jot", /only a thought that feels better/],
   ['case "feels:move":', 'case "feels:enter":case "feels:move":', /Enter alone never answers/],
-  ["p.g===g&&p.day===s.day", "p.g===g", /nothing else in these games pays|enough of them in one day|once he is in the vortex/],
+  ["p.g===g&&p.day===s.day", "p.g===g", /nothing else in these games pays|enough of them in one day|enough of them/],
   ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps|undefined/],
   [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more/],
   ["if(!cost||cost>rest)return s;", "if(!cost)return s;", /never spends more/],
   ["e.type===\"keep\"&&!e.text.trim()", "!e.text.trim()", /Enter alone/],
-  ["spree:all?s.day:s.spree,gold:s.gold+good(s)", "spree:all?s.day:s.spree", /buying pays/],
+  ["spree:all?s.day:s.spree,gold:s.gold+DUST", "spree:all?s.day:s.spree", /buying pays/],
   ["...extra(mine.buys,base.buys,bill)]", "...mine.buys]", /his, once/],
   ["clean.buys=rows(s.buys,BOUGHT,\"t\",\"cost\",\"day\");", "", /read back exactly/],
   [".replace(/[.,](?=\\d{3}(?!\\d))/g,\"\")", "", /read as he means it/],
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
-  ["paid:good(s)}:m),gold:s.gold+good(s)", "paid:good(s)}:m)", /nothing else pays|is paid once/],
-  ["mat,spot:0,gold:s.gold+good(s)", "mat,spot:0,gold:s.gold+DUST", /once he is in the vortex/],
+  ["paid:DUST}:m),gold:s.gold+DUST", "paid:DUST}:m)", /nothing else pays|is paid once/],
+  ["mat,spot:0,gold:s.gold+DUST", "mat,spot:0", /everything put on the placemat pays/],
   ["{...m,done:s.day,paid", "{...m,by:\"universe\",done:s.day,paid", /crossed off on his side/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>m.by===\"me\"&&m.day===s.day&&!m.old)", /only his own open things/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.day===s.day&&!m.old)", /only his own open things/],
@@ -557,7 +561,9 @@ const breaks = [
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
   ["(twice?WHEEL_PAY:0)+same;", "(twice?WHEEL_PAY:0);", /both placemats is paid once/],
   ["(twice?WHEEL_PAY:0)+same;", "same;", /finished once/],
-  ["on:s.day,paid:good(s)", "on:s.day,paid:DUST", /takes nothing away/],
+  ["DUST*Math.max(1,deep)", "DUST*deep", /only counts|by depth/],
+  ["dust(b)-dust(a)||a-b", "a-b", /most dust comes first/],
+  ["all[(all.indexOf(s.menu)+e.by+CARDS)%CARDS]", "(s.menu+e.by+CARDS)%CARDS", /arrows follow/],
   ["+refund-doubled", "-doubled", /outfit is paid once/],
   ["gift(Math.min(mine.days,theirs.days)):0", "0:0", /day gift is paid once|reached the vortex on its own/],
   ["...told,", "", /no statement is lost/],
@@ -573,7 +579,7 @@ const breaks = [
   ["gold:s.gold,", "", /no second day gift/],
   ["if(s.played>=s.day)return s;", "", /pays once|no second day gift/],
   ["met=s=>inside(s)||", "met=s=>", /each day in a row|remembered/],
-  ["met=s=>inside(s)||", "met=s=>s.checked>0||", /only counts, and only pays/],
+  ["met=s=>inside(s)||", "met=s=>s.checked>0||", /only counts, and its gift/],
   ["wheelsToday(s)>0||", "", /each finished wheel pays/],
   ["handed(s)>=HANDS", "handed(s)>=4", /mission of the day/],
   ["haul(s).length>0&&!wallet(s)", "haul(s).length>0", /mission of the day|remembered|days/],
@@ -581,7 +587,7 @@ const breaks = [
   ["days:s.days,won:s.won,", "days:s.days,", /remembered/],
   ["if(s.played>=s.day)return s;", "if(s.played===s.day)return s;", /a day behind/],
   ["w:s.w,wheels:s.wheels,", "", /waits for the next day|stays in the tower/],
-  ["n>s.w.peak?good(s):0", "good(s)", /each spot on the wheel pays once/],
+  ["n>s.w.peak?DUST:0", "DUST", /each spot on the wheel pays once/],
   ["gold:s.gold+WHEEL_PAY", "gold:s.gold", /each finished wheel pays/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
   ["{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:c.day||s.day,want:s.w.want,id:s.w.id??0}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
@@ -589,7 +595,7 @@ const breaks = [
   ["1+Math.floor(Math.random()*2**52)", "0", /new statement|of its own|one after it|emptied first/],
   ["1+Math.floor(Math.random()*2**52)", "1", /one after it|started on two devices/],
   ["&&(w?.id??0)===(base.w?.id??0)", "", /a new statement/],
-  ["done:s.day,paid:good(s)", "done:s.day", /handed over on one, is paid once/],
+  ["done:s.day,paid:DUST", "done:s.day", /handed over on one, is paid once/],
   ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
   ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
@@ -610,13 +616,13 @@ const breaks = [
   ["menu:g?GAMES.indexOf(g):s.menu", "menu:s.menu", /shows the one he left/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
-  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays|only counts, and only pays/],
+  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays|only counts, and its gift/],
   ["if(!due)return s;", "", /a stair turns gold once/],
   ['case "link:beat":', 'case "link:move":return {...s,phase:"checkin"};case "link:beat":', /only on every fifth|read back exactly/],
   ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in|no second day gift/],
-  ["paid=DUST*deep", "paid=DUST", /by depth|only counts, and only pays/],
+  ["paid=DUST*Math.max(1,deep)", "paid=DUST", /by depth|only counts, and its gift/],
   ["CHECK=5", "CHECK=6", /every fifth|remembered/],
-  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts, and only pays/],
+  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts, and its gift/],
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
   ["return credit(s,met(n)?daily(n):n);", "return met(n)?daily(n):n;", /account of a game|first thing is a round/],
   ["earned:s.earned,rounds:s.rounds,", "", /account of a game|new round/],

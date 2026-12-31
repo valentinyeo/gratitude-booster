@@ -93,8 +93,15 @@ async function open({ youtube = false, mic = false, ...options } = {}) {
   await ready();
   const d = () => page.evaluate(() => ({ ...document.body.dataset }));
   const press = async (k, n = 1) => { for (let i = 0; i < n; i++) await page.keyboard.press(k); await page.waitForTimeout(260); };
+  // From wherever he stands at the choice of games to one card. The cards are sorted by dust, so the way there changes
+  const choose = async (n) => {
+    const [from, to] = await page.locator("#games button").evaluateAll((all, n) => [all.findIndex((b) => b.getAttribute("aria-pressed") === "true"), all.findIndex((b) => b.dataset.n === String(n))], n);
+    assert.ok(from >= 0 && to >= 0, `card ${n} is on the screen`);
+    await press(to < from ? "ArrowLeft" : "ArrowRight", Math.abs(to - from));
+    assert.equal(await page.locator("#games [aria-pressed=true]").getAttribute("data-n"), String(n), "the arrows walk along the cards as they are shown");
+  };
   return {
-    page, d, press, ready,
+    page, d, press, ready, choose,
     loud: () => page.evaluate(() => {
       const wave = new Float32Array(32768);
       window.heard?.getFloatTimeDomainData(wave);
@@ -193,7 +200,7 @@ const scenes = {
       }
     }
     assert.equal((await g.d()).phase, "checkin", "check-in after five");
-    assert.equal(await g.purse(), 0, "before the vortex nothing pays");
+    assert.equal(await g.purse(), 5, "every statement pays one, also before the vortex");
     await g.press("ArrowUp", 6);
     await g.page.waitForTimeout(2500);
     await g.shot("checkin");
@@ -201,16 +208,16 @@ const scenes = {
     for (const t of thoughts.slice(5, 10)) await g.say(t);
     await g.landed();
     assert.deepEqual([(await g.d()).inside, (await g.d()).step], ["false", "10"], "statements alone do not open the vortex");
-    assert.equal(await g.purse(), 0, "nor do ten statements");
+    assert.equal(await g.purse(), 10, "ten statements pay ten");
     await g.press("ArrowUp", 6);
     await g.press("Enter");
-    assert.equal(await g.purse(), 0, "a better feeling pays nothing");
+    assert.equal(await g.purse(), 10, "a better feeling pays nothing");
     assert.equal((await g.d()).inside, "true", "a high check-in opens it");
     await g.page.waitForTimeout(8000);
     await g.say(thoughts[10]);
     await g.landed();
     await g.shot("vortex");
-    assert.equal(await g.purse(), 4, "a statement at Positive expectation pays four");
+    assert.equal(await g.purse(), 14, "a statement at Positive expectation pays four");
     assert.equal(requests.length, before, "statements are never sent anywhere");
     await g.press("Control+Enter");
     await g.shot("finish");
@@ -222,12 +229,12 @@ const scenes = {
     await g.shot("outside");
     await g.say(thoughts[9]);
     await g.landed();
-    assert.equal(await g.purse(), 110, "Boredom pays nothing");
+    assert.equal(await g.purse(), 111, "Boredom pays one");
     await g.press("ArrowUp");
     await g.press("Enter");
     assert.deepEqual([(await g.d()).depth, (await g.d()).inside], ["1", "false"], "the vortex starts at Contentment");
     for (const t of thoughts.slice(0, 4)) { await g.say(t); await g.landed(); }
-    assert.equal(await g.purse(), 114, "one for each at Contentment");
+    assert.equal(await g.purse(), 115, "one for each at Contentment");
     await g.page.waitForTimeout(3000);
     await g.shot("edge-contentment");
     await g.say(thoughts[4]);
@@ -248,12 +255,12 @@ const scenes = {
     await g.page.waitForTimeout(700);
     await g.shot("momentum-beat");
     const s = await saved();
-    assert.deepEqual([s.chain.map((c) => c.held), s.gold], [[true, true, true, true], 0], "four quick statements all turn gold in one beat");
+    assert.deepEqual([s.chain.map((c) => c.held), s.gold], [[true, true, true, true], 400], "four quick statements all turn gold in one beat");
     await g.seed({ ...s, beats: 3, chain: s.chain.map((c, i) => ({ ...c, held: i < 2 })) });
     await g.page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).beats === 4, key, { timeout: 25000 });
     await g.page.waitForTimeout(500);
     await g.shot("momentum-68");
-    assert.equal((await saved()).gold, 0, "68 seconds are a feast for the eyes, dust only comes from the vortex");
+    assert.equal((await saved()).gold, 400, "68 seconds are a feast for the eyes, dust only comes from what he writes");
   },
   async wardrobe() {
     const g = await open();
@@ -296,13 +303,13 @@ const scenes = {
     assert.match(await g.page.locator("#pips").textContent(), /Day 2.*Today's mission: get into the vortex in any game. Pays 25 dust/);
     await fits(g, "daily-morning");
     await five();
-    assert.deepEqual([(await g.d()).phase, (await g.d()).days, (await g.d()).gold, await mission()], ["checkin", "1", "500", 50], "statements alone don't finish the day");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).days, (await g.d()).gold, await mission()], ["checkin", "1", "505", 50], "statements alone don't finish the day");
     await g.press("Enter");
     assert.deepEqual([(await g.d()).days, (await g.d()).inside], ["1", "false"], "neither does the edge of the vortex");
     await fits(g, "daily-near");
     await g.seed({ ...old, day: await ago(1), played: await ago(1), days: 1 });
     await vortex();
-    assert.deepEqual([(await g.d()).days, (await g.d()).gold, await mission()], ["2", "525", 100], "in the vortex the mission is done, and day two pays 25");
+    assert.deepEqual([(await g.d()).days, (await g.d()).gold, await mission()], ["2", "530", 100], "in the vortex the mission is done, and day two pays 25");
     await g.page.waitForTimeout(2600);
     assert.match(await g.page.locator("#toast").textContent(), /Mission done! Day 2. 25 dust/);
     await fits(g, "daily-gift");
@@ -323,7 +330,7 @@ const scenes = {
     await g.seed({ ...old, day: await ago(1), played: await ago(1), days: 6 });
     assert.equal(await g.page.locator("#pips .full").count(), 6, "an old save knows its days in a row");
     await vortex();
-    assert.deepEqual([(await g.d()).days, (await g.d()).gold, (await g.d()).owned], ["7", "550", "1"], "day seven pays 50 and a party hat");
+    assert.deepEqual([(await g.d()).days, (await g.d()).gold, (await g.d()).owned], ["7", "555", "1"], "day seven pays 50 and a party hat");
     await g.page.waitForTimeout(2600);
     await g.shot("daily-seven");
     await g.seed({ ...old, day: await ago(3), played: await ago(3), days: 6 });
@@ -554,7 +561,8 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.press("Escape");
-    for (const k of [...Array(10).fill("ArrowRight"), "Enter", "ArrowLeft", "Enter"]) await g.press(k);
+    await g.choose(11);
+    for (const k of ["Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
     await g.ready();
@@ -564,7 +572,7 @@ const scenes = {
     const g = await open();
     const list = (id) => g.page.locator(`#mat section[aria-labelledby=${id}] li:not(.none)`).allTextContents(), gold = async () => +(await g.d()).gold, ask = () => g.page.locator("#ask").textContent();
     await g.press("Escape");
-    for (const k of ["ArrowRight", "ArrowRight"]) await g.press(k);
+    await g.choose(2);
     await g.page.waitForTimeout(1500);
     await fits(g, "mat-games");
     await g.press("Enter");
@@ -575,9 +583,9 @@ const scenes = {
     for (const n of [1, 2, 3, 4]) { await g.shot(`mat-throw-${n}`); await g.page.waitForTimeout(220); }
     await g.page.keyboard.type("answer the one email");
     await g.press("Control+Enter");
-    assert.deepEqual([await list("mine"), await gold()], [["answer the one email"], 1], "what he keeps does not pay");
+    assert.deepEqual([await list("mine"), await gold()], [["answer the one email"], 2], "what he keeps for himself pays the same");
     for (const t of ["the parking spot", "a new client <b>soon</b>", "sort out the taxes", "the right words for the talk"]) await g.say(t);
-    assert.equal(await gold(), 5);
+    assert.equal(await gold(), 6);
     assert.equal((await list("theirs"))[2], "a new client <b>soon</b>", "typed text is only ever text");
     await g.page.waitForTimeout(2500);
     await fits(g, "mat-five");
@@ -589,10 +597,10 @@ const scenes = {
     await fits(g, "mat-pick");
     assert.match(await g.page.locator("#help").textContent(), /hand it over.*Ctrl Enter.*I did it/);
     await g.press("Enter");
-    assert.deepEqual([(await list("mine")).length, (await list("theirs")).length, await gold()], [0, 6, 6], "his own thing can be handed over after all");
+    assert.deepEqual([(await list("mine")).length, (await list("theirs")).length, await gold()], [0, 6, 7], "his own thing can be handed over after all");
     await g.press("ArrowDown");
     await g.press("Enter");
-    assert.deepEqual([await g.page.locator("#mat button").count(), await gold(), await ask()], [0, 6, "What can the Universe take care of?"], "what is handed over is done with, there is nothing to pick");
+    assert.deepEqual([await g.page.locator("#mat button").count(), await gold(), await ask()], [0, 7, "What can the Universe take care of?"], "what is handed over is done with, there is nothing to pick");
     assert.match(await g.page.locator("#help").textContent(), /leave it on the table/);
     await g.press("Escape");
     assert.match(await g.page.locator("#toast").textContent(), /Left on the table/, "leaving says goodbye to the placemat");
@@ -608,9 +616,9 @@ const scenes = {
     await g.press("ArrowDown");
     assert.equal(await ask(), "water the plants");
     await g.press("Control+Enter");
-    assert.deepEqual([await g.page.locator("#mat section[aria-labelledby=mine] .did").allTextContents(), await gold()], [["water the plants"], had + 1], "his own thing is crossed off on his side");
+    assert.deepEqual([await g.page.locator("#mat section[aria-labelledby=mine] .did").allTextContents(), await gold()], [["water the plants"], had + 2], "his own thing is written down and crossed off on his side");
     await g.press("Control+Enter");
-    assert.equal(await gold(), had + 1, "only once");
+    assert.equal(await gold(), had + 2, "only once");
     await g.shot("mat-did");
     await g.press("ArrowDown", 9);
     await g.page.waitForTimeout(1500);
@@ -618,7 +626,7 @@ const scenes = {
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key), old = s.mat.map((m) => ({ ...m, day: yesterday, ...(m.on && { on: yesterday }), ...(m.done && { done: yesterday }) }));
     await g.seed({ ...s, day: yesterday, played: yesterday, mat: [...old, { t: "left over from yesterday", day: yesterday, by: "me" }] });
     assert.equal((await g.d()).phase, "home", "a new day starts with the choice of games");
-    for (let i = 0; i < 5 && (await g.d()).game !== "mat"; i++) await g.press("ArrowRight");
+    await g.choose(2);
     assert.match(await g.page.locator("#games").textContent(), /A new one every day/);
     await g.press("Enter");
     assert.deepEqual([(await g.d()).phase, await list("mine"), await list("theirs"), (await g.d()).handed], ["mat", [], [], "0"], "every day has a new, empty placemat");
@@ -646,7 +654,7 @@ const scenes = {
     await g.shot("matphone-flying");
     await type("answer the one email", "#me");
     await type("the parking spot", "#leap");
-    assert.equal(await gold(), "2");
+    assert.equal(await gold(), "3");
     await g.page.waitForTimeout(1800);
     await fits(g, "matphone-three");
     assert.deepEqual([await g.page.locator(`${mine} .note`).allTextContents(), await g.page.locator(`${theirs} .note`).allTextContents()], [["answer the one email"], ["the parking spot", "find a great dentist"]], "mine on the left, the Universe's on the right");
@@ -658,15 +666,15 @@ const scenes = {
     assert.deepEqual([await g.page.locator("#card").isVisible(), (await g.d()).phase], [false, "mat"], "the card closes and he stays");
     await tap(`${mine} .note`);
     await tap("#leap");
-    assert.equal(await gold(), "2", "Hand over with an empty box leaves the open card alone");
+    assert.equal(await gold(), "3", "Hand over with an empty box leaves the open card alone");
     await fits(g, "matphone-pick-mine");
     await g.page.locator("#thought").fill("half a thought");
     await tap("#card [data-do=act]");
-    assert.deepEqual([await gold(), await g.page.locator("#thought").inputValue(), await g.page.locator(`${mine} .note`).count()], ["3", "half a thought", 0], "handing my own thing over later leaves what he is typing alone");
+    assert.deepEqual([await gold(), await g.page.locator("#thought").inputValue(), await g.page.locator(`${mine} .note`).count()], ["4", "half a thought", 0], "handing my own thing over later leaves what he is typing alone");
     await type("water the plants", "#me");
     await tap(`${mine} .note`);
     await tap("#card [data-do=did]");
-    assert.deepEqual([await gold(), await g.page.locator(`${mine} .note.done`).allTextContents()], ["4", ["water the plants"]], "his own thing is crossed off by touch");
+    assert.deepEqual([await gold(), await g.page.locator(`${mine} .note.done`).allTextContents()], ["6", ["water the plants"]], "his own thing is crossed off by touch");
     await fits(g, "matphone-did");
     await g.purse();
     const many = ["a quiet flat with a big window for all of the plants and a long table", "good news from the bank", "a lift to the airport", "the right words for the talk", "a calm Monday", "new running shoes", "a surprise", "the missing key", "a good tomato season", "sleep"];
@@ -699,7 +707,7 @@ const scenes = {
   async rich() {
     const g = await open(), gold = async () => +(await g.d()).gold, left = async () => +(await g.d()).wallet, ask = () => g.page.locator("#ask").textContent(), said = () => g.page.locator("#said li:not(.head)").allTextContents(), box = () => g.page.locator("#thought").inputValue();
     await g.press("Escape");
-    await g.press("ArrowRight", 3);
+    await g.choose(3);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Prosperity game.*\$1,000 to spend today/);
     await g.page.waitForTimeout(1500);
     await fits(g, "rich-games");
@@ -740,14 +748,13 @@ const scenes = {
     await g.press("Enter");
     assert.equal((await g.d()).phase, "home");
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /All spent. \$2,000 tomorrow/);
-    await g.press("ArrowLeft");
+    await g.choose(2);
     assert.deepEqual([(await g.d()).game, await said()], ["mat", []], "the other games show his statements again");
-    await g.press("ArrowRight");
-    await g.press("ArrowRight", 8);
+    await g.choose(11);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Settings/);
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
     await g.seed({ ...s, day: yesterday, played: yesterday, spree: yesterday, buys: s.buys.map((b) => ({ ...b, day: yesterday })) });
-    await g.press("ArrowRight", 3);
+    await g.choose(3);
     await g.press("Enter");
     assert.deepEqual([(await g.d()).phase, await left(), (await g.d()).bought], ["buy", 2000, "3"], "a new day brings 1,000 more and he keeps everything");
     for (const t of ["a little boat", "a blue car", "a trip to Japan", "a garden full of roses", "a puppy", "a big TV", "dinner with friends", "a singing course", "new running shoes"]) { await g.say(t); await g.say("200"); }
@@ -799,7 +806,7 @@ const scenes = {
   async lines() {
     const g = await open(), gold = async () => +(await g.d()).gold, ask = () => g.page.locator("#ask").textContent(), said = () => g.page.locator("#said li:not(.head)").allTextContents(), box = () => g.page.locator("#thought").inputValue(), card = () => g.page.locator("#games [aria-pressed=true]").textContent();
     await g.press("Escape");
-    await g.press("ArrowRight", 4);
+    await g.choose(4);
     assert.match(await card(), /Wouldn't it be nice.*Easy wishes/);
     await g.page.waitForTimeout(1200);
     await fits(g, "lines-games");
@@ -817,7 +824,7 @@ const scenes = {
     await fits(g, "lines-nice-six");
     await g.press("Escape");
     assert.match(await card(), /6 wishes in the air today/);
-    await g.press("ArrowRight");
+    await g.choose(5);
     await g.press("Enter");
     assert.equal((await g.d()).phase, "topic");
     await fits(g, "lines-better-topic");
@@ -841,7 +848,7 @@ const scenes = {
     await g.press("Control+Enter");
     assert.equal((await g.d()).phase, "topic", "a new subject any time");
     await g.press("Escape");
-    await g.press("ArrowRight");
+    await g.choose(6);
     await g.press("Enter");
     await g.page.waitForTimeout(1200);
     await fits(g, "lines-box-empty");
@@ -852,7 +859,7 @@ const scenes = {
     await g.page.waitForTimeout(3000);
     await fits(g, "lines-box-four");
     await g.press("Escape");
-    await g.press("ArrowRight");
+    await g.choose(7);
     await g.press("Enter");
     assert.equal((await g.d()).phase, "plan");
     await fits(g, "lines-plan-empty");
@@ -877,24 +884,24 @@ const scenes = {
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
     const past = s.past.map((p) => ({ ...p, day: yesterday }));
     await g.seed({ ...s, day: yesterday, played: yesterday, past });
-    await g.press("ArrowRight", 7);
+    await g.choose(7);
     await g.press("Enter");
     const had = await gold();
     for (const t of ["breakfast", "the gym"]) { await g.say(t); await g.say("calm"); }
-    assert.deepEqual([+(await g.d()).mission, await gold()], [67, had], "two of three parts of the day, and nothing pays before the vortex");
-    assert.match(await g.page.locator("#pips").textContent(), /2 today\. 1 more to the vortex/);
+    assert.deepEqual([+(await g.d()).mission, await gold()], [67, had + 2], "two of three parts of the day, and each pays before the vortex too");
+    assert.match(await g.page.locator("#pips").textContent(), /2 today\. 1 more to the vortex, each pays 1 dust/);
     await g.say("a talk");
     await g.say("open and kind");
-    assert.deepEqual([(await g.d()).mission, (await g.d()).days, await gold()], ["100", "2", had + 25], "the third part finishes the mission, and that pays");
+    assert.deepEqual([(await g.d()).mission, (await g.d()).days, await gold()], ["100", "2", had + 28], "the third part finishes the mission, and the gift of the day comes on top");
     await g.page.waitForTimeout(3000);
     await g.shot("lines-mission");
     await g.press("Escape");
-    await g.press("ArrowLeft");
+    await g.choose(6);
     assert.match(await card(), /4 things in your box/, "the box keeps everything");
     const many = (n, of, k) => Array.from({ length: n }, (_, i) => ({ t: of[i % of.length], level: 6, held: true, day: s.day, g: k }));
     await g.seed({ phase: "nice", chain: [], gold: 50, past: [...many(24, ["rain on the roof", "a free afternoon"], "nice"), ...many(12, ["a house", "a boat", "a cat", "a cake", "a piano"], "box"), ...many(10, ["lunch: easy"], "plan"), ...many(14, ["I like this"], "better")] });
     await g.shot("lines-nice-many");
-    for (const name of ["better", "box", "plan"]) { await g.press("Escape"); await g.press("ArrowRight"); await g.press("Enter"); await g.page.waitForTimeout(2500); await g.shot(`lines-${name}-many`); }
+    for (const [i, name] of ["better", "box", "plan"].entries()) { await g.press("Escape"); await g.choose(5 + i); await g.press("Enter"); await g.page.waitForTimeout(2500); await g.shot(`lines-${name}-many`); }
   },
   async linesphone() {
     const g = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
@@ -947,7 +954,7 @@ const scenes = {
     const until = (text) => g.page.waitForFunction((t) => document.getElementById("long").value === t, text, { timeout: 30000 }), quiet = () => g.page.evaluate(() => window.lines.every((t) => t.readyState === "ended")), loud = (v) => g.page.evaluate((x) => { window.volume.gain.value = x; }, v), wait = (ms) => g.page.waitForTimeout(ms);
     const deck = () => g.page.evaluate(() => window.deck.log.at(-1)), says = (text) => g.page.waitForFunction((t) => document.querySelector("#mic span").textContent === t, text, { timeout: 30000 });
     await g.press("Escape");
-    await g.press("ArrowRight", 8);
+    await g.choose(8);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Scripting.*Speak a page of your dream life/);
     await wait(1200);
     await fits(g, "script-games");
@@ -1169,11 +1176,16 @@ const scenes = {
     // playing counts, starting over begins a new round
     await g.press("ArrowRight", 4);
     assert.equal(await at(), 1);
-    await g.press("ArrowRight");
+    await g.choose(2);
     await g.press("Enter");
     for (const t of ["the taxes", "a parking spot", "the weather", "a good table", "the flight"]) await g.say(t);
     await g.press("Escape");
-    assert.match(await text("#games [data-n='2']"), /2 plays.*35 dust earned.*1 day in a row/, "the gift of the day belongs to the game that got him there");
+    assert.match(await text("#games [data-n='2']"), /2 plays.*40 dust earned.*1 day in a row/, "five things and the gift of the day belong to the game that got him there");
+    const order = () => g.page.locator("#games button").evaluateAll((all) => all.map((b) => +b.dataset.n));
+    assert.deepEqual(await order(), [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11], "the most dust first, and what is no game stays last");
+    await g.choose(1);
+    await g.press("ArrowLeft");
+    assert.equal(await at(), 2, "the arrows follow the order on the screen");
     await g.page.waitForTimeout(400);
     await g.shot("streaks-after");
     const p = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), tap = async (q) => { await p.page.locator(q).first().tap(); await p.page.waitForTimeout(500); };
@@ -1203,8 +1215,7 @@ const scenes = {
     const games = "#top [data-do=games]", over = g.page.locator("#over"), gold = async () => +(await g.d()).gold, card = () => g.page.locator("#games [aria-pressed=true]").textContent(), saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
     const go = async (name) => {
       if ((await g.d()).phase !== "home") { await g.page.locator(games).click(); await g.page.waitForTimeout(260); }
-      const by = names.indexOf(name) - +(await g.page.locator("#games [aria-pressed=true]").getAttribute("data-n"));
-      await g.press(by < 0 ? "ArrowLeft" : "ArrowRight", Math.abs(by));
+      await g.choose(names.indexOf(name));
       await g.press("Enter");
     };
     const seen = () => g.page.evaluate(() => [...document.querySelectorAll("#words span:not([hidden])")].map((e) => e.textContent));
@@ -1494,7 +1505,7 @@ const scenes = {
     await pc.say("from the computer");
     await until("both together", () => ["from the phone", "from the computer"].every((t) => words(online.doc().state).includes(t)));
     const all = online.doc().state;
-    assert.equal(all.gold, 25000, "before the vortex they pay nothing");
+    assert.equal(all.gold, 25200, "each pays one, whichever device it came from");
     await mobile.back();
     await until("the phone catches up", async () => words(await mobile.state()).includes("from the computer"));
     assert.deepEqual(words(await mobile.state()), words(all), "both devices show every statement");
@@ -1533,7 +1544,8 @@ const scenes = {
     await until("it is saved after signing in", () => words(online.doc().state).includes("while signed out"));
     const phase = () => pc.page.evaluate(() => document.body.dataset.phase);
     for (let i = 0; i < 8 && (await phase()) !== "home"; i++) await pc.press({ link: "Escape", title: "Escape", checkin: "Escape" }[await phase()] ?? "Enter");
-    await pc.press("ArrowLeft", "Enter");
+    for (let i = 0; i < 12 && !/Settings/.test(await pc.page.locator("#games [aria-pressed=true]").textContent()); i++) await pc.press("ArrowLeft");
+    await pc.press("Enter");
     assert.match(await pc.page.locator("#help").textContent(), /Saved online for player@example.com/);
     await pc.page.screenshot({ path: "shots/save-settings.png" });
 
@@ -1730,13 +1742,15 @@ const scenes = {
     await g.page.keyboard.type("half a thought");
     await g.press("Escape");
     assert.match(await g.page.locator("#games").textContent(), /Carry on: 5 of 12/);
-    await g.press("ArrowLeft");
+    await g.choose(0);
     await g.press("Enter");
     await g.press("Enter");
     assert.equal(await g.page.locator("#thought").inputValue(), "", "half a thought does not follow him into the other game");
     await g.say(thoughts[0]);
     assert.deepEqual([(await g.d()).phase, (await g.d()).links], ["link", "1"], "the other game in between");
-    for (const k of ["Escape", "ArrowRight", "Enter"]) await g.press(k);
+    await g.press("Escape");
+    await g.choose(1);
+    await g.press("Enter");
     assert.deepEqual([(await g.d()).phase, (await g.d()).spokes], ["spoke", "5"], "back on the same wheel");
     for (const t of said.slice(5, 11)) await g.say(t);
     await g.page.waitForTimeout(2500);

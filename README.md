@@ -1,6 +1,6 @@
 # Gratitude Streak
 
-Nine small gratitude games in one browser page. A little round creature climbs and flies with every good thing you write down. Reach the vortex once a day and he earns gold dust, first for getting there and then for everything good you add. Playable with the keyboard alone, and by touch on a phone.
+Nine small gratitude games in one browser page. A little round creature climbs and flies with every good thing you write down. Every good thing you add earns him gold dust, in every game. Reaching the vortex once a day brings a gift on top, and inside it the climb pays more. Playable with the keyboard alone, and by touch on a phone.
 
 The games are inspired by the processes of Abraham Hicks. This is a fan project and has no connection to Abraham-Hicks Publications.
 
@@ -16,7 +16,7 @@ The games are inspired by the processes of Abraham Hicks. This is a fan project 
 | Segment intending | Say how you want the next part of your day to go |
 | Scripting | Speak or type a page of your dream life as if it is already real, and watch it appear |
 
-Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits. The choice of games shows how often you played each one, the dust it earned and its longest row of days, and the Streaks page shows them all together.
+Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits. The choice of games is sorted by the dust each game earned, and shows how often you played each one, the dust it earned and its longest row of days, and the Streaks page shows them all together.
 
 ## Play it
 
