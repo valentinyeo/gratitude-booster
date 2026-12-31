@@ -391,9 +391,9 @@ function act(s,e){
     case "mat:move":return {...s,spot:clamp(s.spot+e.by,0,onMat(s).length)};
     case "mat:esc":return s.spot?{...s,spot:0}:leave(s);
     case "mat:keep":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return {...s,spot:0,mat:[...s.mat,{t,day:s.day,by:"me"}]};if(it?.by!=="me")return s;
-      return {...s,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day}:m),gold:s.gold+good(s)};}
+      return {...s,spot:0,mat:s.mat.map((m,i)=>i===it.i?{...m,done:s.day,paid:good(s)}:m),gold:s.gold+good(s)};}
     case "mat:enter":{const t=e.text.trim(),it=onMat(s)[s.spot-1];if(t)return hand(s,[...s.mat,{t,day:s.day,by:"universe",on:s.day}]);if(!it)return s;
-      return hand(s,s.mat.map((m,i)=>i===it.i?{...m,by:"universe",on:s.day}:m));}
+      return hand(s,s.mat.map((m,i)=>i===it.i?{...m,by:"universe",on:s.day,paid:good(s)}:m));}
     case "buy:enter":{const cart=e.text.trim();return !wallet(s)?leave(s):cart?{...s,phase:"price",cart}:s;}
     case "price:esc":return {...s,phase:"buy",cart:""};
     case "price:keep":case "price:enter":{const rest=wallet(s),cost=e.type==="keep"&&!e.text.trim()?rest:dollars(e.text);if(!rest)return {...s,phase:"buy",cart:""};if(!cost||cost>rest)return s;
@@ -459,7 +459,7 @@ function merge(base,mine,theirs){
   const twice=mineFull&&theirsFull,its=c=>c.want!==undefined&&(c.id??0)===(base.w?.id??0),mineNew=extra(mine.past,base.past,line),had=new Set((base.w?.spokes??[]).map(c=>c.t).filter(t=>mineNew.some(c=>c.t===t&&its(c)))),told=extra(spoken(theirs),spoken(base),line).filter(c=>!(its(c)&&had.delete(c.t)));
   /* what both did on their own counts once: the same outfit, the same day gift, the same wheel */
   const refund=WARDROBE.filter(i=>!i.days&&!base.owned.includes(i.id)&&mine.owned.includes(i.id)&&theirs.owned.includes(i.id)).reduce((sum,i)=>sum+i.price,0);
-  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>{const a=thing(mine,o),b=thing(theirs,o);return sum+(!o.done&&a?.done&&b?.done?1:byHim(a,b)||byHim(b,a)?1:0)+(o.by==="me"&&a?.by==="universe"&&b?.by==="universe"?1:0);},0)*(mine.day===theirs.day?good({day:mine.day,played:base.played}):0);
+  const thing=(x,o)=>x.mat.find(m=>m.t===o.t&&m.day===o.day),same=base.mat.reduce((sum,o)=>sum+(!o.paid&&thing(mine,o)?.paid&&thing(theirs,o)?.paid?DUST:0),0);
   const doubled=(mine.played===theirs.played&&mine.played!==base.played?gift(Math.min(mine.days,theirs.days)):0)+(twice?WHEEL_PAY:0)+same;
   const row=theirs.played>mine.played||theirs.played===mine.played&&theirs.days>mine.days?theirs:mine;
   const at=mine.phase==="shop"?mine.back:mine.phase,moved=take&&["no","feel","want","spoke","after"].includes(at);
@@ -469,7 +469,7 @@ function merge(base,mine,theirs){
 }
 /* every save read back in, from this browser, the account or the old page, is checked field by field. What doesn't fit is left out */
 const isText=v=>typeof v==="string"&&v.length<=400,isNum=v=>Number.isFinite(v)&&v>=0,isLevel=v=>Number.isInteger(v)&&v>=1&&v<=N,isDay=v=>v===""||typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v+"T12:00Z")),isFlag=v=>typeof v==="boolean";
-const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,old:isFlag,want:isText,id:isNum,g:v=>Object.hasOwn(GOAL,v)},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},BOUGHT={t:isText,cost:isNum,day:isDay,old:isFlag},THING={t:isText,old:isFlag,day:isDay,on:isDay,done:isDay,by:v=>v==="me"||v==="universe"};
+const ENTRY={t:isText,level:isLevel,held:isFlag,deep:isNum,paid:isNum,day:isDay,old:isFlag,want:isText,id:isNum,g:v=>Object.hasOwn(GOAL,v)},TURNED={id:isNum,no:isText,want:isText,from:isLevel,to:isLevel,day:isDay},BOUGHT={t:isText,cost:isNum,day:isDay,old:isFlag},THING={t:isText,old:isFlag,day:isDay,on:isDay,done:isDay,paid:isNum,by:v=>v==="me"||v==="universe"};
 const only=(o,shape)=>Object.fromEntries(Object.entries(o).filter(([k,v])=>Object.hasOwn(shape,k)&&shape[k](v)));
 const rows=(v,shape,...need)=>Array.isArray(v)?v.filter(o=>o&&typeof o==="object").map(o=>only(o,shape)).filter(o=>need.every(k=>k in o)):[];
 function tidy(s){

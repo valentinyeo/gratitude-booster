@@ -310,6 +310,12 @@ function devices(source) {
   for (const o of [merge(mat, own, given), merge(mat, given, own)]) assert.deepEqual(o.mat.map((m) => [m.t, m.by, !!m.done, !!m.on]), [["u", "universe", false, true], ["m", "me", true, false]], "and he did it himself");
   const calm = { ...mat, played: "2026-01-01" }, unpaid = play(calm, next, { type: "enter", text: "" });
   assert.equal(merge(calm, unpaid, { ...unpaid, spot: 1 }).gold, 1000, "what paid nothing on either device takes nothing away");
+  const reached = { ...calm, phase: "box", past: Array(4).fill({ t: "w", day: "2026-01-02", held: true, g: "box" }) }, arrive = [{ type: "enter", text: "fifth" }, { type: "esc" }], onTable = (s) => ({ ...s, phase: "mat", spot: 0 });
+  const late1 = play(onTable(play(reached, ...arrive)), next, { type: "enter", text: "" }), late2 = play(onTable(play(reached, ...arrive)), next, { type: "keep", text: "" });
+  assert.deepEqual([late1, late2].map((s) => s.gold), [1100 + GIFT(3), 1100 + GIFT(3)], "after the vortex the thing on the table pays");
+  for (const o of [merge(reached, late1, late1), merge(reached, late1, late2), merge(reached, late2, late1)]) assert.equal(o.gold, 1100 + GIFT(3), "a shared thing is paid once, also when each device reached the vortex on its own");
+  const early1 = play(onTable(reached), next, { type: "enter", text: "" });
+  for (const o of [merge(reached, early1, late1), merge(reached, late1, early1)]) assert.equal(o.gold, 1100 + GIFT(3), "and what only one device was paid for stays");
   const two = { ...mat, mat: [...mat.mat, { t: "m2", day: "2026-01-02", by: "me" }] }, giveAt = (n) => play(two, ...Array(n).fill(next), { type: "enter", text: "" });
   assert.equal(merge(two, giveAt(1), giveAt(2)).gold, 1200, "two different things are both paid");
   const purse = bases[4], spent = step(purse, { type: "keep", text: "" });
@@ -483,9 +489,9 @@ const breaks = [
   ["clean.buys=rows(s.buys,BOUGHT,\"t\",\"cost\",\"day\");", "", /read back exactly/],
   [".replace(/[.,](?=\\d{3}(?!\\d))/g,\"\")", "", /read as he means it/],
   ["mat:s.mat,past:", "past:", /falls off the placemat/],
-  ["{...m,done:s.day}:m),gold:s.gold+good(s)", "{...m,done:s.day}:m)", /nothing else pays/],
+  ["paid:good(s)}:m),gold:s.gold+good(s)", "paid:good(s)}:m)", /nothing else pays|is paid once/],
   ["mat,spot:0,gold:s.gold+good(s)", "mat,spot:0,gold:s.gold+DUST", /once he is in the vortex/],
-  ["{...m,done:s.day}:m),gold:s", "{...m,by:\"universe\",done:s.day}:m),gold:s", /crossed off on his side/],
+  ["{...m,done:s.day,paid", "{...m,by:\"universe\",done:s.day,paid", /crossed off on his side/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>m.by===\"me\"&&m.day===s.day&&!m.old)", /only his own open things/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.day===s.day&&!m.old)", /only his own open things/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.by===\"me\"&&!m.old)", /only his own open things/],
@@ -493,7 +499,7 @@ const breaks = [
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
   ["(twice?WHEEL_PAY:0)+same;", "(twice?WHEEL_PAY:0);", /both placemats is paid once/],
   ["(twice?WHEEL_PAY:0)+same;", "same;", /finished once/],
-  ["*(mine.day===theirs.day?good({day:mine.day,played:base.played}):0)", "*DUST", /takes nothing away/],
+  ["on:s.day,paid:good(s)", "on:s.day,paid:DUST", /takes nothing away/],
   ["+refund-doubled", "-doubled", /outfit is paid once/],
   ["gift(Math.min(mine.days,theirs.days)):0", "0:0", /day gift is paid once/],
   ["...told,", "", /no statement is lost/],
@@ -509,7 +515,7 @@ const breaks = [
   ["gold:s.gold,", "", /no second day gift/],
   ["if(s.played>=s.day)return s;", "", /pays once|no second day gift/],
   ["met=s=>inside(s)||", "met=s=>", /each day in a row|remembered/],
-  ["met=s=>inside(s)||", "met=s=>s.checked>0||", /only counts once/],
+  ["met=s=>inside(s)||", "met=s=>s.checked>0||", /only counts, and only pays/],
   ["wheelsToday(s)>0||", "", /each finished wheel pays/],
   ["handed(s)>=HANDS", "handed(s)>=4", /mission of the day/],
   ["haul(s).length>0&&!wallet(s)", "haul(s).length>0", /mission of the day|remembered|days/],
@@ -525,7 +531,7 @@ const breaks = [
   ["1+Math.floor(Math.random()*2**52)", "0", /new statement|of its own|one after it|emptied first/],
   ["1+Math.floor(Math.random()*2**52)", "1", /one after it|started on two devices/],
   ["&&(w?.id??0)===(base.w?.id??0)", "", /a new statement/],
-  ["byHim(a,b)||byHim(b,a)?1:0", "0", /handed over on one, is paid once/],
+  ["done:s.day,paid:good(s)", "done:s.day", /handed over on one, is paid once/],
   ["c.want!==undefined&&(c.id??0)===(base.w?.id??0)", "c.want===base.w?.want", /two finished wheels/],
   ["want:isText,id:isNum,g:", "want:isText,g:", /read back exactly|two finished wheels/],
   ["if(n)left.set(name(x),n-1);return !n;", "return !n;", /count again|no statement|lost|two statements|stay two wheels/],
@@ -546,13 +552,13 @@ const breaks = [
   ["menu:g?GAMES.indexOf(g):s.menu", "menu:s.menu", /shows the one he left/],
   ["w.spokes.length<SPOKES", "w.spokes.length<SPOKES-1", /only a full wheel/],
   ["s.played===before(s.day)?", "true?", /missing a day/],
-  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays|only counts once/],
+  ["phase:\"link\",level:s.sel,checked", "phase:\"link\",gold:s.gold+5,level:s.sel,checked", /nothing else pays|only counts, and only pays/],
   ["if(!due)return s;", "", /a stair turns gold once/],
   ['case "link:beat":', 'case "link:move":return {...s,phase:"checkin"};case "link:beat":', /only on every fifth|read back exactly/],
   ["s.checked&&s.level<=EDGE", "s.level<=EDGE", /the vortex needs a check-in|no second day gift/],
-  ["paid=DUST*deep", "paid=DUST", /by depth/],
+  ["paid=DUST*deep", "paid=DUST", /by depth|only counts, and only pays/],
   ["CHECK=5", "CHECK=6", /every fifth|remembered/],
-  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts once/],
+  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts, and only pays/],
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
 ];
 const wrong = [];

@@ -1060,7 +1060,8 @@ const scenes = {
     await wait(900);
     await g.page.locator("#over").click();
     await g.page.locator("#over").click();
-    assert.deepEqual([await quiet(), await jots()], [true, 0], "starting over stops the microphone");
+    await g.page.waitForFunction(() => window.lines.every((t) => t.readyState === "ended"), null, { timeout: 5000 }); // starting over stops the microphone, as soon as the last part is closed
+    assert.equal(await jots(), 0);
     await until("A new beginning.");
   },
   // The same by touch
