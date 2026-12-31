@@ -588,7 +588,7 @@ function tidy(s){
 }
 const KEY="climb-prototype-2";
 let S=fresh();
-try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved,won:saved.won,earned:saved.earned,rounds:saved.rounds};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};S=tidy(S);}catch{S=fresh();}
+try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved,won:saved.won,earned:saved.earned,rounds:saved.rounds,credited:saved.credited};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};S=tidy(S);}catch{S=fresh();}
 const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}keepSync();};
 /* ---------- the online save: this browser first, then his account ---------- */
 const SYNC="climb-sync",OLD="https://yeoux.net/wireframes/865ae042-climb.html";

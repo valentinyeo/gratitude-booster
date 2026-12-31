@@ -671,7 +671,7 @@ const breaks = [
   ["Object.hasOwn(v,g)&&isNum(v[g])", "Object.hasOwn(v,g)", /cannot fake these numbers|stays on the scale/],
   ["Math.max(given[g]??0,owed[g])", "given[g]??0", /has earned its dust|written on its statements|one dust for each/],
   ["Math.max(given[g]??0,owed[g])", "(given[g]??0)+owed[g]", /read back exactly|has earned its dust|credited once|credited twice|written on its statements/],
-  ["s.credited===true?", "false?", /only playing earns dust/],
+  ["s.credited===true?", "false?", /only playing earns dust|read back exactly/],
   ["{pic:crypto.randomUUID()}", "{}", /newest wish hangs first/],
   ["{pic:crypto.randomUUID()}", "{pic:\"00000000-0000-4000-8000-000000000000\"}", /a picture of its own/],
   ["p.pic===it.pic?{...p,old:true}", "p.pic?{...p,old:true}", /only the one he picked/],
