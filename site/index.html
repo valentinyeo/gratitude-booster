@@ -1220,7 +1220,7 @@ function restart(){
 }
 addEventListener("pointerdown",e=>{if(sure&&!e.target.closest("[data-do=over]"))unsure();},true);
 addEventListener("keydown",e=>{if(sure&&e.key!=="Control"&&e.key!=="Meta"&&!((e.ctrlKey||e.metaKey)&&e.key==="Enter"))unsure();},true);
-let lastEnter=0,lastKey=Date.now();
+let lastEnter=-1e3,lastKey=Date.now();
 function enter(type="enter"){if(sure)unsure();const now=performance.now();if(now-lastEnter<220)return;lastEnter=now;const text=pen().value;
   if(S.phase==="script"&&(mic||!text.trim()))return void(hears&&dictate());if(S.phase==="script"&&tape.some(p=>p.busy))return;
   if(mic){if(!mic.writing||!text.trim())return void(mic.writing||dictate());deaf();}

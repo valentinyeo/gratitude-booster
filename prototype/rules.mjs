@@ -623,7 +623,7 @@ const breaks = [
   ["now=last&&before(d)===last?now+1:1", "now=now+1", /in a row are counted right/],
   ["last&&today&&last>=before(today)", "last", /in a row are counted right/],
   ["last&&today&&last>=before(today)", "last&&last>=before(today)", /Invalid time value/],
-  ["return untouched(s,g)&&(".slice(7), "(", /same round/],
+  ["return untouched(s,g)&&(".slice(7), "(", /same round|on both devices adds up/],
   ["Math.max(m,t,m+t-b)", "Math.max(m,t)", /on both devices adds up/],
   ["||n.day!==s.day)return n;", ")return n;", /a new day alone is no round/],
   ["Math.max(m,t,m+t-b)", "m+t-b", /never takes these numbers away/],

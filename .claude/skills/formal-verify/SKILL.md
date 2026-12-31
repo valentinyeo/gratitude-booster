@@ -38,4 +38,4 @@ It does not cover drawing, timing or saved progress. The verify skill covers tho
 3. Push. The thirteen `rules` jobs in `.github/workflows/play.yml` run the check, 0/12 with the real rules and the others each with a twelfth of the deliberate breaks. All thirteen must be green.
 4. A failure names the broken rule. Decide whether the rule or the page is wrong before editing either.
 
-Last confirmed: commit `ca5828d`, the published version, thirteen green `rules` jobs in run 52967921803 (later runs are listed under Actions; the numbers for the choice of games and the Streaks page came after it). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
+Last confirmed: commit `ca5828d`, the published version, thirteen green `rules` jobs in run 52967921803 (later runs are listed under Actions; the counted numbers for the choice of games and the Streaks page came after it). To see whether the rules moved since, diff the part of `site/index.html` from `const fresh=` to `const KEY=` against that commit. If it is unchanged, the result still holds.
