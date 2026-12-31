@@ -90,7 +90,7 @@ function wheel(source) {
   const next = [{ type: "day", today: "2026-01-02" }, { type: "move", by: 1 }, x, x].reduce(step, full);
   assert.deepEqual([next.phase, next.days, next.gold], ["stacked", 2, 500 + GIFT(2)], "finishing yesterday's wheel is today's mission");
   const s = [{ type: "move", by: 1 }, x, x, x, x, x].reduce(step, fresh({ day: "2026-01-01" }));
-  const climbed = [{ type: "esc" }, { type: "move", by: -1 }, { type: "enter", text: "" }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
+  const climbed = [{ type: "go", to: 0 }, { type: "enter", text: "" }, { type: "enter", text: "y" }].reduce(step, s);
   assert.deepEqual([climbed.phase, climbed.gold - s.gold, climbed.days], ["link", 100, 0], "starting two games is not the mission yet");
   const round = step(step({ ...climbed, wheels: [{ day: "2026-01-01" }] }, { type: "over" }), { type: "enter" });
   assert.deepEqual([round.wheels.length, round.w.spokes.length], [1, s.w.spokes.length], "a new round keeps the tower and the open wheel");
