@@ -143,6 +143,7 @@ body[data-phase=home] #games button{display:flex;flex-direction:column;gap:3px;p
 body[data-phase=home] #games button b{font-size:clamp(18px,1.5vw,27px)}
 body[data-phase=home] #games button span{font-size:clamp(14px,1vw,18px);line-height:1.3}
 #games .nums{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;margin-top:auto;padding-top:6px}
+#games .nums em{font-size:1.35em}
 #games em,#streaks em{font-style:normal;font-weight:700;color:var(--gold)}
 #games button[aria-pressed=true] em{color:#8a5200}
 #streaks .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:clamp(8px,1.8vh,20px)}
@@ -181,7 +182,7 @@ body[data-scale=off] #rail{display:none}
 body:not([data-over=true]) [data-do=over]{display:none!important}
 #top{position:absolute;right:16px;top:14px;display:flex;gap:8px}
 #top button{min-height:44px;font-size:16px;cursor:pointer}
-body:is([data-phase=home],[data-phase=settings]) #top,#switcher{display:none}
+body:is([data-phase=home],[data-phase=settings],[data-phase=streaks]) #top,#switcher{display:none}
 [data-do=over] span+span,body[data-sure=true] [data-do=over] span:first-child{display:none}
 body[data-sure=true] [data-do=over] span+span{display:inline}
 button{font:inherit;font-weight:700;color:var(--paper);background:var(--ink2);border:2px solid var(--soft);border-radius:12px;min-height:46px;padding:4px 14px;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -414,7 +415,7 @@ function again(s,g){
 /* what each game brought him: rounds is how often he started one, earned its gold dust, with the gift of the day in the game that got him into the vortex */
 const untouched=(s,g)=>g==="climb"?!s.chain.length:g==="wheel"?!s.w?.no:!s[pile(g)].some(x=>lies(s,g)(x)&&(g!=="box"||x.day===s.day)),began=(s,n,g)=>untouched(s,g)&&(g==="climb"?n.chain.length>0:g==="wheel"?!!n.w?.no:n[pile(g)].length>s[pile(g)].length);
 function credit(s,n){
-  const g=IN[s.phase];if(!g||n===s)return n;
+  const g=IN[s.phase];if(!g||n===s||n.day!==s.day)return n;
   const up=n.gold-s.gold,play=began(s,n,g),plus=(o,by)=>by>0?{...o,[g]:(o[g]??0)+by}:o;
   return up>0||play?{...n,earned:plus(n.earned,up),rounds:plus(n.rounds,+play)}:n;
 }
@@ -433,7 +434,7 @@ function dawn(s,today){
 const step=(s,e)=>{const n=act(s,e);return credit(s,met(n)?daily(n):n);};
 function act(s,e){
   if(e.type==="day")return dawn(s,e.today);
-  if(e.type==="shop")return ["shop","settings","streaks"].includes(s.phase)?s:{...s,phase:"shop",back:s.phase};
+  if(e.type==="shop")return ["shop","settings"].includes(s.phase)?s:{...s,phase:"shop",back:s.phase==="streaks"?"home":s.phase};
   if(e.type==="go")return IN[s.phase]===GAMES[e.to]?s:open(s,e.to);
   if(e.type==="games")return s.phase==="home"?s:leave(s);
   if(e.type==="over")return again(s,s.phase==="home"?GAMES[s.menu]:IN[s.phase]);
@@ -546,7 +547,7 @@ function tidy(s){
   const fits=p=>["title","link","mat","buy","nice","topic","box","plan","script"].includes(p)||["price","how"].includes(p)&&clean.cart!==""||p==="thought"&&clean.topic!==""||p==="feels"&&clean.topic!==""&&clean.cart!==""||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings","streaks"].includes(s.phase)?s.phase:"home";
   /* saves from before these were counted: at least one round for every day he played, and the dust still written on his statements */
-  const sums=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k,n])=>GAMES.includes(k)&&isNum(n))):null,some=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n));
+  const sums=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(GAMES.filter(g=>Object.hasOwn(v,g)&&isNum(v[g])).map(g=>[g,v[g]])):null,some=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n));
   clean.earned=sums(s.earned)??some({climb:[...clean.past,...clean.chain].reduce((n,c)=>n+(c.paid??0),0)});
   clean.rounds=sums(s.rounds)??some(Object.fromEntries(GAMES.map(g=>[g,Math.max(rowOf(daysOf(clean,g),"").all,g==="wheel"?clean.wheels.length+(clean.w?.no?1:0):0)])));
   return clean;
@@ -841,8 +842,8 @@ const cards=s=>[["Gratitude streak",s.chain.length?`Carry on: ${times(s.chain.le
 const MADE={nice:["wish","wishes"],better:["better thought","better thoughts"],box:["thing","things"],plan:["part of a day","parts of a day"],script:["word","words"]};
 /* everything he ever made in a game, in one line */
 function record(s,g){
-  if(g==="climb"){const n=spoken(s).filter(p=>!p.g&&p.want===undefined).length;return`${times(n,"statement","statements")} in all, longest chain ${s.best}`;}
-  if(g==="wheel"){const up=Math.max(0,...s.wheels.map(w=>w.from-w.to));return`${times(s.wheels.length,"wheel","wheels")} finished${up?`, best lift up ${up}`:""}`;}
+  if(g==="climb"){const n=spoken(s).filter(p=>!p.g&&p.want===undefined).length;return`${times(n,"statement","statements")} in all${s.chain.length?`, longest chain ${s.best}`:""}`;}
+  if(g==="wheel"){const up=Math.max(0,...s.wheels.map(w=>w.from-w.to));return[s.w?.no&&`${times(s.wheels.length,"wheel","wheels")} finished`,up&&`Best lift: up ${up}`].filter(Boolean).join(". ");}
   if(g==="mat")return`${s.mat.filter(m=>m.on).length} handed over, ${didIt(s)} done yourself`;
   if(g==="rich")return`${money(s.buys.reduce((n,b)=>n+b.cost,0))} spent on ${times(s.buys.length,"thing","things")}`;
   return`${times(amount(s.past.filter(p=>p.g===g),g),...MADE[g])} in all`;

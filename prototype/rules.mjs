@@ -447,6 +447,12 @@ function stats(source) {
     all = act(all, go, ...once[g], { type: "esc" }, { type: "esc" });
   }
   assert.deepEqual(all.rounds, Object.fromEntries(GAMES.map((g) => [g, 1])), "nine games, one round each");
+  // the open climb goes to his statements overnight. That is no round of the game he happened to be looking at
+  for (const g of ["nice", "better", "box", "plan", "script"]) {
+    const asleep = act(fresh({ day: day(0), sel: 9 }), { type: "go", to: 0 }, "", "a", { type: "go", to: GAMES.indexOf(g) }), morning = act(asleep, { type: "day", today: day(1) });
+    assert.deepEqual(morning.rounds, { climb: 1 }, "a new day alone is no round");
+  }
+  assert.deepEqual([{ type: "shop" }, { type: "esc" }].reduce(step, fresh({ phase: "streaks" })).phase, "home", "the wardrobe opens from the streaks and leads to the games");
   // a wheel that takes two days keeps both of them
   const two = act(fresh({ day: day(0), sel: 9 }), { type: "go", to: 1 }, ...once.wheel, { type: "day", today: day(1) }, { type: "go", to: 1 }, ...Array.from({ length: 11 }, (_, i) => "t" + i), "");
   assert.deepEqual([two.wheels.length, two.rounds.wheel, rowOf(daysOf(two, "wheel"), day(1)).now], [1, 1, 2], "a wheel over two days counts for both days");
@@ -619,9 +625,10 @@ const breaks = [
   ["last&&today&&last>=before(today)", "last&&last>=before(today)", /Invalid time value/],
   ["return untouched(s,g)&&(".slice(7), "(", /same round/],
   ["Math.max(m,t,m+t-b)", "Math.max(m,t)", /on both devices adds up/],
+  ["||n.day!==s.day)return n;", ")return n;", /a new day alone is no round/],
   ["Math.max(m,t,m+t-b)", "m+t-b", /never takes these numbers away/],
   ["day:c.day||s.day,want,id:id??0", "day:s.day,want,id:id??0", /counts for both days/],
-  ["GAMES.includes(k)&&isNum(n)", "true", /cannot fake these numbers|stays on the scale/],
+  ["Object.hasOwn(v,g)&&isNum(v[g])", "Object.hasOwn(v,g)", /cannot fake these numbers|stays on the scale/],
 ];
 const wrong = [];
 const mine = breaks.filter((_, i) => i % parts === part - 1);

@@ -1128,8 +1128,8 @@ const scenes = {
       wheels: [{ id: 7, no: "too much", want: "a calm day", from: 14, to: 4, day: ago[20] }], mat: [{ t: "parking", day: ago[5], on: ago[5], by: "universe" }], buys: [{ t: "a boat", cost: 900, day: ago[4] }] };
     await g.seed(old);
     const climb = await text("#games [data-n='0']");
-    for (const want of [/45 statements in all, longest chain 23/, /9 plays/, /135 dust earned/, /3 days in a row/, /6 longest row/]) assert.match(climb, want, "a save from before shows what it knows");
-    assert.match(await text("#games [data-n='1']"), /1 wheel finished, best lift up 10.*1 play.*0 days in a row.*1 longest row/);
+    for (const want of [/Longest chain 23.*45 statements in all/, /9 plays/, /135 dust earned/, /3 days in a row/, /6 longest row/]) assert.match(climb, want, "a save from before shows what it knows");
+    assert.match(await text("#games [data-n='1']"), /1 wheel in your tower.*Best lift: up 10.*1 play.*0 days in a row.*1 longest row/);
     assert.match(await text("#games [data-n='3']"), /\$900 spent on 1 thing/);
     assert.match(await text("#pips"), /533 gold dust/);
     for (const [width, height] of [[1920, 1032], [1440, 900], [1280, 720], [1024, 700]]) {
@@ -1146,11 +1146,11 @@ const scenes = {
     await g.press("ArrowUp");
     assert.equal(await at(), 0);
     await g.press("ArrowLeft", 3);
-    assert.match(await text("#games [aria-pressed=true]"), /Streaks.*16 days played/);
+    assert.match(await text("#games [aria-pressed=true]"), /Streaks.*13 days played/);
     await g.press("Enter");
     assert.deepEqual([(await g.d()).phase, await text("#ask")], ["streaks", "Your streaks"]);
     for (const [width, height] of [[1920, 1032], [1024, 700], [1280, 720]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `streaks-page-${width}`); }
-    assert.match(await text("#streaks .tiles"), /3days in a row into the vortex3longest row16days played5missions done/);
+    assert.match(await text("#streaks .tiles"), /3days in a row into the vortex3longest row13days played5missions done/);
     const rows = await g.page.locator("#streaks li").allTextContents();
     assert.equal(rows.length, 10);
     assert.match(rows[0], /Into the vortex.*3 in a row.*3 longest.*5 days/);
@@ -1185,6 +1185,11 @@ const scenes = {
     await p.page.locator("#streaks li").last().scrollIntoViewIfNeeded();
     await p.page.waitForTimeout(300);
     await p.shot("streaksphone-page-end");
+    await tap("#bar [data-do=shop]");
+    assert.equal((await p.d()).phase, "shop", "the wardrobe opens from the streaks");
+    await tap("#keys [data-do=esc]");
+    assert.equal((await p.d()).phase, "home");
+    await tap("#games [data-n='9']");
     await tap("#back");
     assert.equal((await p.d()).phase, "home");
   },
