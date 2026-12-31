@@ -580,7 +580,8 @@ function tidy(s){
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings","streaks"].includes(s.phase)?s.phase:"home";
   /* saves from before these were counted: at least one round for every day he played, and for every game at least what all he made in it pays today. Playing on always earns that much too, so this never adds anything twice. On the climb the dust is still written on his statements. The purse is not touched */
   const sums=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(GAMES.filter(g=>Object.hasOwn(v,g)&&isNum(v[g])).map(g=>[g,v[g]])):null,some=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n));
-  const given=sums(s.earned)??{},owed={climb:[...clean.past,...clean.chain].reduce((n,c)=>n+(c.paid??0),0),wheel:DUST*(clean.past.filter(p=>p.want!==undefined).length+(clean.w?.spokes.length??0))+WHEEL_PAY*clean.wheels.length,mat:DUST*clean.mat.length,rich:DUST*clean.buys.length};
+  /* started over on one device and carried on with on the other, a wheel can lie in both places. It counts once */
+  const turned=clean.past.filter(p=>p.want!==undefined),given=sums(s.earned)??{},owed={climb:[...clean.past,...clean.chain].reduce((n,c)=>n+(c.paid??0),0),wheel:DUST*(turned.length+(clean.w?.spokes??[]).filter(c=>!turned.some(p=>p.t===c.t&&(p.id??0)===(clean.w.id??0))).length)+WHEEL_PAY*clean.wheels.length,mat:DUST*clean.mat.length,rich:DUST*clean.buys.length};
   for(const g of Object.keys(GOAL)){const n=amount(clean.past.filter(p=>p.g===g),g);owed[g]=DUST*(g==="script"?Math.ceil(n/10):n);}
   clean.earned=some(Object.fromEntries(GAMES.map(g=>[g,Math.max(given[g]??0,owed[g])])));
   clean.rounds=sums(s.rounds)??some(Object.fromEntries(GAMES.map(g=>[g,Math.max(rowOf(daysOf(clean,g),"").all,g==="wheel"?clean.wheels.length+(clean.w?.no?1:0):0)])));

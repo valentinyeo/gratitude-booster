@@ -470,6 +470,9 @@ function stats(source) {
   assert.deepEqual(tidy(JSON.parse(JSON.stringify(credited))).earned, credited.earned, "and it is credited once");
   for (const g of GAMES) { const s = act(tidy(things), { type: "go", to: GAMES.indexOf(g) }, ...once[g]), r = tidy(JSON.parse(JSON.stringify(s))); assert.deepEqual(r.earned, s.earned, "playing on is never credited twice"); }
   assert.deepEqual(tidy({ ...fresh({ day: day(0) }), wheels: [{ from: 9, to: 2 }], mat: Array(31).fill({ t: "x", by: "universe" }), past: [...Array(12).fill({ t: "s", want: "w" }), ...Array(29).fill({ t: "x", g: "nice" }), { t: "word ".repeat(74).trim(), g: "script" }] }).earned, { wheel: 1700, mat: 3100, nice: 2900, script: 800 }, "one dust for each thing, five more for a wheel, and one for ten words");
+  // one device starts the open wheel over, the other one plays on with it
+  const both = act(fresh({ day: day(0), played: day(0), days: 1, sel: 9 }), { type: "go", to: 1 }, ...once.wheel, "s2", "s3"), met = merge(both, act(both, "s4"), act(both, { type: "over" }));
+  assert.deepEqual([met.earned.wheel, tidy(JSON.parse(JSON.stringify(met))).earned.wheel], [400, 400], "a wheel that lies in two places counts once");
   // a tab with an older version saves without these numbers
   const { earned, rounds, ...older } = JSON.parse(JSON.stringify(act(inside, "g")));
   for (const mine of [inside, act(inside, "h")]) { const o = merge(inside, mine, tidy(older)); assert.ok(o.earned.climb >= mine.earned.climb && o.rounds.climb >= mine.rounds.climb, "an older version never takes these numbers away"); }
@@ -568,7 +571,7 @@ const breaks = [
   ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence|all ten games/],
   ['=>pieces(e.text)'.slice(2) + ".map", "[e.text.trim()].map", /every word he said|cut in two|cut after a sentence|survives a reload/],
   ['case "plan:esc":case "script:esc":return', 'case "plan:esc":return', /Esc leads out|Esc leaves the page/],
-  ["g,...more}],gold:s.gold+DUST}", "g,...more}]}", /each one pays|on the table pays/],
+  ["g,...more}],gold:s.gold+DUST}", "g,...more}]}", /each one pays|on the table pays|read back exactly/],
   ["by:\"me\"}],gold:s.gold+DUST}", "by:\"me\"}]}", /everything put on the placemat pays/],
   ["DUST*(15+5*Math.min(days,7))", "DUST*(15+5*days)", /each day in a row pays once/],
   [",g:v=>Object.hasOwn(GOAL,v)", "", /read back exactly/],
@@ -590,7 +593,7 @@ const breaks = [
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>m.by===\"me\"&&m.day===s.day&&!m.old)", /only his own open things/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.day===s.day&&!m.old)", /only his own open things/],
   ["filter(m=>!m.done&&m.by===\"me\"&&m.day===s.day&&!m.old)", "filter(m=>!m.done&&m.by===\"me\"&&!m.old)", /only his own open things/],
-  ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices/],
+  ["mat:lay(base.mat,mine.mat,theirs.mat)", "mat:mine.mat", /placemat between two devices|on the placemat twice/],
   ["mine.gold+theirs.gold-base.gold", "Math.max(mine.gold,theirs.gold)", /dust counts once/],
   ["(twice?WHEEL_PAY:0)+same;", "(twice?WHEEL_PAY:0);", /both placemats is paid once/],
   ["(twice?WHEEL_PAY:0)+same;", "same;", /finished once/],
@@ -657,7 +660,7 @@ const breaks = [
   ["CHECK=5", "CHECK=6", /every fifth|remembered/],
   ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts, and its gift/],
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
-  ["return credit(s,met(n)?daily(n):n);", "return met(n)?daily(n):n;", /account of a game|first thing is a round/],
+  ["return credit(s,met(n)?daily(n):n);", "return met(n)?daily(n):n;", /account of a game|first thing is a round|read back exactly/],
   ["earned:s.earned,rounds:s.rounds,", "", /account of a game|new round/],
   ["now=last&&before(d)===last?now+1:1", "now=now+1", /in a row are counted right/],
   ["last&&today&&last>=before(today)", "last", /in a row are counted right/],
@@ -670,6 +673,7 @@ const breaks = [
   ["Object.hasOwn(v,g)&&isNum(v[g])", "Object.hasOwn(v,g)", /cannot fake these numbers|stays on the scale/],
   ["Math.max(given[g]??0,owed[g])", "given[g]??0", /has earned its dust|written on its statements|one dust for each/],
   ["Math.max(given[g]??0,owed[g])", "(given[g]??0)+owed[g]", /read back exactly|has earned its dust|credited once|credited twice|written on its statements/],
+  ["p.t===c.t&&(p.id??0)===(clean.w.id??0)", "false", /in two places counts once/],
   ["{pic:crypto.randomUUID()}", "{}", /newest wish hangs first/],
   ["{pic:crypto.randomUUID()}", "{pic:\"00000000-0000-4000-8000-000000000000\"}", /a picture of its own/],
   ["p.pic===it.pic?{...p,old:true}", "p.pic?{...p,old:true}", /only the one he picked/],
