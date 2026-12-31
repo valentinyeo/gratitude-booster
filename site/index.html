@@ -511,8 +511,9 @@ const SYNC="climb-sync",OLD="https://yeoux.net/wireframes/865ae042-climb.html";
 /* every tab signs its own saves. Only the newest signatures are kept, the old pages' stay forever */
 const me=(()=>{try{const mine=sessionStorage.getItem("climb-tab")??crypto.randomUUID();sessionStorage.setItem("climb-tab",mine);return mine;}catch{return crypto.randomUUID();}})();
 const sign=(marks,tag)=>{const all=Object.entries(marks).filter(([k])=>k!==me),old=all.filter(([k])=>k.startsWith("old:"));return Object.fromEntries([...old,...all.filter(([k])=>!k.startsWith("old:")).slice(-40),[me,tag]]);};
-let sync={rev:0,marks:{},base:null,sent:null};
-try{const kept=JSON.parse(localStorage.getItem(SYNC));if(kept)sync={...sync,...kept,base:kept.base&&tidy(kept.base),sent:kept.sent&&{me:kept.sent.me,tag:kept.sent.tag,state:tidy(kept.sent.state)}};}catch{}
+const synced=kept=>({rev:0,marks:{},base:null,sent:null,...kept,...kept&&{base:kept.base&&tidy(kept.base),sent:kept.sent&&{me:kept.sent.me,tag:kept.sent.tag,state:tidy(kept.sent.state)}}});
+let sync=synced();
+try{sync=synced(JSON.parse(localStorage.getItem(SYNC)));}catch{}
 const cloud={is:"off",who:"",busy:false,again:false,timer:0};
 const settled=()=>S===sync.base||JSON.stringify(S)===JSON.stringify(sync.base);
 const keepSync=()=>{try{localStorage.setItem(SYNC,JSON.stringify(sync));}catch{}};
@@ -523,11 +524,19 @@ async function call(body){
   if(!r.ok&&r.status!==409)throw new Error(`save ${r.status}`);
   const got=await r.json();cloud.is="on";cloud.who=got.who;return {...got,status:r.status};
 }
+/* someone else signed in on this browser. Everyone's game waits in its own place, so two people never end up in one */
+function swap(who){
+  const place=w=>"climb-of-"+w,page="climb-page";let kept=null;
+  try{localStorage.setItem(place(sync.who),JSON.stringify({S,sync,draft:localStorage.getItem(page)}));}catch{}
+  try{kept=JSON.parse(localStorage.getItem(place(who)));localStorage.setItem(page,kept?.draft??"");localStorage.removeItem(place(who));}catch{}
+  S=step(kept?.S?tidy(kept.S):fresh(),{type:"day",today:today()});sync=synced(kept?.sync);if(document.body.dataset.ready)$("long").value=kept?.draft??"";
+}
 /* take what the account has and keep what was played here since */
-function meet({rev,doc}){
+function meet({rev,doc,who}){
+  if(who&&sync.who&&who!==sync.who)swap(who);
   if(sync.sent&&doc?.marks?.[sync.sent.me]===sync.sent.tag)sync.base=sync.sent.state;
   if(doc){const theirs=tidy(doc.state);S=step(merge(sync.base??fresh(),S,theirs),{type:"day",today:today()});sync={...sync,base:theirs,marks:{...sync.marks,...doc.marks}};}
-  sync={...sync,rev,sent:null};save();
+  sync={...sync,rev,sent:null,who:who??sync.who};save();
 }
 function catchUp(r){const was=S;meet(r);if(S!==was&&document.body.dataset.ready)redraw();}
 async function push(){
@@ -540,7 +549,7 @@ async function push(){
     if(sync.sent){const r=await call();if(r)catchUp(r);}
     if(!sync.sent&&!settled()){
       const state=S,tag=crypto.randomUUID(),marks=sign(sync.marks,tag);sync={...sync,sent:{me,tag,state}};save();
-      const r=await call(JSON.stringify({rev:sync.rev,doc:{state,marks}}));
+      const r=await call(JSON.stringify({rev:sync.rev,who:sync.who,doc:{state,marks}}));
       if(r?.status===409){catchUp(r);cloud.again=true;}else if(r){sync={...sync,rev:r.rev,marks,base:state,sent:null};save();}
     }
   }catch{cloud.is="waiting";}
@@ -549,7 +558,7 @@ async function push(){
 function later(){clearTimeout(cloud.timer);cloud.timer=setTimeout(push,1200);}
 async function pull(){
   if(cloud.busy)return;cloud.busy=true;
-  try{const r=await call();if(r&&(r.rev!==sync.rev||sync.sent))catchUp(r);}catch{cloud.is="waiting";}
+  try{const r=await call();if(r&&(r.rev!==sync.rev||sync.sent||r.who!==sync.who))catchUp(r);}catch{cloud.is="waiting";}
   cloud.busy=false;told();if(cloud.is==="on"&&!settled())later();
 }
 let warned=false;
@@ -557,7 +566,7 @@ function told(){if(!document.body.dataset.ready)return;if(cloud.is==="out"&&!war
 const account=()=>({on:`Saved online for ${cloud.who}`,out:"Signed out. Reload the page to sign in",waiting:"Waiting for the internet. Saved in this browser",off:"Saved in this browser only"})[cloud.is];
 /* everything on screen follows S again after it was replaced */
 function redraw(){V.n=S.chain.length;V.act=null;V.birth.clear();paint();settle();effects();trip(S);fit();}
-/* the old page hands over what it saved, once for every browser he played in. This page asks with a secret word and only takes an answer that knows it, so a link from someone else changes nothing */
+/* the old page hands over what it saved, once for every browser he played in. Only an account that already took something over from there is sent to it, nobody else can open it. This page asks with a secret word and only takes an answer that knows it, so a link from someone else changes nothing */
 function arrive(){
   const [,raw]=location.hash.match(/^#save=(.+)$/)??[];if(!raw)return false;
   history.replaceState(null,"",location.pathname);
@@ -571,7 +580,7 @@ function arrive(){
 }
 async function fetchOld(){
   try{
-    const tries=+localStorage.getItem("climb-asks")||0;if(cloud.is!=="on"||localStorage.getItem("climb-moved")||tries>2)return;
+    const tries=+localStorage.getItem("climb-asks")||0;if(cloud.is!=="on"||!Object.keys(sync.marks).some(k=>k.startsWith("old:"))||localStorage.getItem("climb-moved")||tries>2)return;
     const word=crypto.randomUUID();localStorage.setItem("climb-asks",tries+1);localStorage.setItem("climb-word",word);location.replace(`${OLD}?word=${word}`);
   }catch{return;}
   await new Promise(()=>{});

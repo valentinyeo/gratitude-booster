@@ -45,8 +45,10 @@ async function store(request, env, email) {
   if (text.length > LIMIT) return reply(413, { error: "too big" });
   let body;
   try { body = JSON.parse(text); } catch { return reply(400, { error: "not json" }); }
-  const { rev, doc } = body ?? {};
+  const { rev, doc, who } = body ?? {};
   if (!Number.isInteger(rev) || rev < 0 || !Array.isArray(doc?.state?.chain) || !Array.isArray(doc.state.past) || !Number.isFinite(doc.state.gold) || !doc.marks || typeof doc.marks !== "object" || Array.isArray(doc.marks)) return reply(400, { error: "not a save" });
+  // The game open in the browser still belongs to whoever was signed in before: never put it into this account
+  if (who && who !== email) return reply(409, await latest(env, email));
   const at = new Date().toISOString();
   // Writes only when nobody saved in between, in one statement, so two devices can never overwrite each other
   const { meta } = await env.DB.prepare(`INSERT INTO saves (email, day, rev, doc, at) SELECT ?1, ?2, ?3 + 1, ?4, ?5

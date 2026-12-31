@@ -35,13 +35,15 @@ export async function account() {
   }) }) };
   const { default: worker } = await import("../site/_worker.js");
   const ask = (init, path = "/api/save", more = { COHERE_API_KEY: "stand-in" }) => worker.fetch(new Request(`https://game.example.com${path}`, init), { DB, TEAM, AUD, ...more, ASSETS: { fetch: async () => new Response("page") } });
-  const pass = await token();
+  const pass = await token(), guest = await token({ email: "guest@example.com" });
   const online = {
-    out: false, lose: false, cohere: 200, words: "", queue: [],
-    doc: () => { const row = sql.prepare("SELECT doc FROM saves ORDER BY rev DESC LIMIT 1").get(); return row && JSON.parse(row.doc); },
+    out: false, lose: false, guest: false, cohere: 200, words: "", queue: [],
+    doc: (who = email) => { const row = sql.prepare("SELECT doc FROM saves WHERE email = ? ORDER BY rev DESC LIMIT 1").get(who); return row && JSON.parse(row.doc); },
+    // an account that already took over one browser's game from the old page
+    async moved() { const r = await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": pass, "x-game": "1" }, body: JSON.stringify({ rev: 0, doc: { state: { chain: [], past: [], gold: 0 }, marks: { "old:first": 1 } } }) }); assert.equal(r.status, 200); },
     async answer(q, r) {
       const body = Buffer.concat(await q.toArray());
-      const headers = { ...q.headers, ...(online.out ? {} : { "cf-access-jwt-assertion": pass }) };
+      const headers = { ...q.headers, ...(online.out ? {} : { "cf-access-jwt-assertion": online.guest ? guest : pass }) };
       const got = await ask({ method: q.method, headers, ...(["PUT", "POST"].includes(q.method) ? { body } : {}) }, q.url);
       if (online.lose && q.method === "PUT") return r.destroy();
       r.writeHead(got.status, Object.fromEntries(got.headers));
@@ -75,11 +77,12 @@ export async function account() {
         "a changed email": [pass.split(".")[0], b64({ ...good, email: "thief@example.com" }), pass.split(".")[2]].join("."),
       })) assert.equal(await get(t), 401, `refuses ${why}`);
       const put = async (body, extra = { "x-game": "1" }, t = pass) => (await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": t, ...extra }, body: JSON.stringify(body) })).status;
-      const doc = { state: { chain: [], past: [], gold: 1 }, marks: {} }, guest = await token({ email: "guest@example.com" });
+      const doc = { state: { chain: [], past: [], gold: 1 }, marks: {} };
       assert.equal(await put({ rev: 0, doc }, {}), 405, "another website cannot save in his name");
       for (const bad of [{ gold: 5 }, { ...doc, marks: null }]) assert.equal(await put({ rev: 0, doc: bad }), 400, "only a real save is kept");
       assert.deepEqual([await put({ rev: 0, doc }, undefined, guest), await put({ rev: 0, doc }, undefined, guest), await put({ rev: 1, doc }, undefined, guest)], [200, 409, 200], "an old save never overwrites a newer one");
       assert.equal((await (await ask({ headers: { "cf-access-jwt-assertion": pass } })).json()).doc, null, "players never see each other's save");
+      assert.deepEqual([await put({ rev: 0, doc, who: email }, undefined, guest), await put({ rev: 0, doc, who: "guest@example.com" })], [409, 409], "a game never lands in someone else's account");
       sql.exec("DELETE FROM saves");
     },
   };

@@ -1349,6 +1349,7 @@ const scenes = {
     const old = "https://yeoux.net/wireframes/865ae042-climb.html", moved = readFileSync("prototype/climb.html", "utf8").replaceAll("https://gratitude-booster.pages.dev/", url);
     const day = new Date().toLocaleDateString("sv");
     await online.refuses();
+    await online.moved();
     // From whatever screen he is on into the climb, one statement, and out again
     const write = async (page, t) => {
       const press = async (k) => { await page.keyboard.press(k); await page.waitForTimeout(260); };
@@ -1450,6 +1451,31 @@ const scenes = {
     await pc.press("ArrowLeft", "Enter");
     assert.match(await pc.page.locator("#help").textContent(), /Saved online for player@example.com/);
     await pc.page.screenshot({ path: "shots/save-settings.png" });
+
+    // someone he let in, on a computer of their own: an empty game, and never sent to the old page, which they can't open
+    const his = words(online.doc().state), guest = "guest@example.com", asked = (d) => d.page.evaluate(() => localStorage.getItem("climb-asks"));
+    online.guest = true;
+    const other = await device(null);
+    assert.deepEqual([words(await other.state()), (await other.state()).gold, await asked(other), new URL(other.page.url()).host], [[], 0, null, "localhost:8123"], "a new player starts with an empty game");
+    await other.wish("hello from the guest");
+    await until("the guest's save", () => online.doc(guest) && words(online.doc(guest).state).includes("hello from the guest"));
+    // and on his computer, in his browser
+    await pc.reload();
+    assert.deepEqual(words(await pc.state()), ["hello from the guest"], "the guest sees only their own game");
+    await pc.wish("the guest again");
+    await until("the guest's second save", () => words(online.doc(guest).state).includes("the guest again"));
+    // he signs in again while the guest's game is still open in the tab
+    online.guest = false;
+    await pc.wish("a moment too late");
+    await until("his own game is back", async () => words(await pc.state()).join() === his.join());
+    await pc.page.waitForTimeout(1500);
+    assert.deepEqual(words(online.doc().state), his, "nothing of the guest is in his account");
+    online.guest = true;
+    await pc.reload();
+    await until("the guest's last words", () => words(online.doc(guest).state).includes("a moment too late"));
+    assert.deepEqual(words(online.doc(guest).state), ["a moment too late", "hello from the guest", "the guest again"]);
+    assert.deepEqual(words(online.doc().state), his, "and his is as it was");
+    online.guest = false;
   },
   // His own playlist or video, by keyboard and by touch, with the stand-in player
   async tunes() {
