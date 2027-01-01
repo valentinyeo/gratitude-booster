@@ -581,7 +581,7 @@ const breaks = [
   ["DUST*(15+5*Math.min(days,7))", "DUST*(15+5*days)", /each day in a row pays once/],
   [",g:v=>Object.hasOwn(GOAL,v)", "", /read back exactly/],
   ['jot(s,better,"thought"):s', 'jot(s,better,"topic"):s', /next better thought can follow/],
-  ['jot(s,better,"thought"):s', '{...s,phase:"thought"}:s', /played on and on/],
+  ['jot(s,better,"thought"):s', '{...s,phase:"thought"}:s', /played on and on|open at once/],
   ["p.g===g&&p.day===s.day", "p.g===g", /nothing else in these games pays|enough of them in one day|enough of them/],
   ["buys:s.buys,spree:s.spree,mat", "mat", /his forever|new round keeps|undefined/],
   [".filter(d=>d<s.day)).size", ".filter(d=>d<=s.day)).size", /1,000 more/],
