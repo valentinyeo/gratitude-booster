@@ -833,18 +833,13 @@ const scenes = {
     await g.say("my work");
     assert.deepEqual([(await g.d()).phase, (await g.d()).typing], ["thought", "true"]);
     await fits(g, "lines-better-thought");
-    await g.say("some days are fine");
-    assert.deepEqual([(await g.d()).phase, await ask()], ["feels", "Does this feel better? some days are fine"]);
     await g.press("Enter");
-    assert.deepEqual([(await g.d()).phase, await gold()], ["feels", 6], "Enter alone never answers how it feels");
-    await fits(g, "lines-better-feels");
-    await g.press("Escape");
-    assert.deepEqual([(await g.d()).phase, await box()], ["thought", "some days are fine"], "going back keeps his words");
-    await g.press("Enter");
-    await g.press("ArrowDown");
-    assert.deepEqual([(await g.d()).phase, await gold(), (await said()).includes("some days are fine")], ["thought", 6, false], "a thought that isn't better is let go");
-    for (const t of ["I like my team", "I am good at this", "it brings me new ideas", "I get to choose"]) { await g.say(t); await g.press("ArrowUp"); }
-    assert.deepEqual([await gold(), (await g.d()).jots], [10, "4"]);
+    assert.deepEqual([(await g.d()).phase, await gold()], ["thought", 6], "an empty box adds nothing");
+    for (const [i, t] of ["I like my team", "I am good at this", "it brings me new ideas", "I get to choose"].entries()) {
+      await g.say(t);
+      assert.deepEqual([(await g.d()).phase, await gold(), await box(), (await said()).includes(t)], ["thought", 7 + i, "", true], "every better thought counts at once and the next one can follow");
+    }
+    assert.equal((await g.d()).jots, "4");
     await g.page.waitForTimeout(2500);
     await fits(g, "lines-better-four");
     await g.press("Control+Enter");
@@ -922,13 +917,7 @@ const scenes = {
     await type(long);
     await sizes("thought");
     await type(long);
-    assert.equal((await g.d()).phase, "feels");
-    await sizes("feels");
-    await tap("#keys [data-do=up]");
-    assert.deepEqual([(await g.d()).phase, (await g.d()).jots], ["thought", "1"], "one tap answers");
-    await type("a lighter one");
-    await tap("#keys [data-do=down]");
-    assert.equal((await g.d()).jots, "1");
+    assert.deepEqual([(await g.d()).phase, (await g.d()).jots], ["thought", "1"], "a better thought counts at once");
     await g.page.waitForTimeout(1800);
     await sizes("better", [[412, 839]]);
     await tap("#keys [data-do=keep]");
@@ -1421,7 +1410,7 @@ const scenes = {
       mat: async () => { await g.page.keyboard.type("water the plants"); await g.press("Control+Enter"); await g.say("a new client"); },
       rich: async () => { await g.say("a boat"); await g.say("400"); },
       nice: async () => { await g.say("the sun came out"); await g.say("a free afternoon"); },
-      better: async () => { await g.say("my work"); await g.say("I like my team"); await g.press("ArrowUp"); },
+      better: async () => { await g.say("my work"); await g.say("I like my team"); },
       box: async () => { await g.say("a piano"); await g.say("a red bike"); },
       plan: async () => { await g.say("lunch"); await g.say("easy"); },
       script: async () => { await g.say("I wake up by the sea."); await g.say("My dog runs ahead."); },

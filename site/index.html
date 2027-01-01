@@ -410,7 +410,7 @@ const CASH=1000,haul=s=>s.buys.filter(b=>b.day===s.day),cash=s=>CASH*(new Set(s.
 /* "$1,500", "1.500", "12.50" or "1.5k" in whole dollars. 0 when there is no price in it */
 const dollars=t=>{const[,n,k]=t.match(/(\d[\d.,]*)\s*(k\b)?/i)??[];return n?Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,"").replace(",","."))*(k?1000:1)):0;};
 /* games of one line at a time. What he makes goes with his statements, marked with its game, so it is kept like every other good thing. OF says which game a screen belongs to, GOAL how many make the mission */
-const GAMES=["climb","wheel","mat","rich","nice","better","box","plan","script","board"],CARDS=GAMES.length+3,WON=3650,ROWS=5,PAGE=250,GOAL={nice:5,better:5,box:5,plan:3,script:PAGE,board:3},OF={nice:"nice",topic:"better",thought:"better",feels:"better",box:"box",plan:"plan",how:"plan",script:"script",board:"board"},STAYS=["box","board"];
+const GAMES=["climb","wheel","mat","rich","nice","better","box","plan","script","board"],CARDS=GAMES.length+3,WON=3650,ROWS=5,PAGE=250,GOAL={nice:5,better:5,box:5,plan:3,script:PAGE,board:3},OF={nice:"nice",topic:"better",thought:"better",box:"box",plan:"plan",how:"plan",script:"script",board:"board"},STAYS=["box","board"];
 /* scripting: he writes his life the way he'd love it, and the goal is one page. It counts words. A long passage is kept in pieces that fit a statement, cut after a sentence where there is one */
 const wordsIn=t=>t.split(/\s+/).filter(Boolean).length,amount=(list,g)=>g==="script"?list.reduce((n,p)=>n+wordsIn(p.t),0):list.length;
 const pieces=t=>t.replace(/\s+/g," ").trim().match(/\S.{0,378}$|\S.{0,377}[.!?](?= )|\S.{0,378}(?= )|\S{1,379}/g)??[];
@@ -494,10 +494,7 @@ function act(s,e){
     case "how:enter":{const t=e.text.trim();return t?jot(s,`${s.cart}: ${t}`,"plan"):s;}
     case "topic:enter":{const topic=e.text.trim();return topic?{...s,phase:"thought",topic}:s;}
     case "thought:keep":return {...s,phase:"topic",topic:""};
-    case "thought:enter":{const cart=e.text.trim();return cart?{...s,phase:"feels",cart}:s;}
-    case "feels:esc":return {...s,phase:"thought",cart:""};
-    /* only a thought that feels better joins his good things. The other one is simply let go */
-    case "feels:move":return e.by<0?jot(s,s.cart,"thought"):{...s,phase:"thought",cart:""};
+    case "thought:enter":{const better=e.text.trim();return better?jot(s,better,"thought"):s;}
     case "no:enter":{const no=e.text.trim();return no?roll(s,{...s.w,no,id:number()}):s;}
     case "feel:enter":return roll(s,{...s.w,from:s.sel});
     case "want:enter":{const want=e.text.trim();return want?roll(s,{...s.w,want}):s;}
@@ -576,7 +573,7 @@ function tidy(s){
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
   const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum,day:isDay},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.id)&&{id:w.id}}:null;
-  const fits=p=>["title","link","mat","buy","nice","topic","box","plan","script","board"].includes(p)||["price","how"].includes(p)&&clean.cart!==""||p==="thought"&&clean.topic!==""||p==="feels"&&clean.topic!==""&&clean.cart!==""||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
+  const fits=p=>["title","link","mat","buy","nice","topic","box","plan","script","board"].includes(p)||["price","how"].includes(p)&&clean.cart!==""||p==="thought"&&clean.topic!==""||p==="finish"&&clean.starts.length>0||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings","streaks"].includes(s.phase)?s.phase:"home";
   /* saves from before these were counted: at least one round for every day he played, and for every game at least what all he made in it pays today. That is made up for once, when such a save is first read (`credited`). On the climb the dust is still written on his statements. The purse is not touched */
   const sums=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(GAMES.filter(g=>Object.hasOwn(v,g)&&isNum(v[g])).map(g=>[g,v[g]])):null,some=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n));
@@ -912,8 +909,7 @@ const LINED={
 const LINE={
   nice:{ask:()=>"Wouldn't it be nice if...",go:"Wish it",eg:"Like: the sun came out"},
   topic:{ask:()=>"What would you like to feel better about?",go:"Next",eg:"Like: my work, or money"},
-  thought:{ask:()=>"Find a thought that feels a little better",note:s=>`About: ${s.topic}`,go:"Try it",eg:"Like: I can take it slowly"},
-  feels:{ask:s=>`Does this feel better? ${s.cart}`,note:s=>`About: ${s.topic}`},
+  thought:{ask:()=>"Find a thought that feels a little better",note:s=>`About: ${s.topic}`,go:"Add it",eg:"Like: I can take it slowly"},
   box:{ask:()=>"What goes in your box? Whatever is in it is yours",go:"Drop it in",eg:"Like: a bright kitchen"},
   plan:{ask:()=>"What are you about to do next?",go:"Next",eg:"Like: breakfast, a call"},
   how:{ask:s=>`How do you want it to go? ${s.cart}`,go:"Set it",eg:"Like: easy and kind"},
@@ -1061,7 +1057,7 @@ function paint(){
   if(s.phase==="board"){const it=onBoard(s)[s.spot-1],bare=it&&pics.get(it.pic)==="no";$("ask").textContent=phone.matches?LINE.board.ask({...s,spot:0}):LINE.board.ask(s);
     hints("",...(phone.matches?[]:[...(!it?[[["Enter"],"picture it"]]:bare?[[["Enter"],"paint it"]]:[]),...(it?[[["Ctrl Enter"],"take it down"]]:[]),...(onBoard(s).length?[[["↑","↓"],"look at one"]]:[])]),...redo,[["Esc"],it?"back":"games"]);}
   else if(LINE[s.phase]&&s.phase!=="script"){const{ask,note,go}=LINE[s.phase];$("ask").textContent=ask(s);
-    hints(plain(note?.(s)??""),...(s.phase==="feels"?[[["↑"],"yes, better"],[["↓"],"not really"]]:phone.matches?[]:[[["Enter"],go.toLowerCase()]]),...(s.phase==="thought"?[[["Ctrl Enter"],"new subject"]]:[]),...redo,[["Esc"],["how","feels"].includes(s.phase)?"back":"games"]);}
+    hints(plain(note?.(s)??""),...(phone.matches?[]:[[["Enter"],go.toLowerCase()]]),...(s.phase==="thought"?[[["Ctrl Enter"],"new subject"]]:[]),...redo,[["Esc"],s.phase==="how"?"back":"games"]);}
   if(s.phase==="buy"){const more=wallet(s);$("ask").textContent=more?`What would you love to buy? You have ${money(more)}`:`All spent! Tomorrow you get ${money(cash(s)+CASH)}`;
     hints("",...(!more?[[["Enter"],"choose a game"]]:phone.matches?[]:[[["Enter"],"next"]]),...redo,[["Esc"],"games"]);}
   if(s.phase==="price"){$("ask").textContent=`What does it cost? ${s.cart}`;hints("",...(phone.matches?[]:[[["Enter"],"buy it"],[["Ctrl Enter"],`spend all ${money(wallet(s))} on it`]]),[["Esc"],"back"]);}
@@ -1165,10 +1161,9 @@ function send(e){
   if(wheeling(S)||wheeling(was)&&e.type!=="go")turned(was);
   if(ph(S)==="mat"&&S.mat!==was.mat)laid(was);
   if(S.buys.length>was.buys.length)bought(was);else if(was.phase==="buy"&&S.phase==="price")tune([0,7],.09,.2,1.2);
-  if(OF[was.phase]&&S.past.length>was.past.length&&S.past.at(-1).g){noted(was,was.phase==="feels"?was.cart:e.text.trim());if(was.phase==="board")develop(S.past.at(-1));}
+  if(OF[was.phase]&&S.past.length>was.past.length&&S.past.at(-1).g){noted(was,e.text.trim());if(was.phase==="board")develop(S.past.at(-1));}
   else if(was.phase==="board"&&e.type==="keep"){tune([7,4,0],.1,.2,1.2);toast("Taken down. The wish stays in your list");}
-  else if(was.phase==="feels"&&e.type==="move"){V.tap=1;tune([4,0],.14,.2,1.2);toast("Good to know. Reach for a softer one");}
-  else if(["topic","plan","thought"].includes(was.phase)&&e.type==="enter")tune([0,7],.09,.2,1.2);
+  else if(["topic","plan"].includes(was.phase)&&e.type==="enter")tune([0,7],.09,.2,1.2);
   if(was.phase==="mat"&&S.phase==="home"&&put(was)){V.wheel.ride=0;V.wheel.kind=0;V.joy=1;tune([12,7,4,0],.16,.2,1.8);toast("Left on the table. It's all taken care of");}
   if(S.phase==="title")V.hold=0;
   if(was.phase==="checkin"&&e.type==="enter"){const up=was.level-S.level;V.cheer=up>0?1+Math.min(2,up/4):0;if(depth(S)&&(!depth(was)||inside(S)&&!inside(was)))tune([0,4,7,12,16,19,24],.11,.22,2.4);else if(up>0)tune([0,4,7,12],.08,.24);else tune([-5,0],.14,.2,1.6);if(up>0)toast(`Up ${up}`);}
@@ -1177,7 +1172,7 @@ function send(e){
   paint();
   if(phone.matches&&S.phase==="mat"&&was.phase==="mat"&&S.mat!==was.mat&&e.type!=="over")flight(was);
   /* going back one step, he can still change what he wrote */
-  if(["price","how","feels"].includes(was.phase)&&e.type==="esc"){$("thought").value=was.cart;tools();}
+  if(["price","how"].includes(was.phase)&&e.type==="esc"){$("thought").value=was.cart;tools();}
 }
 /* what this step paid, without the gift of the day, which comes on its own */
 const gain=was=>S.gold-was.gold-(S.played!==was.played?gift(S.days):0);
@@ -1293,7 +1288,6 @@ function enter(type="enter"){if(sure)unsure();const now=performance.now();if(now
   if(phone.matches&&(S.phase==="mat"||S.phase==="board"&&!S.spot)&&!text.trim())return $("thought").focus();
   if(S.phase==="board"&&type==="enter"&&!text.trim()){const it=onBoard(S)[S.spot-1];if(it&&pics.get(it.pic)==="no")develop(it);return;}
   if(unpicked(S)){bell(-5,0,.2);toast(phone.matches?"Pick how it feels first":"Pick how it feels first, with ↑ and ↓");return;}
-  if(S.phase==="feels"){bell(-5,0,.2);toast(phone.matches?"Does it feel better? Tap your answer":"Does it feel better? ↑ for yes, ↓ for not really");return;}
   /* a price that can't be paid stays in the box, so he can change it */
   if(S.phase==="price"&&(type!=="keep"||text.trim())){const cost=dollars(text),rest=wallet(S);if(rest&&(!cost||cost>rest)){bell(-5,0,.2);toast(cost?`You have ${money(rest)} left today`:"Type what it costs, like 200");return $("thought").focus();}}
   if(writes(S))pen().value="";if(S.phase==="script")jotDown();send({type,text});tools();}
