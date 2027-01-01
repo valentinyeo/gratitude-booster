@@ -1,5 +1,5 @@
 // Serves the game and keeps each player's save. Cloudflare Access does the sign-in, this checks its signature on every call.
-const VERSION = "2"; // of the save. Raise it when a page from before would lose something new
+const VERSION = "3"; // of the save. Raise it when a page from before would lose something new
 const PAINTER = "@cf/black-forest-labs/flux-2-klein-4b", EACH = 20, ALL = 90; // pictures a day, for one player and for everyone together: that stays within Cloudflare's free amount
 const LIMIT = 1_500_000, SOUND = 1_200_000; // about 37 seconds of 16 kHz speech
 let certs = { at: 0, keys: [] };

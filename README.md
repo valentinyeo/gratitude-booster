@@ -1,6 +1,6 @@
 # Gratitude Streak
 
-Ten small gratitude games in one browser page. A little round creature climbs and flies with every good thing you write down. Every good thing you add earns him gold dust, in every game. Reaching the vortex once a day brings a gift on top, and inside it the climb pays more. Playable with the keyboard alone, and by touch on a phone.
+Ten small gratitude games in one browser page. A little round creature climbs and flies with every good thing you write down. Every good thing you add earns him gold dust, in every game. All games share one emotional scale: you say how you feel before the first one and when a game is done, and the next game starts from there. From Contentment up you are in the vortex, where every good thing pays more, in every game. Playable with the keyboard alone, and by touch on a phone.
 
 The games are inspired by the processes of Abraham Hicks. This is a fan project and has no connection to Abraham-Hicks Publications.
 
@@ -17,7 +17,7 @@ The games are inspired by the processes of Abraham Hicks. This is a fan project 
 | Scripting | Speak or type a page of your dream life as if it is already real, and watch it appear |
 | Vision board | Say what you'd love, and a picture of it is painted and hung on your board |
 
-Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done. Days in a row earn outfits. The choice of games is sorted by the dust each game earned, and shows how often you played each one, the dust it earned and its longest row of days, and the Streaks page shows them all together.
+Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done, and nothing else finishes it. The choice of games shows today's way on the scale and which game lifted you how far. Days in a row earn outfits. The choice of games is sorted by the dust each game earned, and shows how often you played each one, the dust it earned and its longest row of days, and the Streaks page shows them all together.
 
 ## Play it
 

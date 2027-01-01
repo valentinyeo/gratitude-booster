@@ -54,7 +54,7 @@ export async function account() {
     count: (who = email) => sql.prepare("SELECT n FROM pictures WHERE email = ?").get(who)?.n ?? 0,
     doc: (who = email) => { const row = sql.prepare("SELECT doc FROM saves WHERE email = ? ORDER BY rev DESC LIMIT 1").get(who); return row && JSON.parse(row.doc); },
     // an account that already took over one browser's game from the old page
-    async moved() { const r = await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": pass, "x-game": "2" }, body: JSON.stringify({ rev: 0, doc: { state: { chain: [], past: [], gold: 0 }, marks: { "old:first": 1 } } }) }); assert.equal(r.status, 200); },
+    async moved() { const r = await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": pass, "x-game": "3" }, body: JSON.stringify({ rev: 0, doc: { state: { chain: [], past: [], gold: 0 }, marks: { "old:first": 1 } } }) }); assert.equal(r.status, 200); },
     async answer(q, r) {
       const body = Buffer.concat(await q.toArray());
       const headers = { ...q.headers, ...(online.out ? {} : { "cf-access-jwt-assertion": online.guest ? guest : pass }) };
@@ -114,20 +114,20 @@ export async function account() {
       online.painted.length = 0;
     },
     async refuses() {
-      const get = async (t, v = "2") => (await ask({ headers: { "x-game": v, ...(t && { "cf-access-jwt-assertion": t }) } })).status;
+      const get = async (t, v = "3") => (await ask({ headers: { "x-game": v, ...(t && { "cf-access-jwt-assertion": t }) } })).status;
       assert.equal(await get(pass), 200);
       for (const [why, t] of Object.entries({
         "no token": null, "nonsense": "a.b.c", "empty parts": "bnVsbA.bnVsbA.YQ", "another app": await token({ aud: ["other"] }), "another team": await token({ iss: "https://evil.example.com" }),
         "expired": await token({ exp: now - 1 }), "no email": await token({ email: undefined }), "someone else's key": await token({}, {}, other.privateKey), "unsigned": `${b64({ alg: "none" })}.${b64(good)}.`,
         "a changed email": [pass.split(".")[0], b64({ ...good, email: "thief@example.com" }), pass.split(".")[2]].join("."),
       })) assert.equal(await get(t), 401, `refuses ${why}`);
-      const put = async (body, extra = { "x-game": "2" }, t = pass) => (await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": t, ...extra }, body: JSON.stringify(body) })).status;
+      const put = async (body, extra = { "x-game": "3" }, t = pass) => (await ask({ method: "PUT", headers: { "cf-access-jwt-assertion": t, ...extra }, body: JSON.stringify(body) })).status;
       const doc = { state: { chain: [], past: [], gold: 1 }, marks: {} };
       assert.equal(await put({ rev: 0, doc }, {}), 405, "another website cannot save in his name");
-      assert.deepEqual([await get(pass, "1"), await put({ rev: 0, doc }, { "x-game": "1" }), online.doc()], [404, 404, undefined], "a tab from an older version neither reads nor writes the save");
+      assert.deepEqual([await get(pass, "2"), await put({ rev: 0, doc }, { "x-game": "2" }), online.doc()], [404, 404, undefined], "a tab from an older version neither reads nor writes the save");
       for (const bad of [{ gold: 5 }, { ...doc, marks: null }]) assert.equal(await put({ rev: 0, doc: bad }), 400, "only a real save is kept");
       assert.deepEqual([await put({ rev: 0, doc }, undefined, guest), await put({ rev: 0, doc }, undefined, guest), await put({ rev: 1, doc }, undefined, guest)], [200, 409, 200], "an old save never overwrites a newer one");
-      assert.equal((await (await ask({ headers: { "cf-access-jwt-assertion": pass, "x-game": "2" } })).json()).doc, null, "players never see each other's save");
+      assert.equal((await (await ask({ headers: { "cf-access-jwt-assertion": pass, "x-game": "3" } })).json()).doc, null, "players never see each other's save");
       assert.deepEqual([await put({ rev: 0, doc, who: email }, undefined, guest), await put({ rev: 0, doc, who: "guest@example.com" })], [409, 409], "a game never lands in someone else's account");
       sql.exec("DELETE FROM saves");
     },
