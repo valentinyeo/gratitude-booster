@@ -536,7 +536,7 @@ function board(source) {
 
 // The one feeling of the day, through every game: asked once before the first one, when he leaves one he added something to, and when its goal is full
 function feeling(source) {
-  const { fresh, step, tidy, GAMES } = new Function(`${source};return{fresh,step,tidy,GAMES}`)();
+  const { fresh, step, tidy, merge, GAMES } = new Function(`${source};return{fresh,step,tidy,merge,GAMES}`)();
   const day = "2026-01-01", enter = { type: "enter", text: "" }, esc = { type: "esc" }, play = (s, ...list) => list.reduce((a, e) => step(a, typeof e === "string" ? { type: "enter", text: e } : e), s);
   const thing = { wheel: ["n", "w", "s"], mat: ["u"], rich: ["boat", "4"], nice: ["x"], better: ["work", "calm"], box: ["cat"], plan: ["lunch", "calm"], script: ["the sea"], board: ["a pier"] };
   const rest = { mat: Array(4).fill("u"), rich: ["car", "996"], nice: Array(4).fill("x"), better: Array(4).fill("calm"), box: Array(4).fill("cat"), plan: ["tea", "calm", "bed", "calm"], script: ["a ".repeat(248)], board: ["a boat", "a hill"] };
@@ -562,7 +562,19 @@ function feeling(source) {
     }
     passed++;
   }
+  const over = { type: "over" }, wheel = play(s, { type: "go", to: 1 }, "n", "w", "s"), full = play(wheel, ...Array(11).fill("s"));
+  assert.deepEqual([full.phase, play(full, esc).phase], ["after", "home"], "a full wheel asks only once");
+  assert.equal(play(full, enter, esc).phase, "home", "and once he has told it, leaving is not asked once more");
+  const won = play(s, { type: "go", to: 4 }, "x", esc, { type: "move", by: -5 }, enter), other = play(s, { type: "go", to: 6 }, "cat", esc, esc);
+  assert.deepEqual([won.won, merge(s, won, other).won, merge(s, other, won).won], [[day], [day], [day]], "a mission done on either device is done on both");
+  assert.equal(play(wheel, over, esc).phase, "home", "a wheel started over has nothing to ask about");
+  const next = play({ ...play(wheel, { type: "day", today: "2026-01-02" }), menu: 1 }, over);
+  assert.deepEqual([next.phase, next.past.length, play(next, enter).phase], ["title", wheel.past.length + 1, "no"], "starting over on a new day asks first how he feels too");
   assert.deepEqual(tidy({ ...s, felt: [{ level: 3, g: "nice", day: "2025-12-31" }, ...s.felt] }).felt, s.felt, "yesterday's feelings never open today's vortex");
+  for (const [i, phase] of [[2, "mat"], [4, "nice"], [6, "box"]]) assert.equal(play({ ...s, phase, menu: 0 }, esc).menu, i, "the choice of games shows the one he left");
+  const last = play(fresh({ day: "2025-12-31" }), { type: "go", to: 4 }, enter), late = play(last, "left open overnight"), ahead = play(last, { type: "day", today: day }, { type: "go", to: 4 }, { type: "move", by: -8 }, enter, "x", esc, enter);
+  const both = play(merge(last, late, ahead), { type: "day", today: day });
+  assert.deepEqual([both.felt, both.level, both.past.length], [ahead.felt, 6, 2], "a device left open overnight keeps what he felt on the other today");
   return passed;
 }
 
@@ -601,7 +613,7 @@ function explore(source) {
         if (s.phase === "finish" && ["enter", "over"].includes(e.type)) { assert.deepEqual([n.phase, n.chain.length, n.level, n.felt], ["link", 0, s.level, s.felt], "a new round goes on from how he feels"); continue; }
         const waits = n.chain.length && n.chain.length % 5 === 0 && n.checked < n.chain.length;
         if (["link", "checkin"].includes(n.phase)) assert.equal(n.phase === "checkin", !!waits, "leaving never skips a check-in");
-        if (s.phase === "home" && e.type === "enter") assert.equal(n.sel, n.level, "he comes back to the feeling he left with");
+        if (s.phase === "home" && e.type === "enter" || s.phase === "finish" && e.type === "esc") assert.equal(n.sel, n.level, "he comes back to the feeling he left with");
         if (e.type === "esc" && ["link", "checkin"].includes(s.phase)) assert.equal(n.phase, "home", "Esc leads to the games");
         assert.ok(n.chain.length >= s.chain.length, "the chain never shrinks during a climb");
         if (n.chain.length > s.chain.length) assert.equal(n.phase === "checkin", n.chain.length % 5 === 0, "every fifth statement asks how you feel");
@@ -685,7 +697,8 @@ const breaks = [
   ["n>s.w.peak?worth(s):0", "worth(s)", /each spot on the wheel pays once/],
   ["gold:s.gold+WHEEL_PAY", "gold:s.gold", /each finished wheel pays/],
   ["s.w??blank", "blank", /unfinished wheel is never lost|only taking a statement back/],
-  ["{...roll(s,blank),menu:1,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:c.day||s.day,want:s.w.want,id:s.w.id??0}))]}", "roll(s,blank)", /only taking a statement back|keeps every statement/],
+  ["open({...s,w:blank,past:[...s.past,...s.w.spokes.map(c=>({t:c.t,level:s.w.from||s.level,held:true,day:c.day||s.day,want:s.w.want,id:s.w.id??0}))]},1)", "open({...s,w:blank},1)", /only taking a statement back|keeps every statement/],
+  ["IN[s.phase]!==\"climb\"&&s.phase!==\"after\"?", "IN[s.phase]!==\"climb\"?", /asks only once/],
   ["base.w&&going(left.w)?", "base.w?", /a new statement/],
   ["1+Math.floor(Math.random()*2**52)", "0", /new statement|of its own|one after it|emptied first/],
   ["1+Math.floor(Math.random()*2**52)", "1", /one after it|started on two devices/],
@@ -717,7 +730,7 @@ const breaks = [
   ["s.felt.some(f=>f.g)&&s.level<=EDGE", "s.level<=EDGE", /a new day starts fresh|the vortex needs a check-in|no second day gift/],
   ["paid=DUST*Math.max(1,deep)", "paid=DUST", /goes on in the vortex|by depth|only counts, and its gift/],
   ["CHECK=5", "CHECK=6", /every fifth|remembered/],
-  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts, and its gift/],
+  ["sel:clamp(s.sel+e.by,1,N)", "sel:s.sel+e.by", /stays on the scale|only counts, and its gift|goes on in the vortex/],
   ["{...s,chain,gold:s.gold+paid", "{...s,chain,level:Math.max(1,s.level-1),gold:s.gold+paid", /only a check-in moves you/],
   ["return asks(s,credit(s,met(n)?daily(n):n));", "return asks(s,met(n)?daily(n):n);", /account of a game|first thing is a round|read back exactly/],
   ["earned:s.earned,rounds:s.rounds,", "", /account of a game|new round/],
@@ -746,8 +759,9 @@ const breaks = [
   ["felt:s.felt,sel:s.level", "sel:s.level", /goes on in the vortex/],
   ["felt:s.felt,sel:s.level,level:s.level,start", "felt:s.felt,start", /goes on in the vortex/],
   ["if(!s.felt.length)return {...s,phase:\"title\"};", "", /today's mission|the day starts with/],
+  ["if(mine.day&&mine.day<theirs.day)mine=dawn(mine,theirs.day);", "", /left open overnight/],
   ["s.since>0&&IN[s.phase]&&", "IN[s.phase]&&", /two when he added something/],
-  ["IN[s.phase]!==\"climb\"?ask(s,true)", "IN[s.phase]!==\"climb\"?ask(s,false)", /leads out/],
+  ["s.phase!==\"after\"?ask(s,true)", "s.phase!==\"after\"?ask(s,false)", /leads out|two when he added something/],
   ["case \"check:esc\":return s.out?leave(s)", "case \"check:esc\":return s.out?leave(feels(s,GAMES[s.menu]))", /only he says how he feels/],
   ["case \"check:enter\":{const n=feels(s,GAMES[s.menu]);", "case \"check:enter\":{const n=feels(s,\"\");", /told after playing/],
   ["level:s.sel,since:0,felt", "level:s.sel,felt", /asked once/],

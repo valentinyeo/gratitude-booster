@@ -10,7 +10,7 @@ Never run the browser on the shared server. GitHub Actions runs it.
 1. Commit and push to `main`. `.github/workflows/play.yml` runs every scene from `prototype/play.mjs` at the same time.
 2. The scenes use only the keyboard, except the phone ones, `hear` and parts of `script`. They open the page over http, because a file:// page loses its saved state on some reloads:
    - `climb`: every statement moves him one stair, check-in comes after five, a high check-in opens the vortex, and nothing typed leaves the page
-   - `feeling`: one feeling through several games in a day. The first game asks, a full goal and leaving ask again, skipping changes nothing, Contentment finishes the day, the vortex pays more in the box too, and the choice of games shows the way on the scale
+   - `feeling`: one feeling through several games in a day. The first game asks, Enter alone never answers, a full goal and leaving ask again, skipping changes nothing, Contentment finishes the day, the vortex pays more in the box too, and the choice of games shows the way on the scale
    - `edge`: the vortex starts at Contentment, shows itself on the stairs, and pays more the deeper he is, while a statement outside pays 1
    - `momentum`: quick statements all turn gold together after 17 seconds, 68 seconds are celebrated, and neither pays dust
    - `places7`, `places4`, `places1`: the painted places at Contentment, Positive expectation and Joy, changing by themselves

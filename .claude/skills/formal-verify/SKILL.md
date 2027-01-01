@@ -13,7 +13,7 @@ It proves, within that bound:
 - leaving a climb never skips a check-in, and he comes back to the feeling he left with
 - the chain never shrinks during a climb, and no statement is lost when a new climb starts
 - one feeling runs through all ten games. Only his own answer moves it: to the first question of the day, which comes before the first game whichever it is, to a check-in, or on a full wheel
-- he is asked when a goal is full (five wishes, five things handed over, all money spent, a page) and when he leaves a game he added something to, once for what he added. Skipping changes nothing, leaving without adding anything or switching straight to another game asks nothing
+- he is asked when a goal is full (five wishes, five things handed over, all money spent, a page) and when he leaves a game he added something to, once for what he added. A full wheel asks itself and never twice, and starting a wheel over on a new day asks first too. Skipping changes nothing, leaving without adding anything or switching straight to another game asks nothing
 - only an answer given after playing opens the vortex, from Contentment up. The first answer of the day alone never does
 - every fifth statement asks how you feel, and a check-in can never open at any other time
 - gold dust is never lost and is kept in hundredths, of which the screen shows whole ones. Everything he adds pays in every game, also before the mission of the day is done. Every good thing, in every game, pays 1 outside the vortex and by vortex depth inside it (Contentment 1, Joy 7). A stair turns gold once, a 17 second beat turns every waiting stair gold however fast they came, and neither a beat nor a check-in pays
