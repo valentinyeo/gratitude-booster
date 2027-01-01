@@ -572,6 +572,7 @@ function feeling(source) {
   assert.deepEqual([next.phase, next.past.length, play(next, enter).phase], ["title", wheel.past.length + 1, "no"], "starting over on a new day asks first how he feels too");
   assert.deepEqual(tidy({ ...s, felt: [{ level: 3, g: "nice", day: "2025-12-31" }, ...s.felt] }).felt, s.felt, "yesterday's feelings never open today's vortex");
   for (const [i, phase] of [[2, "mat"], [4, "nice"], [6, "box"]]) assert.equal(play({ ...s, phase, menu: 0 }, esc).menu, i, "the choice of games shows the one he left");
+  assert.equal(tidy({ ...s, phase: "feel", w: { no: "n", from: 0, want: "", spokes: [], peak: 0 } }).w.from, 10, "a wheel left at the old question knows where it started");
   const last = play(fresh({ day: "2025-12-31" }), { type: "go", to: 4 }, enter), late = play(last, "left open overnight"), ahead = play(last, { type: "day", today: day }, { type: "go", to: 4 }, { type: "move", by: -8 }, enter, "x", esc, enter);
   const both = play(merge(last, late, ahead), { type: "day", today: day });
   assert.deepEqual([both.felt, both.level, both.past.length], [ahead.felt, 6, 2], "a device left open overnight keeps what he felt on the other today");
@@ -759,6 +760,7 @@ const breaks = [
   ["felt:s.felt,sel:s.level", "sel:s.level", /goes on in the vortex/],
   ["felt:s.felt,sel:s.level,level:s.level,start", "felt:s.felt,start", /goes on in the vortex/],
   ["if(!s.felt.length)return {...s,phase:\"title\"};", "", /today's mission|the day starts with/],
+  ["if(clean.w?.no&&!clean.w.from)clean.w.from=clean.level;", "", /knows where it started|read back exactly/],
   ["if(mine.day&&mine.day<theirs.day)mine=dawn(mine,theirs.day);", "", /left open overnight/],
   ["s.since>0&&IN[s.phase]&&", "IN[s.phase]&&", /two when he added something/],
   ["s.phase!==\"after\"?ask(s,true)", "s.phase!==\"after\"?ask(s,false)", /leads out|two when he added something/],

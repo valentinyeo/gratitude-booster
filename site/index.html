@@ -151,7 +151,7 @@ body:is([data-phase=home],[data-phase=streaks]) #air{inset:0}
 body:is([data-phase=home],[data-phase=streaks]) #air #toast{left:50%;top:auto;bottom:22px;translate:-50% 0;max-width:80%}
 #trek{margin:0;font-size:16px;line-height:1.4;color:var(--paper)}#trek:empty,body:not([data-phase=home]) #trek{display:none}
 /* on a computer it stands beside the question, so the cards keep their room. The more lines it has, the further down it grows */
-@media (min-width:1001px){body[data-phase=home] #ask{line-height:1.2}#trek{align-self:flex-end;max-width:calc(100% - 430px);text-align:right;--line:calc(1.2*clamp(22px,2vw,32px));min-height:var(--line);padding-top:4px;margin-top:calc(-1*(var(--line) + clamp(8px,1.5vh,16px)))}}
+@media (min-width:1001px){body[data-phase=home] #ask{line-height:1.2}#trek{flex:none;align-self:flex-end;max-width:calc(100% - 430px);text-align:right;--line:calc(1.2*clamp(22px,2vw,32px));min-height:var(--line);padding-top:4px;margin-top:calc(-1*(var(--line) + clamp(8px,1.5vh,16px)))}}
 #trek b{color:var(--gold);font-weight:600}
 #pips .dusty{margin-left:auto;color:var(--gold);font-size:22px;white-space:nowrap}
 body[data-phase=home] #games{flex:1 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr)) auto;gap:clamp(8px,1.4vh,18px)}
@@ -598,6 +598,8 @@ function tidy(s){
   clean.wear=Object.fromEntries(Object.entries(s.wear??{}).filter(([slot,id])=>id===null||WARDROBE.some(i=>i.id===id&&i.slot===slot)));
   clean.last=rows([s.last],{n:isNum,from:isLevel,to:isLevel,day:isDay},"n","from","to")[0]??null;
   const w=s.w;clean.w=w&&typeof w==="object"?{no:isText(w.no)?w.no:"",from:isLevel(w.from)?w.from:0,want:isText(w.want)?w.want:"",spokes:rows(w.spokes,{t:isText,paid:isNum,day:isDay},"t").slice(0,SPOKES),peak:below(SPOKES+1)(w.peak)?w.peak:0,...isNum(w.id)&&{id:w.id}}:null;
+  /* the wheel used to ask how its worry feels. Left at that question, it starts from where he is */
+  if(clean.w?.no&&!clean.w.from)clean.w.from=clean.level;
   const fits=p=>["title","link","mat","buy","nice","topic","box","plan","script","board"].includes(p)||["price","how"].includes(p)&&clean.cart!==""||p==="thought"&&clean.topic!==""||p==="finish"&&clean.starts.length>0&&clean.chain.length>0||p==="check"&&clean.felt.length>0&&clean.menu<GAMES.length||p==="checkin"&&clean.chain.length>0||p==="stacked"&&clean.wheels.length>0||!!clean.w&&p===lacks(clean.w)&&p;
   clean.back=fits(s.back)||s.back==="home"?s.back:"title";clean.phase=fits(s.phase)||["shop","settings","streaks"].includes(s.phase)?s.phase:"home";
   /* saves from before these were counted: at least one round for every day he played, and for every game at least what all he made in it pays today. That is made up for once, when such a save is first read (`credited`). On the climb the dust is still written on his statements. The purse is not touched */

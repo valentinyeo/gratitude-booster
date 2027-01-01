@@ -248,7 +248,7 @@ const scenes = {
     assert.match(await ask(), /^Before you go/, "a reload keeps the question");
     await g.press("Escape");
     assert.deepEqual([(await g.d()).phase, (await g.d()).level], ["home", "4"], "skipping changes nothing");
-    for (const [width, height] of [[1920, 1032], [1280, 720], [1024, 700]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `feeling-games-${width}`); if (height >= 720) assert.ok(await g.page.evaluate(() => document.getElementById("dock").scrollHeight - document.getElementById("dock").clientHeight) <= 1, "his way on the scale takes no room from the games"); }
+    for (const [width, height] of [[1920, 1032], [1280, 720], [1024, 700]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `feeling-games-${width}`); assert.ok(await g.page.evaluate(() => document.getElementById("trek").getBoundingClientRect().bottom <= document.getElementById("games").getBoundingClientRect().top + 1), "no card covers his way on the scale"); if (height >= 720) assert.ok(await g.page.evaluate(() => document.getElementById("dock").scrollHeight - document.getElementById("dock").clientHeight) <= 1, "his way on the scale takes no room from the games"); }
     const state = await g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key), p = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
     await p.seed(state);
     for (const [width, height] of [[320, 568], [360, 640], [839, 412], [412, 839]]) { await p.page.setViewportSize({ width, height }); await p.page.waitForTimeout(500); await fits(p, `feelingphone-games-${width}`); }
