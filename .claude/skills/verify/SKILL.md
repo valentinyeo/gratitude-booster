@@ -47,10 +47,10 @@ Never run the browser on the shared server. GitHub Actions runs it.
 
 ## The phone app
 
-`.github/workflows/app.yml` runs when `app/` or the page changes, three jobs at the same time:
+`.github/workflows/app.yml` runs when `app/` or the page changes, four jobs at the same time:
 
 - `page`: builds the app's page out of `site/index.html` and plays it with `app/check.mjs`. Every game opens and the back button leads out of it, nothing is asked from the internet, the save survives an emptied web view and a hard stop, and the reminder, vibrations, music, dictation and own photos are played with stand-ins for the phone
 - `android`: builds the release app, checks that it may not use the internet, and plays `app/flow.yaml` on an emulator
-- `iphone`: builds for the simulator and for a real iPhone without a signature, and plays the same round on a simulator
+- `iphone`: builds for the simulator and plays the same round there. `iphone-real` builds for a real iPhone, without a signature
 
-Look at the pictures of all three. None of this proves real speech recognition, a real vibration, a reminder that arrives or how the music sounds: that needs a real phone.
+Look at the pictures of all of them. None of this proves real speech recognition, a real vibration, a reminder that arrives or how the music sounds: that needs a real phone.

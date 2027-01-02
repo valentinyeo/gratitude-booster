@@ -804,6 +804,7 @@ function rung(level,up){
   if(up){bell(semi,0,.3,1);bell(semi+12,.06,.1,.8);}else bell(semi,0,.22,1.5);
 }
 function effects(flip){
+  app?.keep();
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
   $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"||app?"":`<button data-do="tunes">Your own music</button>`)+(tube==="failed"||app?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(app?[1,2,4].map(n=>`<button data-do="pref" data-n="${n}">${PREFS[n][0]}${n<4?`: ${PREFS[n][1]().toLowerCase()}`:""}</button>`).join(""):"")+(installer?`<button data-do="install">Install the app</button>`:"");

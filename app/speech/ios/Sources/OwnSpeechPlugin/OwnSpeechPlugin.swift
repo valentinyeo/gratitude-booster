@@ -25,7 +25,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         var all: String { [before, text].filter { !$0.isEmpty }.joined(separator: " ") }
     }
 
-    private let breath = 1.8, patience = 9.0, goodbye = 3.0
+    private let breath = 1.8, patience = 9.0, goodbye = 3.0, silentParts = 7
     private let gate = NSLock()
     private var feed: SFSpeechAudioBufferRecognitionRequest?
     private var recognizer: SFSpeechRecognizer?
@@ -36,6 +36,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     private var starting = false
     private var cancelled = false
     private var misses = 0
+    private var silent = 0
     private var quiet: Timer?
 
     private func own() -> SFSpeechRecognizer? {
@@ -93,6 +94,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         self.recognizer = recognizer
         self.long = long
         misses = 0
+        silent = 0
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
         try session.setActive(true, options: .notifyOthersOnDeactivation)
@@ -139,12 +141,13 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         wait(part, patience)
     }
 
-    /// Nothing new for a while: this part is over. In a long talk the next one is already listening.
+    /// Nothing new for a while: this part is over. In a long talk the next one is already listening, until he says nothing for about a minute.
     private func wait(_ part: Part, _ time: TimeInterval) {
         quiet?.invalidate()
         quiet = Timer.scheduledTimer(withTimeInterval: time, repeats: false) { [weak self] _ in
             guard let self, self.listening, !part.ended else { return }
-            if self.long { self.end(part); self.begin() } else { self.finish() }
+            self.silent = part.all.isEmpty ? self.silent + 1 : 0
+            if self.long, self.silent < self.silentParts { self.end(part); self.begin() } else { self.finish() }
         }
     }
 

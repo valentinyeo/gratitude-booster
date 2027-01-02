@@ -95,7 +95,6 @@ jobs:
       - run: npx cap sync ios
       - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-phone CODE_SIGNING_ALLOWED=NO -quiet
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -110,3 +109,15 @@ jobs:
           name: iphone-shots
           include-hidden-files: true
           path: app/shots
+  iphone-real:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-phone CODE_SIGNING_ALLOWED=NO -quiet

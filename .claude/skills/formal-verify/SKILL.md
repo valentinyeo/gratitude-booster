@@ -38,7 +38,7 @@ It then breaks the rules in many ways on purpose (the `breaks` list) and confirm
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 
-The phone app (`app/`) is built from the same page, so it plays by the same rules. What `window.App` does there (the copy of the save, listening, photos, music, the reminder) is outside the rules and is checked by `app/check.mjs`.
+The phone app (`app/`) is built from the same page, so it plays by the same rules. What `window.App` does there (the copy of the save, listening, photos, music, the reminder, vibrations) is outside the rules and is checked by `app/check.mjs`.
 
 1. Change the rules in `site/index.html`.
 2. Update the assertions if the intended rules changed.

@@ -31,7 +31,7 @@ const phone = () => {
     App: { minimizeApp: () => { asked.push(["minimize"]); } },
     Haptics: { impact: () => { asked.push(["buzz"]); } },
     LocalNotifications: {
-      requestPermissions: () => ({ display: window.silent ? "denied" : "granted" }), checkPermissions: () => ({ display: "granted" }),
+      requestPermissions: () => ({ display: window.silent ? "denied" : "granted" }), checkPermissions: () => ({ display: localStorage.getItem("test-new-phone") ? "prompt" : "granted" }),
       cancel: () => {}, schedule: (o) => { asked.push(["remind", o.notifications[0].schedule.on.hour]); },
     },
   };
@@ -94,8 +94,7 @@ const scenes = {
     const g = await open();
     await g.enter(0);
     await g.type("the first warm sip of tea");
-    await g.wait(2500);
-    assert.ok((await g.asked("buzz")).length > 0, "the phone shakes when the dust lands");
+    await g.page.waitForFunction(() => window.asked.some(([k]) => k === "buzz"), null, { timeout: 25000 }).catch(() => assert.fail("the phone shakes when the dust lands"));
     const was = await g.state();
     await g.wait(800);
     // The phone ran out of room and emptied the web view
@@ -131,8 +130,13 @@ const scenes = {
       assert.equal(await row(1), `Daily reminder: ${says}`);
       assert.equal((await g.asked("remind")).at(-1)[1], hour);
     }
-    await g.tap("#switches [data-n='1']");
-    assert.equal(await row(1), "Daily reminder: off");
+    await g.reload();
+    await menu();
+    assert.deepEqual([await row(1), (await g.asked("remind")).at(-1)?.[1]], ["Daily reminder: every evening at 8", 20], "it is set again at every start");
+    await g.page.evaluate(() => localStorage.setItem("test-new-phone", "1"));
+    await g.reload();
+    await menu();
+    assert.equal(await row(1), "Daily reminder: off", "a new phone never allowed it, so it doesn't say it is on");
     await g.page.evaluate(() => { window.silent = true; });
     await g.tap("#switches [data-n='1']");
     assert.match(await g.text("#toast"), /Allow notifications/);

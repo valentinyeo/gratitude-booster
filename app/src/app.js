@@ -108,8 +108,11 @@ async function remind() {
   localStorage.setItem(WHEN, next); keep(); await plan();
   return true;
 }
-/* a new phone gets the save back from a backup, but not the reminder itself */
-if (hour()) LocalNotifications.checkPermissions().then(({ display }) => display === "granted" && plan()).catch(console.info);
+/* a new phone gets the save back from a backup, but neither the reminder nor the permission for it. It only says it is on when it will really come */
+if (hour()) {
+  const { display } = await LocalNotifications.checkPermissions().catch(() => ({}));
+  if (display === "granted") plan().catch(console.info); else { localStorage.setItem(WHEN, 0); keep(); }
+}
 
 /* ---------- vibrations ---------- */
 const shaking = flag("climb-shake"), buzz = () => { if (shaking.on) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); };
