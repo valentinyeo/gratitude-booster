@@ -11,7 +11,9 @@ appId: net.yeoux.gratitudestreak
 - extendedWaitUntil:
     visible: ".*Contentment.*"
     timeout: 20000
-- tapOn: ".*Contentment.*"
+# The first tap only shows where he is, the second one moves
+- tapOn: "Up"
+- tapOn: "Up"
 - takeScreenshot: 2-feeling
 - tapOn: "Start"
 - waitForAnimationToEnd:

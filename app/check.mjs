@@ -116,6 +116,8 @@ const scenes = {
     await blank(() => sessionStorage.clear());
     assert.equal(await g.page.locator("#free").inputValue(), "what bothers me is the noise");
     await g.tap("#leap");
+    assert.equal(await g.phase(), "wish");
+    await g.type("a quiet evening");
     await g.wait(900);
     assert.doesNotMatch(await g.page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])), /what bothers me/, "a page he let go is nowhere");
     await g.end();

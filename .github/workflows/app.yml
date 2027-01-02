@@ -103,6 +103,7 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - run: sh phone.sh iphone
+        timeout-minutes: 16
       - uses: actions/upload-artifact@v4
         if: always()
         with:

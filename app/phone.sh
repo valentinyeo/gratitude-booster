@@ -13,7 +13,10 @@ else
   xcrun simctl bootstatus "$id" -b
   xcrun simctl install "$id" build/Build/Products/Release-iphonesimulator/App.app
   look() { xcrun simctl io "$id" screenshot "$1" > /dev/null 2>&1; }
-  end() { xcrun simctl spawn "$id" log show --last 5m --predicate 'process == "App"' --style compact | tail -200 > "$out/log.txt" || true; }
+  end() { :; }
+  # How it starts by itself, before the test tool touches it
+  xcrun simctl launch "$id" net.yeoux.gratitudestreak
+  for n in 1 2 3; do sleep 12; look "$out/start-$n.png"; done
 fi
 trap end EXIT
 cd shots
@@ -25,5 +28,5 @@ for n in $(seq -w 1 30); do
   kill -0 $round 2> /dev/null || break
   look "$out/time-$n.png" || true
 done
-if kill -0 $round 2> /dev/null; then echo "the round got stuck"; kill $round; exit 1; fi
+if kill -0 $round 2> /dev/null; then echo "the round got stuck"; pkill -9 -f maestro || true; exit 1; fi
 wait $round
