@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [climb, feeling, edge, momentum, places7, places4, places1, wardrobe, daily, powers, faces, long, sound, music, tunes, bright, save, mat, matphone, rich, richphone, lines, linesphone, script, scriptphone, hear, youtube, moving, install, wireframe, phone, wheel, wheelphone, switch, switchphone, streaks, board, boardphone]
+        scene: [climb, feeling, edge, momentum, places7, places4, places1, wardrobe, daily, powers, faces, long, sound, music, tunes, bright, save, mat, matphone, rich, richphone, lines, linesphone, script, scriptphone, hear, youtube, moving, install, wireframe, phone, wheel, wheelphone, switch, switchphone, streaks, board, boardphone, letgo, letgophone]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

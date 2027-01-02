@@ -68,7 +68,7 @@ function wheel(source) {
     for (const e of moves) {
       if (s.phase === "shop" && e.type === "enter") continue; // buying is explored with the climb
       const n = step(s, e), at = `${s.phase}:${e.type}`;
-      if (["link", "mat", "buy", "nice", "topic", "box", "plan", "script", "board"].includes(n.phase)) continue; // the other games are explored on their own
+      if (["link", "mat", "buy", "nice", "topic", "box", "plan", "script", "board", "fall", "pages"].includes(n.phase)) continue; // the other games are explored on their own
       if (n.sel < 6 || n.sel > 8) continue; // one feeling outside the vortex and two inside
       const first = mission(s, n);
       assert.ok(n.sel >= 1 && n.sel <= 22, "feeling stays on the scale");
@@ -186,12 +186,12 @@ function prosperity(source) {
   return states;
 }
 
-// Every state of the five games of one line at a time, over two days, with up to seven things made in each
+// Every state of the games of one line at a time, over two days, with up to seven things made in each
 function lines(source) {
   const { fresh, step, GAMES } = new Function(`${source};return{fresh,step,GAMES}`)();
   const x = { type: "enter", text: "x" }, moves = [x, { type: "enter", text: "  " }, { type: "keep", text: "" }, { type: "move", by: 1 }, { type: "move", by: -1 }, { type: "esc" }, { type: "shop" }, { type: "beat" }, { type: "over" }, { type: "day", today: "2026-01-02" }];
   let states = 0;
-  for (const [g, goal, makes, text] of [["nice", 5, "nice:enter", "x"], ["better", 5, "thought:enter", "x"], ["box", 5, "box:enter", "x"], ["plan", 3, "how:enter", "x: x"], ["board", 3, "board:enter", "x"]]) {
+  for (const [g, goal, makes, text] of [["nice", 5, "nice:enter", "x"], ["better", 5, "thought:enter", "x"], ["box", 5, "box:enter", "x"], ["plan", 3, "how:enter", "x: x"], ["board", 3, "board:enter", "x"], ["fall", 3, "instead:enter", "x"]]) {
     const name = (s) => JSON.stringify([...where(s), s.phase === "shop" && s.back, s.cart, s.topic, s.past.map((p) => [p.day, p.old]), s.played, s.day]);
     const start = fresh({ ...told("2026-01-01", 6), menu: GAMES.indexOf(g) }), seen = new Set([name(start)]), queue = [start];
     let most = 0;
@@ -273,16 +273,19 @@ function devices(source) {
     fresh({ ...today, phase: "thought", topic: "o", past: [{ t: "v", day: "2026-01-02", held: true, g: "better" }], gold: 1000 }),
     fresh({ ...today, phase: "plan", past: [{ t: "v", day: "2026-01-02", held: true, g: "nice" }], gold: 1000 }),
     fresh({ ...today, phase: "script", past: [{ t: "v w", day: "2026-01-02", held: true, g: "script" }], gold: 1000 }),
+    fresh({ ...today, phase: "declare", past: [{ t: "v", day: "2026-01-02", held: true, g: "fall" }], gold: 1000 }),
+    fresh({ ...today, phase: "wish", past: [{ t: "v", day: "2026-01-02", held: true, g: "pages", n: 12 }], gold: 1000 }),
   ];
   const plays = [[]];
   for (const p of plays) if (p.length < 4) for (const e of [x, esc, next, back, shop, beat, keep]) plays.push([...p, e]);
   const all = (s) => [...s.past, ...s.chain.map((c) => ({ ...c, day: s.day }))].map((c) => c.t + c.day), count = (l, v) => l.filter((o) => o === v).length;
   let pairs = 0;
   for (const base of bases) {
-    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" || e === shop && ["mat", "price", "thought", "plan", "script"].includes(base.phase) ? { type: "over" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
+    const ends = [...new Map(plays.map((p) => p.map((e, i) => (e === x ? { ...x, text: "t" + i, words: 7 + i } : e === beat && ["mat", "price"].includes(base.phase) ? { ...keep, text: "" } : e === beat && base.phase === "home" || e === shop && ["mat", "price", "thought", "plan", "script", "declare", "wish"].includes(base.phase) ? { type: "over" } : e)).reduce(step, base)).map((s) => [JSON.stringify(s), s])).values()];
     for (const s of ends) {
       const kept = JSON.parse(JSON.stringify(s)), read = tidy(kept);
-      assert.deepEqual(read, s.phase === "shop" ? kept : { ...kept, back: read.back }, "a real save is read back exactly"); // back only matters in the wardrobe
+      const first = (p) => ({ declare: "fall", wish: "pages" })[p] ?? p;
+      assert.deepEqual(read, { ...kept, phase: first(s.phase), back: s.phase === "shop" ? first(s.back) : read.back }, "a real save is read back exactly"); // back only matters in the wardrobe
     }
     const some = ends.filter((_, i) => i % 7 === 0);
     for (const mine of ends) {
@@ -305,7 +308,7 @@ function devices(source) {
         for (const list of [mine.buys, theirs.buys]) for (const b of list) assert.ok(both.buys.some((o) => o.t === b.t && o.cost === b.cost && o.day === b.day), "nothing he bought is lost between two devices");
         assert.ok(wallet(both) >= 0 && both.spree >= mine.spree && both.spree >= theirs.spree, "both devices share one wallet");
         assert.equal(both.mat.length, mine.mat.length + theirs.mat.length - base.mat.length, "no thing is on the placemat twice");
-        for (const k of ["earned", "rounds"]) for (const g of GAMES) assert.equal(both[k][g] ?? 0, (mine[k][g] ?? 0) + (theirs[k][g] ?? 0) - (base[k][g] ?? 0), "what a game brought on both devices adds up");
+        for (const k of ["earned", "rounds", "time"]) for (const g of GAMES) assert.equal(both[k][g] ?? 0, (mine[k][g] ?? 0) + (theirs[k][g] ?? 0) - (base[k][g] ?? 0), "what a game brought on both devices adds up");
         const at = both.phase === "shop" ? both.back : both.phase;
         if (["no", "want", "spoke", "after"].includes(at)) assert.equal(at, both.w && lacks(both.w), "the wheel asks what it lacks");
         for (const c of [...(mine.w?.spokes ?? []), ...(theirs.w?.spokes ?? [])]) if (!base.w?.spokes.some((o) => o.t === c.t)) assert.ok(both.w?.spokes.some((o) => o.t === c.t) || both.past.some((o) => o.t === c.t), "no spoke is lost between two devices");
@@ -391,10 +394,10 @@ function switching(source) {
   const say = (...t) => t.map((text) => ({ type: "enter", text })), go = (to) => ({ type: "go", to }), up = { type: "move", by: -1 }, esc = { type: "esc" }, over = { type: "over" }, games = { type: "games" };
   const start = fresh(told("2026-01-02", 9)), of = (s) => IN[s.phase === "shop" ? s.back : s.phase];
   // something is going on in every game before he starts to switch around
-  const busy = [go(0), ...say("", "a", "b", "c", "d", "e"), go(1), ...say("n", "", "w", "s"), go(2), ...say("u"), { type: "keep", text: "m" }, go(3), ...say("boat", "400"), go(4), ...say("wish"), go(5), ...say("work", "calm"), go(6), ...say("cat"), go(7), ...say("lunch", "easy"), go(8), ...say("I wake up by the sea"), go(9), ...say("a blue door")].reduce(step, start);
+  const busy = [go(0), ...say("", "a", "b", "c", "d", "e"), go(1), ...say("n", "", "w", "s"), go(2), ...say("u"), { type: "keep", text: "m" }, go(3), ...say("boat", "400"), go(4), ...say("wish"), go(5), ...say("work", "calm"), go(6), ...say("cat"), go(7), ...say("lunch", "easy"), go(8), ...say("I wake up by the sea"), go(9), ...say("a blue door"), go(10), ...say("the news", "", "the garden"), go(11), ...say("anything"), { type: "enter", text: "a calm day", words: 30 }].reduce(step, start);
   const words = (s) => [...s.past.map((p) => p.t), ...s.chain.map((c) => c.t), ...(s.w?.spokes ?? []).map((c) => c.t)].sort().join(), owns = (s) => JSON.stringify([s.gold, s.played, s.wheels, s.mat.map((m) => [m.t, m.by, m.done, m.on]), s.buys.map((b) => [b.t, b.cost]), words(s)]);
   const scene = (s) => JSON.stringify([s.chain, s.checked, s.level, s.w, s.mat, s.buys, s.topic, s.past]);
-  assert.deepEqual([busy.chain.length, busy.checked, busy.w.spokes.length, busy.mat.length, busy.buys.length, busy.topic, busy.past.length], [5, 0, 1, 2, 1, "work", 6], "all ten games are open at once");
+  assert.deepEqual([busy.chain.length, busy.checked, busy.w.spokes.length, busy.mat.length, busy.buys.length, busy.topic, busy.past.length], [5, 0, 1, 2, 1, "work", 8], "all the games are open at once");
   assert.equal(step({ ...busy, phase: "mat", menu: 0 }, games).menu, 2, "an older save also shows the one he left");
   const moves = [...GAMES.map((_, n) => go(n)), games, over, esc, { type: "shop" }, up, ...say("", "9")];
   const seen = new Set([JSON.stringify(busy)]), queue = [[busy, 0]];
@@ -445,7 +448,7 @@ function stats(source) {
     for (const o of GAMES) if (o !== g) assert.deepEqual([n.earned[o], n.rounds[o]], [a.earned[o], a.rounds[o]], "only the game he plays gets dust and rounds");
     return n;
   }, s);
-  const once = { climb: ["", "a"], wheel: ["n", "", "w", "s"], mat: ["u"], rich: ["boat", "400"], nice: ["x"], better: ["work", "calm"], box: ["cat"], plan: ["lunch", "calm"], script: ["the sea"], board: ["a pier"] };
+  const once = { climb: ["", "a"], wheel: ["n", "", "w", "s"], mat: ["u"], rich: ["boat", "400"], nice: ["x"], better: ["work", "calm"], box: ["cat"], plan: ["lunch", "calm"], script: ["the sea"], board: ["a pier"], fall: ["the news", "", "the garden"], pages: ["anything", { type: "enter", text: "calm", words: 12 }] };
   const more = { ...once, climb: ["b"], wheel: ["s2"], better: ["glad"] };
   const ready = (n = 0) => ({ ...told(day(n), 9), played: day(n), days: 1 });
   let all = fresh(ready());
@@ -467,13 +470,13 @@ function stats(source) {
     all = act(all, go, ...once[g], { type: "esc" }, { type: "esc" });
   }
   // the game that earned the most comes first, and the arrows go through the games as they stand
-  const rich = { ...fresh({ phase: "home" }), earned: { mat: 900, plan: 500, nice: 550, climb: 40 } }, want = [2, 4, 7, 0, 1, 3, 5, 6, 8, 9, 10, 11, 12];
+  const rich = { ...fresh({ phase: "home" }), earned: { mat: 900, plan: 500, nice: 550, climb: 40 } }, want = [2, 4, 7, 0, 1, 3, 5, 6, 8, 9, 10, 11, 12, 13, 14];
   assert.deepEqual(order(rich), want, "the most dust comes first, equal games keep their order");
   assert.deepEqual(want.map((_, i) => step({ ...rich, menu: 2 }, { type: "move", by: i }).menu), want, "the arrows follow the order on the screen");
-  assert.equal(step({ ...rich, menu: 2 }, { type: "move", by: -1 }).menu, 12, "the arrows follow it around the end too");
-  assert.deepEqual(all.rounds, Object.fromEntries(GAMES.map((g) => [g, 1])), "ten games, one round each");
+  assert.equal(step({ ...rich, menu: 2 }, { type: "move", by: -1 }).menu, 14, "the arrows follow it around the end too");
+  assert.deepEqual(all.rounds, Object.fromEntries(GAMES.map((g) => [g, 1])), "every game, one round each");
   // the open climb goes to his statements overnight. That is no round of the game he happened to be looking at
-  for (const g of ["nice", "better", "box", "plan", "script", "board"]) {
+  for (const g of ["nice", "better", "box", "plan", "script", "board", "fall", "pages"]) {
     const asleep = act(fresh({ day: day(0), sel: 9 }), { type: "go", to: 0 }, "", "a", { type: "go", to: GAMES.indexOf(g) }), morning = act(asleep, { type: "day", today: day(1) });
     assert.deepEqual(morning.rounds, { climb: 1 }, "a new day alone is no round");
   }
@@ -493,7 +496,7 @@ function stats(source) {
   assert.deepEqual(tidy(JSON.parse(JSON.stringify(credited))).earned, credited.earned, "and it is credited once");
   assert.deepEqual(tidy({ ...credited, past: [...credited.past, ...credited.past] }).earned, credited.earned, "after that only playing earns dust");
   for (const g of GAMES) { const s = act(tidy(things), { type: "go", to: GAMES.indexOf(g) }, ...once[g]), r = tidy(JSON.parse(JSON.stringify(s))); assert.deepEqual(r.earned, s.earned, "playing on is never credited twice"); }
-  assert.deepEqual(tidy({ ...fresh({ day: day(0), credited: undefined }), wheels: [{ from: 9, to: 2 }], mat: Array(31).fill({ t: "x", by: "universe" }), past: [...Array(12).fill({ t: "s", want: "w" }), ...Array(29).fill({ t: "x", g: "nice" }), { t: "word ".repeat(74).trim(), g: "script" }, { t: "two words", g: "script" }] }).earned, { wheel: 1700, mat: 3100, nice: 2900, script: 900 }, "one dust for each thing, five more for a wheel, and one for ten words");
+  assert.deepEqual(tidy({ ...fresh({ day: day(0), credited: undefined }), wheels: [{ from: 9, to: 2 }], mat: Array(31).fill({ t: "x", by: "universe" }), past: [...Array(12).fill({ t: "s", want: "w" }), ...Array(29).fill({ t: "x", g: "nice" }), { t: "word ".repeat(74).trim(), g: "script" }, { t: "two words", g: "script" }, { t: "x", g: "pages", n: 41 }] }).earned, { wheel: 1700, mat: 3100, nice: 2900, script: 900, pages: 500 }, "one dust for each thing, five more for a wheel, and one for ten words");
   // both devices played on before this was made up for: what each of them added since is still added up
   for (const g of GAMES) {
     const uncounted = s => ({ ...JSON.parse(JSON.stringify(s)), credited: undefined }), had = { ...uncounted(act(fresh(ready()), { type: "go", to: GAMES.indexOf(g) }, ...once[g])), earned: {} };
@@ -503,7 +506,16 @@ function stats(source) {
   // a tab with an older version saves without these numbers
   const { earned, rounds, ...older } = JSON.parse(JSON.stringify(act(inside, "g")));
   for (const mine of [inside, act(inside, "h")]) { const o = merge(inside, mine, tidy(older)); assert.ok(o.earned.climb >= mine.earned.climb && o.rounds.climb >= mine.rounds.climb, "an older version never takes these numbers away"); }
-  for (const v of ["<img>", [], null, { climb: "<img>", "<img>": 3, mat: -1, wheel: 2 }]) for (const k of ["earned", "rounds"]) { const o = tidy({ ...inside, [k]: v })[k]; assert.ok(Object.entries(o).every(([g, n]) => GAMES.includes(g) && Number.isFinite(n) && n >= 0), "a doctored save cannot fake these numbers"); }
+  for (const v of ["<img>", [], null, { climb: "<img>", "<img>": 3, mat: -1, wheel: 2 }]) for (const k of ["earned", "rounds", "time"]) { const o = tidy({ ...inside, [k]: v })[k]; assert.ok(Object.entries(o).every(([g, n]) => GAMES.includes(g) && Number.isFinite(n) && n >= 0), "a doctored save cannot fake these numbers"); }
+  // how long he played: it adds up game by game, pays nothing, and stays over a new day, a new round, a reload and two devices
+  const clock = (g, by) => ({ type: "time", g, by }), timed = act(inside, clock("climb", 40), clock("climb", 25), clock("nice", 5));
+  assert.deepEqual([timed.time, timed.gold, timed.phase, timed.rounds], [{ climb: 65, nice: 5 }, inside.gold, inside.phase, inside.rounds], "the time he played adds up, game by game");
+  for (const bad of [clock("shop", 5), clock("", 5), clock("nice", 0), clock("nice", -5), clock("nice")]) assert.equal(step(timed, bad), timed, "only time in a game counts");
+  for (const o of [act(timed, { type: "day", today: day(1) }), act(timed, { type: "over" }, ""), tidy(JSON.parse(JSON.stringify(timed)))]) assert.deepEqual(o.time, timed.time, "the time he played stays");
+  assert.deepEqual(tidy({ ...inside, time: undefined }).time, {}, "an older save starts its clock at nothing");
+  const a = act(timed, clock("climb", 10)), b = act(timed, clock("climb", 7), clock("mat", 3)), busy = act(timed, "h");
+  for (const [m, t, want] of [[a, timed, { climb: 75, nice: 5 }], [timed, b, { climb: 72, mat: 3, nice: 5 }], [a, b, { climb: 82, mat: 3, nice: 5 }], [busy, b, { climb: 72, mat: 3, nice: 5 }], [b, busy, { climb: 72, mat: 3, nice: 5 }], [act(busy, clock("climb", 1)), act(b, "i"), { climb: 73, mat: 3, nice: 5 }]]) assert.deepEqual(merge(timed, m, t).time, want, "the time on both devices adds up, also when nothing else happened there");
+  for (const o of [merge(timed, busy, b), merge(timed, b, busy)]) assert.equal(o.past.length + o.chain.length, busy.past.length + busy.chain.length, "and the time never pushes out what he made");
   return steps;
 }
 
@@ -538,8 +550,8 @@ function board(source) {
 function feeling(source) {
   const { fresh, step, tidy, merge, GAMES } = new Function(`${source};return{fresh,step,tidy,merge,GAMES}`)();
   const day = "2026-01-01", enter = { type: "enter", text: "" }, esc = { type: "esc" }, play = (s, ...list) => list.reduce((a, e) => step(a, typeof e === "string" ? { type: "enter", text: e } : e), s);
-  const thing = { wheel: ["n", "w", "s"], mat: ["u"], rich: ["boat", "4"], nice: ["x"], better: ["work", "calm"], box: ["cat"], plan: ["lunch", "calm"], script: ["the sea"], board: ["a pier"] };
-  const rest = { mat: Array(4).fill("u"), rich: ["car", "996"], nice: Array(4).fill("x"), better: Array(4).fill("calm"), box: Array(4).fill("cat"), plan: ["tea", "calm", "bed", "calm"], script: ["a ".repeat(248)], board: ["a boat", "a hill"] };
+  const thing = { wheel: ["n", "w", "s"], mat: ["u"], rich: ["boat", "4"], nice: ["x"], better: ["work", "calm"], box: ["cat"], plan: ["lunch", "calm"], script: ["the sea"], board: ["a pier"], fall: ["the news", "", "the garden"], pages: ["anything", { type: "enter", text: "calm", words: 3 }] };
+  const rest = { mat: Array(4).fill("u"), rich: ["car", "996"], nice: Array(4).fill("x"), better: Array(4).fill("calm"), box: Array(4).fill("cat"), plan: ["tea", "calm", "bed", "calm"], script: ["a ".repeat(248)], board: ["a boat", "a hill"], fall: ["a quarrel", "", "a walk", "a bill", "", "a song"], pages: ["more", { type: "enter", text: "calm", words: 248 }] };
   let s = play(fresh({ day }), { type: "go", to: 4 });
   assert.equal(s.phase, "title", "the day starts with how he feels, whatever he plays first");
   s = play(s, { type: "move", by: -4 }, enter);
@@ -579,9 +591,46 @@ function feeling(source) {
   return passed;
 }
 
+// What he lets go of never gets into a save: the pendulum's name and the morning page. Only the last line stays, with the number of words
+function letting(source) {
+  const { fresh, step, tidy, made, merge, GAMES } = new Function(`${source};return{fresh,step,tidy,made,merge,GAMES}`)();
+  const day = "2026-01-01", secret = "SECRET thing", enter = (text, words) => ({ type: "enter", text, words }), esc = { type: "esc" };
+  const moves = [enter(secret), enter("  "), enter("a calm day", 120), enter("a calm day", 131), enter("a calm day", 0), enter("a calm day", 2.5), enter("a calm day", "9"), esc, { type: "shop" }, { type: "over" }, { type: "keep", text: secret }, { type: "move", by: 1 }, { type: "day", today: "2026-01-02" }];
+  let states = 0;
+  for (const g of ["fall", "pages"]) {
+    const name = (s) => JSON.stringify([...where(s), s.phase === "shop" && s.back, s.past.map((p) => [p.n, p.day, p.old]), s.played, s.day]), last = g === "fall" ? "instead" : "wish";
+    const start = fresh({ ...told(day, 6), phase: g, menu: GAMES.indexOf(g) }), seen = new Set([name(start)]), queue = [start];
+    for (const s of queue) {
+      states++;
+      for (const e of moves) {
+        if (s.phase === "home" || s.phase === "shop" && e.type === "enter" || s.phase === last && e.text === secret && e.type === "enter") continue;
+        const n = step(s, e), first = mission(s, n), at = `${s.phase}:${e.type}`, text = e.text?.trim();
+        assert.ok(!JSON.stringify(n).includes("SECRET"), "what he lets go of is in no save");
+        const pays = at === "instead:enter" && text ? worth(s) : at === "wish:enter" && text && Number.isInteger(e.words) && e.words > 0 ? worth(s) * Math.ceil(e.words / 10) : 0;
+        assert.equal(n.gold - s.gold, pays + first, "only the last line pays, and a page one for every ten words");
+        assert.equal(n.past.length - s.past.length, +(pays > 0), "only the last line is kept");
+        if (pays) { const p = n.past.at(-1); assert.deepEqual([p.t, p.g, p.n, p.day], ["a calm day", g, g === "pages" ? e.words : undefined, s.day], "his line is kept, and a page as a number"); }
+        if (pays && g === "pages") assert.equal(n.phase === "check", Math.floor(made(n, g) / 250) > Math.floor(made(s, g) / 250), "250 words let go are a page, and he is asked how he feels");
+        if (["declare:esc", "wish:esc"].includes(at)) assert.deepEqual([n.phase, n.past], [g, s.past], "one step back loses nothing");
+        if (at === "declare:enter") assert.equal(n.phase, "instead", "declared, it falls through");
+        const read = tidy(JSON.parse(JSON.stringify(n)));
+        assert.equal(read.phase, { declare: "fall", wish: "pages" }[n.phase] ?? n.phase, "a save without the rest starts at the first question");
+        assert.deepEqual(read.past, JSON.parse(JSON.stringify(n.past)), "the numbers survive a reload");
+        if (n.past.length > 4 || seen.has(name(n))) continue;
+        seen.add(name(n));
+        queue.push(n);
+      }
+    }
+  }
+  for (const n of ["<img>", -3, 1.5, 1e9, null]) assert.equal(made(tidy({ ...fresh({ day }), past: [{ t: "x", g: "pages", day, n }] }), "pages"), 0, "a doctored number of words counts nothing");
+  const base = fresh({ ...told(day), phase: "wish" }), a = step(base, enter("calm", 20)), b = step(base, enter("calm", 30)), both = merge(base, a, b);
+  assert.deepEqual([made(both, "pages"), both.past.length, both.gold], [50, 2, 500], "two pages on two devices are two pages");
+  return states;
+}
+
 function explore(source) {
   month(source);
-  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source), "games of one line": lines(source), scripting: script(source), "vision board": board(source), "one feeling": feeling(source) };
+  const seenIn = { wheel: wheel(source), placemat: placemat(source), prosperity: prosperity(source), switching: switching(source), "two devices": devices(source), "games of one line": lines(source), scripting: script(source), "vision board": board(source), "one feeling": feeling(source), "letting go": letting(source) };
   const { fresh, inside, step } = new Function(`${source};return{fresh,inside,step}`)();
   let states = 0, opened = 0;
   for (const start of [1, 5, 7, 8, 14, 22]) {
@@ -637,12 +686,26 @@ assert.ok(part >= 0 && part <= parts, "part must look like 2/4");
 if (!process.argv[2] || !part) console.log(`ok rules, chains up to ${LONGEST}, states or pairs checked:`, explore(source));
 
 const breaks = [
+  ['if(e.type==="time")return GAMES.includes(e.g)&&e.by>0?', 'if(e.type==="time")return e.by>0?', /only time in a game counts/],
+  ["GAMES.includes(e.g)&&e.by>0?", "GAMES.includes(e.g)?", /only time in a game counts/],
+  ["rounds:s.rounds,time:s.time,", "rounds:s.rounds,", /the time he played stays/],
+  ['time:pool("time")', "time:mine.time", /time on both devices/],
+  ["return summed(mine);", "return mine;", /time on both devices/],
+  ["return summed(theirs);", "return theirs;", /time on both devices|adds up|never takes these numbers/],
+  ["clean.time=sums(s.time)??{};", "", /the time he played stays|doctored save|read back exactly/],
+  ['{...s,phase:"declare"}', '{...s,phase:"declare",cart:e.text}', /in no save|open at once/],
+  ['{...s,phase:"wish"}', '{...s,phase:"wish",topic:e.text}', /in no save|open at once/],
+  ['case "declare:esc":case "wish:esc":return {...s,phase:FIRST[s.phase]};', "", /one step back|Esc leads out/],
+  ["return t&&isCount(n)?", "return t?", /only the last line|no save|nothing to start over/],
+  ["worth(s)*Math.ceil(n/10)}:s;}", "worth(s)}:s;}", /one for every ten words/],
+  ["const phase=FIRST[s.phase]??s.phase", "const phase=s.phase", /starts at the first question|read back exactly/],
+  ["n:isCount,", "n:isNum,", /doctored number of words/],
   ["made(s,g)/GOAL[g]", "made(s,g)/2", /the thing on the table pays|enough of them in one day/],
   ["PAGE=250", "PAGE=120", /250 words in one day/],
   ['Math.ceil(amount(said,"script")/10)', "1", /every ten words pay/],
-  ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence|all ten games/],
+  ['.match(/\\S.{0,378}$|\\S.{0,377}[.!?](?= )|', ".match(/", /cut after a sentence|all the games/],
   ['=>pieces(e.text)'.slice(2) + ".map", "[e.text.trim()].map", /every word he said|cut in two|cut after a sentence|survives a reload/],
-  ['case "plan:esc":case "script:esc":return', 'case "plan:esc":return', /Esc leads out|Esc leaves the page/],
+  ['case "plan:esc":case "script:esc":case "fall:esc":case "instead:esc":case "pages:esc":return', 'case "plan:esc":return', /Esc leads out|Esc leaves the page/],
   ["g,...more}],gold:s.gold+worth(s)}", "g,...more}]}", /each one pays|on the table pays|read back exactly/],
   ["by:\"me\"}],gold:s.gold+worth(s)}", "by:\"me\"}]}", /everything put on the placemat pays/],
   ["DUST*(15+5*Math.min(days,7))", "DUST*(15+5*days)", /each day in a row pays once/],
@@ -746,12 +809,12 @@ const breaks = [
   ["Object.hasOwn(v,g)&&isNum(v[g])", "Object.hasOwn(v,g)", /cannot fake these numbers|stays on the scale/],
   ["Math.max(given[g]??0,owed[g])", "given[g]??0", /has earned its dust|written on its statements|one dust for each/],
   ["Math.max(given[g]??0,owed[g])", "(given[g]??0)+owed[g]", /read back exactly|has earned its dust|credited once|credited twice|written on its statements/],
-  ["reduce((n,p)=>n+(g===\"script\"?Math.ceil(amount([p],g)/10):1),0)", "length", /one for ten words/],
+  ["reduce((n,p)=>n+([\"script\",\"pages\"].includes(g)?Math.ceil(amount([p],g)/10):1),0)", "length", /one for ten words/],
   ["s.credited===true?", "false?", /only playing earns dust|read back exactly/],
   ["{pic:crypto.randomUUID()}", "{}", /newest wish hangs first/],
   ["{pic:crypto.randomUUID()}", "{pic:\"00000000-0000-4000-8000-000000000000\"}", /a picture of its own/],
   ["p.pic===it.pic?{...p,old:true}", "p.pic?{...p,old:true}", /only the one he picked/],
-  ["c.want,c.g,c.pic]", "c.want,c.g]", /the one that comes down/],
+  ["c.want,c.g,c.pic,c.n]", "c.want,c.g,c.n]", /the one that comes down/],
   ["pic:v=>typeof v===\"string\"&&", "pic:v=>typeof v===\"string\"||", /cannot name another picture/],
   ["(STAYS.includes(g)||x.day===s.day||", "(g===\"box\"||x.day===s.day||", /starting over clears/],
   ["worth=s=>DUST*Math.max(1,depth(s))", "worth=s=>DUST", /each spot on the wheel pays once/],

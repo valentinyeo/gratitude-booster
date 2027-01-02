@@ -6,7 +6,7 @@ import { account } from "./account.mjs";
 
 mkdirSync("shots", { recursive: true });
 // A page opened as a file:// loses localStorage on about 4 reloads in 10 here, a served one on none. Always serve it.
-const spoken = ["hear", "script", "scriptphone"].includes(process.argv[2]), online = spoken || ["save", "board", "boardphone"].includes(process.argv[2]) ? await account() : null;
+const spoken = ["hear", "script", "scriptphone", "letgo", "letgophone"].includes(process.argv[2]), online = spoken || ["save", "board", "boardphone"].includes(process.argv[2]) ? await account() : null;
 const server = createServer(async (q, r) => {
   if (online && q.url.startsWith("/api/")) return online.answer(q, r);
   const file = { "/app.webmanifest": "application/manifest+json", "/icon-192.png": "image/png", "/icon-512.png": "image/png" }[q.url];
@@ -160,12 +160,12 @@ const fits = async (g, name) => {
     const out = [], w = innerWidth, h = innerHeight, box = (el) => el.getBoundingClientRect(), touch = matchMedia("(pointer:coarse)").matches;
     const seen = (el) => { const b = box(el), c = getComputedStyle(el); return b.width > 1 && c.visibility !== "hidden" && c.display !== "none"; };
     if (document.documentElement.scrollWidth > w) out.push("page is wider than the screen");
-    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#long,#page,#gate,#purse,#goal,.run")) {
+    for (const el of document.querySelectorAll("button:not([hidden]),#ask,#help,#pips,#thought,#long,#free,#page,#gate,#purse,#goal,.run")) {
       const b = box(el), label = el.id || el.textContent || el.dataset.do;
       if (!seen(el) || el.closest("[inert]") || document.querySelector("dialog[open]") && !el.closest("dialog")) continue;
       const listed = !touch && el.closest("#mat") || el.closest("#board"), rolls = full && el.closest("#dock") && box(el).top > 0; // on a computer the placemat scrolls, a mouse can hit a smaller line, and the pictures of the vision board roll everywhere
       if (!listed && !el.closest("#sheet") && (b.left < -1 || b.top < -1 || b.right > w + 1 || b.bottom > h + 1 && !rolls)) out.push(`${label} is off the screen`);
-      if (el.scrollWidth > el.clientWidth + 1 && !["thought", "long"].includes(el.id)) out.push(`${label} is clipped`);
+      if (el.scrollWidth > el.clientWidth + 1 && !["thought", "long", "free"].includes(el.id)) out.push(`${label} is clipped`);
       // a small looking button still has to answer a thumb that lands a little above or below it
       const hit = (dy) => { const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return top?.closest("button") === el || !!top?.closest("#card") && !el.closest("#card"); }; // an open card may lie over the notes
       if (el.tagName === "BUTTON" && b.height < 44 && !listed && !(b.height >= 30 && hit(-20) && hit(20))) out.push(`${label} is too small to tap`);
@@ -634,7 +634,7 @@ const scenes = {
     await g.page.waitForTimeout(300);
     assert.match(await ghost(), /fresh air/, "it stays on after a reload");
     await g.out();
-    await g.choose(12);
+    await g.choose(14);
     for (const k of ["Enter", "ArrowLeft", "Enter"]) await g.press(k);
     assert.match(await row(), /Off/);
     await g.page.reload();
@@ -830,7 +830,7 @@ const scenes = {
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /All spent. \$2,000 tomorrow/);
     await g.choose(2);
     assert.deepEqual([(await g.d()).game, await said()], ["mat", []], "the other games show his statements again");
-    await g.choose(12);
+    await g.choose(14);
     assert.match(await g.page.locator("#games [aria-pressed=true]").textContent(), /Settings/);
     const [s, yesterday] = await g.page.evaluate((k) => [JSON.parse(localStorage.getItem(k)), new Date(Date.now() - 864e5).toLocaleDateString("sv")], key);
     await g.seed({ ...s, day: yesterday, played: yesterday, spree: yesterday, buys: s.buys.map((b) => ({ ...b, day: yesterday })) });
@@ -1211,6 +1211,210 @@ const scenes = {
     assert.match(await g.page.locator("#said").textContent(), /My dream life.*white house/);
     await g.shot("scriptphone-list");
   },
+  // Let it fall through and Morning Pages: what he lets go of stays nowhere, and the clock of every game
+  async letgo() {
+    const g = await open({ mic: true, permissions: ["microphone"] }), sent = [], wait = (ms) => g.page.waitForTimeout(ms), ask = () => g.page.locator("#ask").textContent(), box = (id = "free") => g.page.locator("#" + id).inputValue(), phase = async () => (await g.d()).phase, gold = async () => +(await g.d()).gold, jots = async () => +(await g.d()).jots, lit = () => g.page.locator("#ask .lit").count(), toast = () => g.page.locator("#toast").textContent(), card = () => g.page.locator("#games [aria-pressed=true]").textContent();
+    const saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key), stores = () => g.page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])), down = () => g.page.keyboard.down("Enter"), up = () => g.page.keyboard.up("Enter"), until = (p) => g.page.waitForFunction((p) => document.body.dataset.phase === p, p, { timeout: 60000 });
+    const swear = async () => { await down(); await until("instead"); await up(); await wait(260); };
+    g.page.on("request", (q) => { if (q.url().endsWith("/api/save") && q.method() === "PUT") sent.push(q.postData()); });
+    await g.press("Escape");
+    await g.choose(10);
+    assert.match(await card(), /Let it fall through.*stop feeding it.*Not played yet/);
+    await fits(g, "letgo-games");
+    await g.press("Enter", 2);
+    assert.equal(await phase(), "fall", "an empty box names nothing");
+    await wait(1000);
+    await fits(g, "letgo-fall-empty");
+    await g.page.keyboard.type("SECRETNAME and the news");
+    for (let i = 0; i < 12; i++) { await down(); await wait(300); }
+    assert.deepEqual([await phase(), await lit()], ["declare", 0], "the key that named it is still down and declares nothing");
+    await up();
+    assert.match(await ask(), /^I accept you, but I'm not giving you my energy$/);
+    await fits(g, "letgo-declare");
+    await g.press("Enter");
+    assert.deepEqual([await phase(), /Keep holding/.test(await toast())], ["declare", true], "a short press only says what to do");
+    await down();
+    await g.page.waitForFunction(() => document.querySelectorAll("#ask .lit").length >= 4, null, { timeout: 60000 });
+    await g.shot("letgo-declare-half");
+    await up();
+    await g.page.waitForFunction(() => !document.querySelectorAll("#ask .lit").length, null, { timeout: 60000 });
+    assert.equal(await phase(), "declare", "letting go early takes it back");
+    await g.press("Escape");
+    assert.deepEqual([await phase(), await box("thought")], ["fall", "SECRETNAME and the news"], "one step back he can still change the name");
+    await g.press("Enter");
+    await down();
+    await until("instead");
+    for (const n of [1, 2, 3, 4]) { await g.shot(`letgo-falls-${n}`); await wait(200); }
+    await up();
+    assert.deepEqual([await ask(), await gold(), await jots()], ['"SECRETNAME and the news" fell through. Where does your energy go instead?', 0, 0]);
+    await fits(g, "letgo-instead");
+    assert.ok(!(await stores()).includes("SECRETNAME"), "its name is not even saved for a moment");
+    await g.page.reload();
+    await g.ready();
+    assert.deepEqual([await phase(), await ask()], ["instead", "It fell through. Where does your energy go instead?"], "after a reload its name is gone");
+    await g.say("my <b>garden</b>");
+    assert.deepEqual([await phase(), await gold(), await jots(), await g.page.locator("#said li:not(.head)").first().textContent()], ["fall", 1, 1, "my <b>garden</b>"], "only his line stays, and it pays");
+    await g.say("a bill");
+    await g.page.reload();
+    await g.ready();
+    assert.equal(await phase(), "fall", "a pendulum without a name has to be named again");
+    for (const t of ["a walk", "my friends"]) { await g.say("SECRETNAME again"); await swear(); await g.say(t); }
+    assert.equal(await phase(), "check", "three of them, and he is asked how he feels");
+    await g.skip();
+    await wait(2500);
+    await fits(g, "letgo-fall-three");
+    await g.press("Escape");
+    assert.match(await card(), /3 pendulums fell through today.*1 play.*min.*3 dust earned/);
+    // morning pages
+    await g.choose(11);
+    await g.page.evaluate(() => { Date.prototype.getHours = () => 8; });
+    await g.press("ArrowLeft");
+    await g.press("ArrowRight");
+    assert.match(await card(), /Morning Pages.*Good morning, start here/);
+    await g.press("Enter");
+    assert.equal(await phase(), "pages");
+    await wait(1000);
+    await fits(g, "letgo-pages-empty");
+    const private_ = (n) => Array.from({ length: n }, (_, i) => (i % 9 ? "and so on" : "PRIVATEWORD it is").split(" ")[i % 3]).join(" ").replace(/^\S+/, "PRIVATEWORD");
+    await g.page.locator("#free").fill(private_(40));
+    await g.page.reload();
+    await g.ready();
+    assert.equal(await box(), private_(40), "a reload doesn't cost him his page");
+    await g.press("Escape");
+    assert.equal(await phase(), "home", "nothing was added, so nothing is asked");
+    await g.choose(8);
+    await g.press("Enter");
+    assert.deepEqual([await phase(), await box("long")], ["script", ""], "the page of his dream life stays clean");
+    await g.press("Escape");
+    await g.choose(11);
+    await g.press("Enter");
+    await g.page.locator("#free").fill("");
+    online.queue.push({ text: "PRIVATEWORD said on the way out.", wait: 4000 });
+    await g.press("Enter");
+    await wait(900);
+    await fits(g, "letgo-pages-listening");
+    await g.press("Escape");
+    await g.choose(8);
+    await g.press("Enter");
+    await g.page.waitForFunction(() => document.getElementById("free").value, null, { timeout: 30000 });
+    assert.deepEqual([await box("long"), await box()], ["", "PRIVATEWORD said on the way out."], "late words go where he spoke them");
+    await g.press("Escape");
+    await g.choose(11);
+    await g.press("Enter");
+    await g.page.locator("#free").fill(private_(131));
+    await wait(400);
+    assert.match(await g.page.locator("#pips").textContent(), /131 of 250 words/);
+    await fits(g, "letgo-pages-text");
+    await g.press("Enter");
+    assert.deepEqual([await phase(), await gold()], ["wish", 3]);
+    await fits(g, "letgo-wish");
+    await g.press("Enter");
+    await g.press("Escape");
+    assert.deepEqual([await phase(), await box()], ["pages", private_(131)], "one step back, and the page is still there");
+    await g.press("Enter");
+    await g.say("an easy day");
+    assert.deepEqual([await phase(), await box(), await gold(), await jots(), /131 words are gone/.test(await toast())], ["pages", "", 17, 131, true], "the page is gone, and every ten words paid one");
+    for (const n of [1, 2, 3]) { await g.shot(`letgo-flies-${n}`); await wait(350); }
+    await g.page.locator("#free").fill(private_(119));
+    await g.press("Enter");
+    await g.say("good food");
+    assert.equal(await phase(), "check", "a whole page, and he is asked how he feels");
+    await fits(g, "letgo-check");
+    await g.skip();
+    await wait(2500);
+    assert.match(await ask(), /Your head is clear/);
+    await fits(g, "letgo-pages-full");
+    await g.page.reload();
+    await g.ready();
+    assert.deepEqual([await jots(), await gold(), (await saved()).past.filter((p) => p.g === "pages").map((p) => [p.t, p.n])], [250, 29, [["an easy day", 131], ["good food", 119]]], "a number and a line are all that stays");
+    for (let i = 0; i < 60 && !sent.some((b) => b.includes("good food")); i++) await wait(500);
+    assert.ok(sent.some((b) => b.includes("good food")), "the online save has his line");
+    assert.ok(![await stores(), JSON.stringify(online.doc()), ...sent].some((t) => /SECRETNAME|PRIVATEWORD/.test(t)), "what he let go of is saved nowhere");
+    // the clock: it runs while he plays, and not on the choice of games, on another tab or while he is away
+    const clock = async () => (await saved()).time.pages ?? 0, hide = (on) => g.page.evaluate((on) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => on }); document.dispatchEvent(new Event("visibilitychange")); }, on);
+    await g.press("Control");
+    await hide(true);
+    const t0 = await clock();
+    assert.ok(t0 > 5 && (await saved()).time.fall > 5, "both games know how long he played them");
+    await wait(5000);
+    await hide(false);
+    await wait(300);
+    await hide(true);
+    assert.ok(await clock() - t0 <= 2, "another tab is no play");
+    await hide(false);
+    await g.press("Control");
+    await wait(6000);
+    await hide(true);
+    const t1 = await clock();
+    assert.ok(t1 - t0 >= 4 && t1 - t0 <= 12, `six seconds of play are on the clock, not ${t1 - t0}`);
+    await hide(false);
+    await g.page.evaluate(() => { const now = Date.now; Date.now = () => now() + 95000; });
+    await wait(5000);
+    await hide(true);
+    assert.ok(await clock() - t1 <= 2, "after a minute and a half without a key he is not playing");
+    await hide(false);
+    await g.press("Escape");
+    const t2 = await clock();
+    await g.press("ArrowLeft");
+    await wait(4000);
+    await g.press("ArrowRight");
+    await hide(true);
+    assert.equal(await clock(), t2, "the choice of games is no play");
+  },
+  // The same two by touch
+  async letgophone() {
+    const g = await open({ mic: true, permissions: ["microphone"], viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), wait = (ms) => g.page.waitForTimeout(ms), phase = async () => (await g.d()).phase;
+    const tap = async (q) => { await g.page.locator(q).first().tap(); await wait(400); }, type = async (t) => { await g.page.locator("#thought").fill(t); await tap("#leap"); };
+    const sizes = async (name, all = [[360, 780], [360, 416], [320, 568], [839, 412], [412, 839]]) => { for (const [width, height] of all) { await g.page.setViewportSize({ width, height }); await wait(600); await fits(g, `letgophone-${name}-${width}x${height}`); } };
+    const finger = await g.page.context().newCDPSession(g.page), press = async () => { const b = await g.page.locator("[data-do=vow]").boundingBox(); await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] }); }, lift = () => finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await tap("#back");
+    await sizes("games", [[320, 568], [839, 412], [412, 839]]);
+    await tap("#games [data-n='10']");
+    assert.equal(await phase(), "fall");
+    await sizes("fall");
+    const long = "the quarrel about the kitchen with the neighbours who never ever answer any of my letters";
+    await type(long);
+    assert.equal(await phase(), "declare");
+    await sizes("declare");
+    await tap("[data-do=vow]");
+    assert.deepEqual([await phase(), /Keep holding/.test(await g.page.locator("#toast").textContent())], ["declare", true], "a tap only says what to do");
+    await press();
+    await wait(1200);
+    await g.shot("letgophone-half");
+    await g.page.waitForFunction(() => document.body.dataset.phase === "instead", null, { timeout: 60000 });
+    await g.shot("letgophone-falls");
+    await lift();
+    await wait(600);
+    assert.equal(await phase(), "instead", "lifting the thumb presses nothing else");
+    await sizes("instead");
+    await type(long);
+    assert.deepEqual([await phase(), (await g.d()).jots], ["fall", "1"]);
+    await wait(1800);
+    await sizes("one", [[320, 568], [412, 839]]);
+    await g.back();
+    await tap("#games [data-n='11']");
+    assert.equal(await phase(), "pages");
+    await sizes("pages");
+    online.queue.push({ text: "I slept badly and I don't want to go to work today." });
+    await tap("#mic");
+    await wait(1000);
+    await tap("#mic");
+    await g.page.waitForFunction(() => document.getElementById("free").value, null, { timeout: 30000 });
+    await wait(400);
+    await sizes("spoken");
+    await tap("#leap");
+    assert.equal(await phase(), "wish");
+    await sizes("wish");
+    await type("a calm evening");
+    assert.deepEqual([await phase(), (await g.d()).jots, await g.page.locator("#free").inputValue()], ["pages", "12", ""]);
+    await wait(1800);
+    await sizes("gone", [[412, 839]]);
+    await tap("#bar [data-do=panel]");
+    assert.match(await g.page.locator("#pick").textContent(), /1 pendulum fell through today/);
+    await tap("#tabs [data-side=said]");
+    assert.match(await g.page.locator("#said").textContent(), /What you'd like today.*a calm evening.*Where your energy goes/);
+    await g.shot("letgophone-list");
+  },
   // The choice of games in the whole window, the numbers of every game, and the page with all the streaks
   async streaks() {
     const g = await open(), text = (q) => g.page.locator(q).textContent(), at = async () => +(await g.page.locator("#games [aria-pressed=true]").getAttribute("data-n"));
@@ -1221,13 +1425,13 @@ const scenes = {
     const line = (n, g, t) => ({ t, level: 5, held: true, day: ago[n], g });
     // the climb three days in a row up to yesterday and six in a row before that, wishes today and yesterday, one old wheel
     const climbs = [1, 2, 3, 10, 11, 12, 13, 14, 15].flatMap((n) => thoughts.slice(0, 5).map((t) => ({ t, level: 5, held: true, deep: 3, paid: 300, day: ago[n] })));
-    const old = { phase: "home", menu: 0, chain: [], sel: 5, level: 5, start: 14, starts: [14], best: 23, gold: 53300, played: ago[1], days: 3, won: [ago[14], ago[13], ago[3], ago[2], ago[1]], owned: ["scarf"],
+    const old = { phase: "home", menu: 0, chain: [], sel: 5, level: 5, start: 14, starts: [14], best: 23, gold: 53300, played: ago[1], days: 3, won: [ago[14], ago[13], ago[3], ago[2], ago[1]], owned: ["scarf"], time: { climb: 4530, wheel: 42, box: 300 },
       past: [...climbs, line(1, "nice", "a quiet morning"), line(0, "nice", "a long walk"), ...Array.from({ length: 12 }, (_, i) => ({ t: "w" + i, level: 4, held: true, day: ago[20], want: "a calm day", id: 7 }))],
       wheels: [{ id: 7, no: "too much", want: "a calm day", from: 14, to: 4, day: ago[20] }], mat: [{ t: "parking", day: ago[5], on: ago[5], by: "universe" }], buys: [{ t: "a boat", cost: 900, day: ago[4] }] };
     await g.seed(old);
     const climb = await text("#games [data-n='0']");
-    for (const want of [/Longest chain 23.*45 statements in all/, /9 plays/, /135 dust earned/, /3 days in a row/, /6 longest row/]) assert.match(climb, want, "a save from before shows what it knows");
-    assert.match(await text("#games [data-n='1']"), /No wheel yet today, 1 in all.*Best lift: up 10.*1 play.*17 dust earned.*0 days in a row.*1 longest row/);
+    for (const want of [/Longest chain 23.*45 statements in all/, /9 plays/, /135 dust earned/, /3 days in a row, best 6/, /9 plays1 h 15 min/]) assert.match(climb, want, "a save from before shows what it knows");
+    assert.match(await text("#games [data-n='1']"), /No wheel yet today, 1 in all.*Best lift: up 10.*1 play.*17 dust earned.*0 days in a row, best 1/);
     assert.match(await text("#games [data-n='3']"), /\$900 spent on 1 thing/);
     assert.match(await text("#pips"), /533 gold dust/);
     for (const [width, height] of [[1920, 1032], [1440, 900], [1280, 720], [1024, 700]]) {
@@ -1244,18 +1448,18 @@ const scenes = {
     for (const want of [10, 0]) { await g.press("ArrowDown"); assert.equal(await at(), want, "and around the end in the same column"); }
     await g.press("ArrowRight", 4);
     await g.press("ArrowUp");
-    assert.equal(await at(), 9, "also where the last row is shorter");
+    assert.equal(await at(), 14, "and up around to the last row");
     await g.press("ArrowLeft", 4);
-    await g.press("ArrowUp");
+    await g.press("ArrowUp", 2);
     assert.equal(await at(), 0);
     await g.press("ArrowLeft", 3);
-    assert.match(await text("#games [aria-pressed=true]"), /Streaks.*13 days played/);
+    assert.match(await text("#games [aria-pressed=true]"), /Streaks.*13 days played, 1 h 21 min in all/);
     await g.press("Enter");
     assert.deepEqual([(await g.d()).phase, await text("#ask")], ["streaks", "Your streaks"]);
     for (const [width, height] of [[1920, 1032], [1024, 700], [1280, 720]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(500); await fits(g, `streaks-page-${width}`); }
-    assert.match(await text("#streaks .tiles"), /3days in a row into the vortex3longest row13days played5missions done/);
+    assert.match(await text("#streaks .tiles"), /3days in a row into the vortex3longest row13days played5missions done1 h 21 minplayed in all games/);
     const rows = await g.page.locator("#streaks li").allTextContents();
-    assert.equal(rows.length, 11);
+    assert.equal(rows.length, 13);
     assert.match(rows[0], /Into the vortex.*3 in a row.*3 longest.*5 days/);
     assert.match(rows[1], /Gratitude streak.*3 in a row.*6 longest.*9 days/, "the longest running row is on top");
     assert.match(rows[2], /Wouldn't it be nice.*2 in a row.*2 longest.*2 days/);
@@ -1265,10 +1469,10 @@ const scenes = {
     assert.equal((await g.d()).phase, "streaks", "the page survives a reload");
     await g.press("Escape");
     assert.equal((await g.d()).phase, "home");
-    await g.page.locator("#games [data-n='10']").click();
+    await g.page.locator("#games [data-n='12']").click();
     await g.page.locator("#streaks button").click();
     await g.page.waitForTimeout(260);
-    assert.deepEqual([(await g.d()).phase, await at()], ["home", 10], "with the mouse there and back too");
+    assert.deepEqual([(await g.d()).phase, await at()], ["home", 12], "with the mouse there and back too");
     // playing counts, starting over begins a new round
     await g.press("ArrowRight", 4);
     assert.equal(await at(), 1);
@@ -1281,7 +1485,7 @@ const scenes = {
     await g.press("Escape");
     assert.match(await text("#games [data-n='2']"), /2 plays.*41 dust earned.*1 day in a row/, "the one from before, five things and the gift of the day belong to the game that got him there");
     const order = () => g.page.locator("#games button").evaluateAll((all) => all.map((b) => +b.dataset.n));
-    assert.deepEqual(await order(), [0, 2, 1, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12], "the most dust first, and what is no game stays last");
+    assert.deepEqual(await order(), [0, 2, 1, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], "the most dust first, and what is no game stays last");
     await g.choose(1);
     await g.press("ArrowLeft");
     assert.equal(await at(), 2, "the arrows follow the order on the screen");
@@ -1290,10 +1494,10 @@ const scenes = {
     const p = await open({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true }), tap = async (q) => { await p.page.locator(q).first().tap(); await p.page.waitForTimeout(500); };
     await p.seed(old);
     for (const [width, height] of [[320, 568], [360, 640], [839, 412], [740, 360], [412, 839]]) { await p.page.setViewportSize({ width, height }); await p.page.waitForTimeout(500); await fits(p, `streaksphone-games-${width}`); }
-    await p.page.locator("#games [data-n='10']").scrollIntoViewIfNeeded();
+    await p.page.locator("#games [data-n='12']").scrollIntoViewIfNeeded();
     await p.page.waitForTimeout(300);
     await p.shot("streaksphone-games-end");
-    await tap("#games [data-n='10']");
+    await tap("#games [data-n='12']");
     assert.equal((await p.d()).phase, "streaks");
     assert.equal(await p.page.locator("#dock").evaluate((d) => d.scrollTop), 0, "the page starts at its top");
     for (const [width, height] of [[320, 568], [360, 640], [839, 412], [740, 360], [412, 839]]) { await p.page.setViewportSize({ width, height }); await p.page.waitForTimeout(500); await fits(p, `streaksphone-page-${width}`); }
@@ -1304,7 +1508,7 @@ const scenes = {
     assert.equal((await p.d()).phase, "shop", "the wardrobe opens from the streaks");
     await tap("#keys [data-do=esc]");
     assert.equal((await p.d()).phase, "home");
-    await tap("#games [data-n='10']");
+    await tap("#games [data-n='12']");
     await tap("#back");
     assert.equal((await p.d()).phase, "home");
   },
@@ -1463,7 +1667,7 @@ const scenes = {
   },
   // Leaving, coming back and starting over in the middle of every game, on a computer
   async switch() {
-    const g = await open({ net: true }), names = ["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan", "script", "board"];
+    const g = await open({ net: true }), names = ["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan", "script", "board", "fall", "pages"];
     const games = "#top [data-do=games]", over = g.page.locator("#over"), gold = async () => +(await g.d()).gold, card = () => g.page.locator("#games [aria-pressed=true]").textContent(), saved = () => g.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
     const go = async (name) => {
       if ((await g.d()).phase !== "home") { await g.page.locator(games).click(); await g.page.waitForTimeout(260); if ((await g.d()).phase === "check") await g.press("Escape"); }
@@ -1525,6 +1729,8 @@ const scenes = {
       plan: async () => { await g.say("lunch"); await g.say("easy"); },
       script: async () => { await g.say("I wake up by the sea."); await g.say("My dog runs ahead."); },
       board: async () => { await g.say("a blue door"); await g.say("a lake"); },
+      fall: async () => { await g.say("a quarrel"); await g.page.keyboard.down("Enter"); await g.page.waitForFunction(() => document.body.dataset.phase === "instead", null, { timeout: 60000 }); await g.page.keyboard.up("Enter"); await g.say("my songs"); },
+      pages: async () => { await g.say("I slept badly."); await g.say("a calm day"); },
     };
     const left = { wheel: async () => (await g.d()).spokes, mat: () => g.page.locator("#mat li:not(.none)").count(), rich: async () => 1000 - (await g.d()).wallet };
     for (const [name, act] of Object.entries(fill)) {
@@ -1571,7 +1777,7 @@ const scenes = {
     await tap("#keys [data-do=enter]");
     for (const t of thoughts.slice(0, 3)) await type(t);
     await tap(menu);
-    assert.equal(await g.page.locator("#pick button").count(), 10, "the menu opens with all ten games");
+    assert.equal(await g.page.locator("#pick button").count(), 12, "the menu opens with all the games");
     assert.match(await g.page.locator("#pick [aria-pressed=true]").textContent(), /Gratitude streak.*Carry on: 3 statements/);
     for (const [width, height] of [[320, 568], [360, 640], [360, 780], [839, 412], [740, 360], [412, 839]]) { await g.page.setViewportSize({ width, height }); await g.page.waitForTimeout(400); await fits(g, `switchphone-menu-${width}x${height}`); }
     await tap("#pick [data-n='2']");

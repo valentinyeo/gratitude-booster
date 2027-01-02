@@ -1,8 +1,8 @@
 # Gratitude Streak
 
-Ten small gratitude games in one browser page. A little round creature climbs and flies with every good thing you write down. Every good thing you add earns him gold dust, in every game. All games share one emotional scale: you say how you feel before the first one and when a game is done, and the next game starts from there. From Contentment up you are in the vortex, where every good thing pays more, in every game. Playable with the keyboard alone, and by touch on a phone.
+Twelve small gratitude games in one browser page. A little round creature climbs and flies with every good thing you write down. Every good thing you add earns him gold dust, in every game. All games share one emotional scale: you say how you feel before the first one and when a game is done, and the next game starts from there. From Contentment up you are in the vortex, where every good thing pays more, in every game. Playable with the keyboard alone, and by touch on a phone.
 
-The games are inspired by the processes of Abraham Hicks. This is a fan project and has no connection to Abraham-Hicks Publications.
+The games are inspired by the processes of Abraham Hicks. "Let it fall through" comes from Vadim Zeland's Transurfing, and Morning Pages from Julia Cameron's "The Artist's Way". This is a fan project and has no connection to any of them or their publishers.
 
 | Game | What you do |
 |---|---|
@@ -16,8 +16,10 @@ The games are inspired by the processes of Abraham Hicks. This is a fan project 
 | Segment intending | Say how you want the next part of your day to go |
 | Scripting | Speak or type a page of your dream life as if it is already real, and watch it appear |
 | Vision board | Say what you'd love, and a picture of it is painted and hung on your board |
+| Let it fall through | Name what pulls at you, hold the key while you declare that it gets no energy, and say where that goes instead |
+| Morning Pages | Empty your head onto a page that flies away, and keep one line about today |
 
-Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done, and nothing else finishes it. The choice of games shows today's way on the scale and which game lifted you how far. Days in a row earn outfits. The choice of games is sorted by the dust each game earned, and shows how often you played each one, the dust it earned and its longest row of days, and the Streaks page shows them all together.
+Switch between them at any time, every game waits where you left it, and each can be started over without losing anything. Get into the vortex in any of them and the day's mission is done, and nothing else finishes it. The choice of games shows today's way on the scale and which game lifted you how far. Days in a row earn outfits. The choice of games is sorted by the dust each game earned, and shows how often and how long you played each one, the dust it earned and its longest row of days, and the Streaks page shows them all together.
 
 ## Play it
 
@@ -32,6 +34,8 @@ Then open the address it prints. Everything works like this except the pictures 
 ## Where your words are kept
 
 Played like this, everything you write stays in your own browser. There is no account. Clearing the browser's data clears the game.
+
+What you let go of is not kept at all: the name of a pendulum is never saved, and a morning page only waits in its browser tab until you let it go. The save gets the number of words and your last line.
 
 `site/_worker.js` is optional. On Cloudflare Pages it adds a save that follows one person across their devices, behind a Cloudflare Access sign-in, dictation through Cohere, which receives the recording, and the vision board's pictures. For those the wish is painted by a model on Cloudflare Workers AI (binding `AI`) and the picture is kept in an R2 bucket (binding `PICTURES`) under the player's name, 20 a day for each player and 90 for everyone together. A picture taken down stays in the bucket. The database tables are in `schema.sql`.
 
