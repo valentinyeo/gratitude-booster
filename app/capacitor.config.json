@@ -4,9 +4,32 @@
   "webDir": "www",
   "backgroundColor": "#1c2344",
   "zoomEnabled": false,
-  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  },
   "plugins": {
-    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" },
-    "LocalNotifications": { "smallIcon": "ic_stat_leaf", "iconColor": "#FF7D5C" }
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_leaf",
+      "iconColor": "#FF7D5C"
+    },
+    "Keyboard": {
+      "resize": "none",
+      "style": "DARK"
+    }
+  },
+  "android": {
+    "includePlugins": [
+      "@capacitor/app",
+      "@capacitor/filesystem",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications",
+      "@capacitor/preferences",
+      "own-speech"
+    ]
   }
 }

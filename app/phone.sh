@@ -5,6 +5,9 @@ set -eu
 mkdir -p shots
 app=net.yeoux.gratitudestreak
 if [ "$1" = android ]; then
+  # A machine without a graphics card freezes on a big screen, so it gets the same one with a quarter of the dots
+  adb() { timeout -k 5 90 "$ANDROID_HOME/platform-tools/adb" "$@"; }
+  adb shell wm size 540x1200; adb shell wm density 210; sleep 5
   # Android counts in pixels, this script in points
   size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
   dense=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
@@ -33,6 +36,7 @@ else
   look() { xcrun simctl io "$id" screenshot "shots/$1.png" > /dev/null 2>&1; }
   alive() { xcrun simctl spawn "$id" launchctl list | grep -q $app; }
 fi
+# The simulator has no graphics card here, so some taps take minutes
 step() { sleep "$2"; look "$1"; alive || { echo "the app is gone at $1"; exit 1; }; echo "$1"; }
 
 begin; step 1-home 25
