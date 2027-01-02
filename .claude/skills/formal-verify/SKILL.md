@@ -31,7 +31,7 @@ It proves, within that bound:
 - on the vision board every wish pays and has a picture number of its own, three in a day ask for a check-in, only the one he picked comes down, the board stays overnight, and what he took down on one device is the one that comes down on the other
 - the choice of games shows the game with the most dust first and equal ones in their old order, Streaks, Wardrobe and Settings stay last, and the arrows walk along the cards as they are shown (so a check reaches a game with `go`, never with a fixed number of arrows)
 - what he lets go of is never in the state that gets saved: not the name of a pendulum and not a morning page. Only his last line is kept and pays, a page one for every ten words with the number of words beside it, 250 words in a day ask for a check-in, and a save left in the middle starts again at the first question (every state with up to four lines over two days)
-- the time he played adds up game by game, pays nothing, survives a new day, a new round and a reload, and adds up between two devices, also when nothing else happened on one of them. When the clock runs is a line of the page, which the `letgo` scene covers
+- the time he played adds up game by game, pays nothing, survives a new day, a new round and a reload, and adds up between two devices, also when nothing else happened on one of them. When the clock runs is a line of the page, which the `letgo` scene covers, like the page leaving alone what another tab saved and handing nothing to the next person who signs in
 - a doctored save can only bring in numbers, known words and plain lists
 
 It then breaks the rules in many ways on purpose (the `breaks` list) and confirms each break is caught.

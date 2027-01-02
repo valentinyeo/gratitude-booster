@@ -1307,6 +1307,7 @@ const scenes = {
     await fits(g, "letgo-pages-text");
     await g.press("Enter");
     assert.deepEqual([await phase(), await gold()], ["wish", 3]);
+    assert.match(await g.page.locator("#pips").textContent(), /131 words are ready to go/);
     await fits(g, "letgo-wish");
     await g.press("Enter");
     await g.press("Escape");
@@ -1360,6 +1361,26 @@ const scenes = {
     await g.press("ArrowRight");
     await hide(true);
     assert.equal(await clock(), t2, "the choice of games is no play");
+    // another tab saved in the meantime: leaving this one doesn't write over it
+    await hide(false);
+    await g.choose(11);
+    await g.press("Enter");
+    await wait(3000);
+    await g.page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify({ ...s, gold: 12300 })); }, key);
+    await hide(true);
+    assert.equal((await saved()).gold, 12300, "what another tab saved stays");
+    await hide(false);
+    // someone else signs in while his last words are still being written down
+    online.queue.push({ text: "PRIVATEWORD far too late.", wait: 5000 });
+    await g.press("Enter");
+    await wait(900);
+    await g.press("Enter");
+    online.guest = true;
+    await hide(true);
+    await hide(false);
+    await until("home");
+    await wait(6500);
+    assert.deepEqual([await box(), await box("long"), (await saved()).time, (await saved()).past.length], ["", "", {}, 0], "nothing he said, wrote or played lands with the next person");
   },
   // The same two by touch
   async letgophone() {
@@ -1443,6 +1464,10 @@ const scenes = {
       if (height >= 720) assert.ok(scrolls <= 1 && last <= height, `everything is on one screen at ${width}, ${scrolls} too much`);
     }
     await g.page.setViewportSize({ width: 1280, height: 720 });
+    await g.seed({ ...old, time: Object.fromEntries(["climb", "wheel", "mat", "rich", "nice", "better", "box", "plan", "script", "board", "fall", "pages"].map((k) => [k, 45000])), past: [...old.past, ...["better", "box", "plan", "script", "board", "fall", "pages"].map((k) => ({ ...line(0, k, "a day by the sea"), ...(k === "pages" && { n: 40 }) }))] });
+    await fits(g, "streaks-games-all");
+    assert.ok(await g.page.evaluate(() => { const d = document.getElementById("dock"); return d.scrollHeight - d.clientHeight; }) <= 1, "all games with all their numbers fit a small laptop");
+    await g.seed(old);
     await g.press("ArrowDown");
     assert.equal(await at(), 5, "down goes to the card below");
     for (const want of [10, 0]) { await g.press("ArrowDown"); assert.equal(await at(), want, "and around the end in the same column"); }
