@@ -131,9 +131,11 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
                 if text.count < part.text.count / 2, text.split(separator: " ").first != part.text.split(separator: " ").first {
                     part.before = part.all
                 }
-                if !text.isEmpty { part.text = text; self.spoke = Date() }
+                // the same words again are silence, and only new ones keep the microphone open
+                let more = !text.isEmpty && text != part.text
+                if more { part.text = text; self.spoke = Date() }
                 if result.isFinal { return self.complete(part) }
-                if !part.ended { self.wait(part, self.breath) }
+                if more, !part.ended { self.wait(part, self.breath) }
             } else if error != nil {
                 self.complete(part)
             }
@@ -179,8 +181,13 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func fail() {
+        recognizer = nil // so finish() doesn't say that all went well
         finish()
-        parts.forEach { $0.done = true; $0.task?.cancel() }
+        for part in parts where !part.done {
+            part.done = true
+            part.task?.cancel()
+            if !part.all.isEmpty { notifyListeners("heard", data: ["text": part.all]) }
+        }
         parts = []
         notifyListeners("over", data: ["why": "Failed"])
     }

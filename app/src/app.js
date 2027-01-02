@@ -17,8 +17,10 @@ const mine = (k) => k.startsWith("climb-") && k !== STAMP;
 let timer = 0, copied = 0;
 async function copy() {
   clearTimeout(timer); timer = 0; copied = Date.now();
-  const at = Math.max(Date.now(), +(localStorage.getItem(STAMP) ?? 0) + 1);
   const local = Object.fromEntries(Object.keys(localStorage).filter(mine).map((k) => [k, localStorage.getItem(k)]));
+  /* the phone has just emptied the web view: nothing never replaces the copy */
+  if (!Object.keys(local).length) return;
+  const at = Math.max(Date.now(), +(localStorage.getItem(STAMP) ?? 0) + 1);
   localStorage.setItem(STAMP, at);
   await Preferences.set({ key: COPY, value: JSON.stringify({ at, local, page: sessionStorage.getItem(PAGE) ?? "" }) });
 }
