@@ -6,8 +6,8 @@ mkdir -p shots
 app=net.yeoux.gratitudestreak
 if [ "$1" = android ]; then
   adb() { timeout -k 5 90 "$ANDROID_HOME/platform-tools/adb" "$@"; }
-  # A note that the phone's own home screen is slow would catch the taps
-  adb shell settings put global hide_error_dialogs 1
+  # A note that the phone's own home screen is slow would catch the taps, so there is no home screen
+  adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
   # Android counts in pixels, this script in points
   size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
   dense=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
@@ -21,6 +21,8 @@ if [ "$1" = android ]; then
   enter() { adb shell input keyevent 66; }
   look() { adb exec-out screencap -p > "shots/$1.png"; }
   alive() { adb shell pidof $app > /dev/null; }
+  # The keyboard only comes up when every tap before landed where it should
+  typing() { adb shell dumpsys input_method | grep -q "mInputShown=true" || { echo "no keyboard, so the taps went wrong"; exit 1; }; }
   trap 'adb logcat -d | grep -iE "capacitor|chromium|AndroidRuntime" | tail -300 > shots/log.txt || true' EXIT
 else
   id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
@@ -36,6 +38,7 @@ else
   enter() { idb ui key 40 --udid "$id"; }
   look() { xcrun simctl io "$id" screenshot "shots/$1.png" > /dev/null 2>&1; }
   alive() { xcrun simctl spawn "$id" launchctl list | grep -q $app; }
+  typing() { :; }
 fi
 # The simulator has no graphics card here, so some taps take minutes
 step() { sleep "$2"; look "$1"; alive || { echo "the app is gone at $1"; exit 1; }; echo "$1"; }
@@ -46,7 +49,7 @@ tap 100 280; step 2-feeling 20
 keys=$((high - foot - 33))
 tap 51 $keys; sleep 3; tap 51 $keys; sleep 3; tap 51 $keys; step 3-picked 8
 tap $((wide * 7 / 10)) $keys; step 4-climb 12
-tap 120 $((high - foot - 22)); step 5-keyboard 8
+tap 120 $((high - foot - 22)); step 5-keyboard 8; typing
 say "warm tea in the morning"; step 6-typed 6
 enter; step 7-leapt 8
 stop; sleep 2

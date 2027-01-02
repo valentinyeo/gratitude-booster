@@ -18,7 +18,7 @@
       "iconColor": "#FF7D5C"
     },
     "Keyboard": {
-      "resize": "native",
+      "resize": "none",
       "style": "DARK"
     }
   },

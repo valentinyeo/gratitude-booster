@@ -122,6 +122,18 @@ const scenes = {
     assert.doesNotMatch(await g.page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])), /what bothers me/, "a page he let go is nowhere");
     await g.end();
   },
+  async keyboard() {
+    const g = await open(), foot = () => g.page.locator("#thought").boundingBox().then((b) => b.y + b.height), high = g.page.viewportSize().height;
+    await g.enter(0);
+    await g.page.evaluate(() => dispatchEvent(Object.assign(new Event("keyboardWillShow"), { keyboardHeight: 336 })));
+    await g.wait(300);
+    assert.ok(await foot() <= high - 336, "the box stands above the iPhone's keyboard");
+    await g.shot("keyboard");
+    await g.page.evaluate(() => dispatchEvent(new Event("keyboardWillHide")));
+    await g.wait(300);
+    assert.ok(await foot() > high - 120, "and comes down again with it");
+    await g.end();
+  },
   async settings() {
     const g = await open(), row = async (n) => (await g.page.locator(`#switches [data-n='${n}']`).textContent()).trim(), menu = async () => { await g.tap("#bar [data-do=panel]"); await g.tap("#tabs [data-side=more]"); };
     await menu();
