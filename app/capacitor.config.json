@@ -1,0 +1,12 @@
+{
+  "appId": "net.yeoux.gratitudestreak",
+  "appName": "Gratitude Streak",
+  "webDir": "www",
+  "backgroundColor": "#1c2344",
+  "zoomEnabled": false,
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" },
+    "LocalNotifications": { "smallIcon": "ic_stat_leaf", "iconColor": "#FF7D5C" }
+  }
+}

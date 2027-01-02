@@ -393,6 +393,8 @@ body[data-tiny=true] #map{display:none}
 <dialog id="sheet" aria-label="Your placemat"></dialog>
 <dialog id="tunes" aria-labelledby="tunesname"><form><h2 id="tunesname">Your own music</h2><p id="tunesay">Paste the link of a YouTube playlist or video.</p><input id="link" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="https://youtube.com/..." aria-labelledby="tunesay"><p id="tuned" role="status"></p><div class="row"><button class="main" id="tune">Play it</button><button type="button" id="stock" data-do="stock">Back to the game's music</button></div><button type="button" class="out" data-do="untune" aria-label="Close">✕</button></form></dialog>
 <script type="module">
+/* inside the phone app (app/src/app.js) this is what the phone does itself: keep the save, listen, show photos, play music, remind, shake. On the web there is none */
+const app=window.App??null;
 const SCALE=[["Joy","Joy, appreciation, empowerment, freedom, love"],["Passion","Passion"],["Enthusiasm","Enthusiasm, eagerness, happiness"],["Positive expectation","Positive expectation, belief"],["Optimism","Optimism"],["Hopefulness","Hopefulness"],["Contentment","Contentment"],["Boredom","Boredom"],["Pessimism","Pessimism"],["Frustration","Frustration, irritation, impatience"],["Overwhelment","Overwhelment"],["Disappointment","Disappointment"],["Doubt","Doubt"],["Worry","Worry"],["Blame","Blame"],["Discouragement","Discouragement"],["Anger","Anger"],["Revenge","Revenge"],["Hatred, rage","Hatred, rage"],["Jealousy","Jealousy"],["Insecurity, guilt","Insecurity, guilt, unworthiness"],["Fear, grief","Fear, grief, depression, despair, powerlessness"]];
 /* gold is kept in hundredths, so every old save still adds up. DUST is one whole piece, the only thing he ever sees */
 const N=22,DUST=100,CHECK=5,EDGE=7,FLY=3,HOLD=17;
@@ -635,7 +637,7 @@ const KEY="climb-prototype-2";
 let wrote="";
 let S=fresh();
 try{const saved=JSON.parse(localStorage.getItem(KEY)),old=JSON.parse(localStorage.getItem("climb-prototype-1"));if(saved?.phase&&Array.isArray(saved.chain))S={...S,...saved,won:saved.won,earned:saved.earned,rounds:saved.rounds,credited:saved.credited,felt:saved.felt};else if(old?.starts)S={...S,starts:old.starts,best:old.best,past:(old.chain??[]).map(c=>({level:old.level,...c}))};if(S.phase==="title"&&!saved?.wheels)S.phase="home";if(saved?.gold===undefined)S.gold=10*(S.past.length+S.chain.length);if(S.phase==="checkin"&&S.chain.length%CHECK)S={...S,phase:"link",sel:S.level};S=tidy(S);}catch{S=fresh();}
-const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.setItem(KEY,wrote=JSON.stringify(S));}catch{}keepSync();};
+const today=()=>new Date().toLocaleDateString("sv"),save=()=>{try{localStorage.setItem(KEY,wrote=JSON.stringify(S));}catch{}keepSync();app?.keep();};
 /* ---------- the online save: this browser first, then his account ---------- */
 const SYNC="climb-sync",OLD="https://yeoux.net/wireframes/865ae042-climb.html";
 /* base: what he and the account last agreed on. sent: a save on its way, with its own tag, so a lost answer is never counted twice. Always stored together with the game, so two open tabs never mix */
@@ -649,6 +651,7 @@ const cloud={is:"off",who:"",busy:false,again:false,timer:0};
 const settled=()=>S===sync.base||JSON.stringify(S)===JSON.stringify(sync.base);
 const keepSync=()=>{try{localStorage.setItem(SYNC,JSON.stringify(sync));}catch{}};
 async function call(body){
+  if(app){cloud.is="off";return null;}
   const r=await fetch("/api/save",{method:body?"PUT":"GET",body,keepalive:!!body&&body.length<16e3,redirect:"manual",signal:AbortSignal.timeout(8000),headers:{"x-game":"4","x-requested-with":"XMLHttpRequest"}});
   if(r.type==="opaqueredirect"||r.status===401){cloud.is="out";return null;}
   if(r.status===204||r.status===404){cloud.is="off";return null;}
@@ -696,7 +699,7 @@ async function pull(){
 }
 let warned=false;
 function told(){if(!document.body.dataset.ready)return;if(cloud.is==="out"&&!warned){warned=true;toast("You're signed out. Reload the page to sign in, nothing is lost",9000,true);}if(cloud.is==="on")warned=false;if(S.phase==="settings")paint();}
-const account=()=>({on:`Saved online for ${cloud.who}`,out:"Signed out. Reload the page to sign in",waiting:"Waiting for the internet. Saved in this browser",off:"Saved in this browser only"})[cloud.is];
+const account=()=>({on:`Saved online for ${cloud.who}`,out:"Signed out. Reload the page to sign in",waiting:"Waiting for the internet. Saved in this browser",off:app?"Everything stays on this phone":"Saved in this browser only"})[cloud.is];
 /* everything on screen follows S again after it was replaced */
 function redraw(){V.n=S.chain.length;V.act=null;V.birth.clear();paint();settle();effects();trip(S);fit();}
 /* the old page hands over what it saved, once for every browser he played in. Only an account that already took something over from there is sent to it, nobody else can open it. This page asks with a secret word and only takes an answer that knows it, so a link from someone else changes nothing */
@@ -803,9 +806,9 @@ function rung(level,up){
 function effects(flip){
   if(flip){quiet=!quiet;try{localStorage.setItem("climb-quiet",quiet?"1":"0");}catch{}if(bus)bus.gain.setTargetAtTime(quiet?0:.5,ear.currentTime,.02);if(!quiet)bell(7);}
   $("mute").innerHTML=`<kbd>Tab</kbd> ${tube==="failed"?"music couldn't load":`music is ${songs?"on":"off"}`}<br><kbd>Shift</kbd> <kbd>Tab</kbd> effects are ${quiet?"off":"on"}`+(songs&&tube!=="failed"?`<br><kbd>→</kbd> next song`:"")+"<br><kbd>←</kbd> his wardrobe";
-  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"?"":`<button data-do="tunes">Your own music</button>`)+(tube==="failed"?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"");
+  $("switches").innerHTML=(tube==="failed"?"":`<button data-do="music">Music is ${songs?"on":"off"}</button>`)+`<button data-do="effects">Effects are ${quiet?"off":"on"}</button>`+(songs&&tube!=="failed"?`<button data-do="next">Next song</button>`:"")+(tube==="failed"||app?"":`<button data-do="tunes">Your own music</button>`)+(tube==="failed"||app?"":`<button data-do="roam">${roam?"Plays on when you leave":"Pauses when you leave"}</button>`)+(installer?`<button data-do="install">Install the app</button>`:"");
   if(tube===null)$("tube").textContent=`Music starts with your first ${phone.matches?"tap":"key"}`;
-  $("deck").hidden=!songs||tube==="failed";fit();if(S.phase==="settings")games(S);
+  $("deck").hidden=!songs||tube==="failed"||!!app;fit();if(S.phase==="settings")games(S);
 }
 
 /* ---------- music: the game's YouTube playlist or his own, in YouTube's own player ---------- */
@@ -851,6 +854,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)deaf();stea
 const playing=()=>songs&&cued;
 function spin(){
   const at=()=>{try{return+localStorage.getItem("climb-song")||0;}catch{return 0;}};
+  if(app){tube=app.player(ear);cued=true;tube.playVideo();return effects();}
   tube="loading";
   window.onYouTubeIframeAPIReady=()=>{
     tube=new YT.Player("tube",{width:"100%",height:"200",playerVars:{autoplay:1,disablekb:1,playsinline:1,rel:0},events:{
@@ -884,7 +888,7 @@ function payout(amount){
   for(let i=0;i<many;i++){
     const m=document.createElement("i"),a=Math.random()*6.283,r=50+Math.random()*90,bx=x+Math.cos(a)*r,by=y+Math.sin(a)*r*.8,s=.6+Math.random()*.9;box.append(m);
     m.animate([{transform:`translate(${x}px,${y}px) scale(.2)`,opacity:0},{transform:`translate(${bx}px,${by}px) scale(${s})`,opacity:1,offset:.35,easing:"cubic-bezier(.6,0,.9,.6)"},{transform:`translate(${tx}px,${ty}px) scale(${s*.6})`,opacity:1}],{duration:900+Math.random()*250,delay:i*28,easing:"ease-out"}).onfinish=()=>{
-      m.remove();left--;purse=Math.min(S.gold,purse+amount/many);if(!left&&!V.act&&V.n===S.chain.length&&!box.querySelector("i"))purse=S.gold;count();
+      m.remove();left--;if(!i)app?.buzz();purse=Math.min(S.gold,purse+amount/many);if(!left&&!V.act&&V.n===S.chain.length&&!box.querySelector("i"))purse=S.gold;count();
       if(i%4===0)bell(24+CLIMB[(i/4)%5],0,.05,.35);
       $("gold").animate([{transform:"scale(1.14)"},{transform:"scale(1)"}],{duration:160});
     };
@@ -927,7 +931,10 @@ let picked="";const unpicked=s=>["title","check","after"].includes(s.phase)&&pic
 const SAY="Enter your positive statement",money=n=>"$"+n.toLocaleString("en-US"),spentPart=s=>1-wallet(s)/cash(s);
 const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 /* name, what it is now, how to change it */
-const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["Your own music",()=>!mine?"Paste a YouTube link":mine[0]==="v"?"Your video":"Your playlist",()=>tunes()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
+const shows=work=>async()=>{await work();if(S.phase==="settings")games(S);};
+const PREFS=app?[["Music",()=>songs?"On":"Off",()=>music()],["Daily reminder",()=>app.reminder(),shows(async()=>{if(!await app.remind())toast("Allow notifications for this app in your phone's settings",6000);})],["Vibrations",()=>app.shakes()?"On":"Off",shows(()=>app.shake())],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Privacy",()=>"Everything stays on this phone",()=>privacy()]]
+  :[["Music",()=>songs?"On":"Off",()=>music()],["Your own music",()=>!mine?"Paste a YouTube link":mine[0]==="v"?"Your video":"Your playlist",()=>tunes()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
+function privacy(){const box=$("sheet");box.setAttribute("aria-label","Privacy");box.innerHTML=`${app.privacy}<button class="shut" data-do="unlist" aria-label="Close">✕</button>`;if(!box.open)box.showModal();}
 /* the games, each with how far he is */
 const cards=s=>[["Gratitude streak",s.chain.length?`Carry on: ${times(s.chain.length,"statement","statements")} so far`:s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time"],
   ["Focus wheel",s.w?.no?`Carry on: ${s.w.spokes.length} of ${SPOKES} on the wheel`:wheelsToday(s)?`${times(wheelsToday(s),"wheel","wheels")} today, ${s.wheels.length} in all`:s.wheels.length?`No wheel yet today, ${s.wheels.length} in all`:"Turn one worry around, and stack the wheels"],
@@ -956,7 +963,7 @@ function streaks(s){
 }
 function games(s){
   const set=s.phase==="settings",at=set?s.row:s.menu,card=(n,title,line)=>`<button ${!set&&n>GAMES.length?'class="tool" ':""}data-do="play" data-n="${n}" aria-pressed="${at===n}"><b>${title}</b><span>${line}</span>${!set&&n<GAMES.length?figures(s,GAMES[n]):""}</button>`;
-  const all=(set?PREFS.map(([title,now])=>[title,now()]):[...cards(s),["Streaks",`${times(rowOf([...GAMES.flatMap(g=>daysOf(s,g)),...s.won],s.day).all,"day","days")} played${total(s)?`, ${lasts(total(s)).replace(/<.?em>/g,"")} in all`:""}. See the row of every game`],["Wardrobe","Dress him up with gold dust"],["Settings","Music, sounds and AI"]]).map(([title,line],n)=>card(n,title,line));$("games").innerHTML=(set?all:order(s).map(n=>all[n])).join("");
+  const all=(set?PREFS.map(([title,now])=>[title,now()]):[...cards(s),["Streaks",`${times(rowOf([...GAMES.flatMap(g=>daysOf(s,g)),...s.won],s.day).all,"day","days")} played${total(s)?`, ${lasts(total(s)).replace(/<.?em>/g,"")} in all`:""}. See the row of every game`],["Wardrobe","Dress him up with gold dust"],["Settings",app?"Music, sounds and a daily reminder":"Music, sounds and AI"]]).map(([title,line],n)=>card(n,title,line));$("games").innerHTML=(set?all:order(s).map(n=>all[n])).join("");
   if(!set&&!phone.matches)$("games").querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest"});
 }
 /* the cards stand in five columns on a computer. Up and down stay in the column, also around the end */
@@ -971,7 +978,7 @@ const LINED={
   script:{name:"Scripting",card:n=>n?`${times(n,"word","words")} on today's page`:"Speak a page of your dream life, as if it's real",aim:`Fill a page of ${PAGE} words`,tip:"You are the writer. Life plays what you write",said:"My dream life"},
   fall:{name:"Let it fall through",card:n=>n?`${times(n,"pendulum","pendulums")} fell through today`:"Name what pulls at you, and stop feeding it",aim:"Let 3 pendulums fall through",tip:"Don't fight it. Without your energy it has nothing",said:"Where your energy goes"},
   pages:{name:"Morning Pages",card:n=>n?`${times(n,"word","words")} let go today`:new Date().getHours()<12?"Good morning, start here":"Empty your head. The page isn't saved",aim:`Write a page of ${PAGE} words`,tip:"Write anything. Nobody reads it, and it flies away",said:"What you'd like today"},
-  board:{name:"Vision board",card:(n,all)=>all?`${times(all,"picture","pictures")} on your board`:"Say what you'd love and see it painted",aim:"Put 3 pictures on your board",tip:"Look at it often, as if it's already yours",said:"On your vision board"},
+  board:{name:"Vision board",card:(n,all)=>all?`${times(all,"picture","pictures")} on your board`:app?"Say what you'd love and put up its photo":"Say what you'd love and see it painted",aim:"Put 3 pictures on your board",tip:"Look at it often, as if it's already yours",said:"On your vision board"},
 };
 /* every screen of those games: what it asks, a note, what the button does, an example in the empty box */
 const LINE={
@@ -1001,8 +1008,8 @@ function placemat(s){
 /* on a phone: as many notes as fit beside him, the rest behind "+N more". One note opens as a card, the headings open both lists */
 function notes(s){
   const box=$("mat"),card=$("card"),sheet=$("sheet"),on=phone.matches&&s.phase==="mat",open=onMat(s),it=on&&open[s.spot-1],seen=phone.matches&&s.phase==="board"&&onBoard(s)[s.spot-1];
-  card.hidden=!it&&!seen;document.body.dataset.look=!!seen;card.innerHTML=seen?`${pics.has(seen.pic)?"":`<img src="/api/picture/${seen.pic}" alt="">`}<p>${plain(seen.t)}</p>${pics.get(seen.pic)==="no"?'<button class="main" data-do="develop">Paint it</button>':""}<button data-do="did">Take it down</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:it?`<p>${plain(it.t)}</p><button class="main" data-do="did">I did it</button><button data-do="act">Hand it to the Universe</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
-  if(!on){if(sheet.open&&s.phase!=="script")sheet.close();return;}
+  card.hidden=!it&&!seen;document.body.dataset.look=!!seen;card.innerHTML=seen?`${pics.has(seen.pic)?"":`<img src="${picture(seen.pic)}" alt="">`}<p>${plain(seen.t)}</p>${pics.get(seen.pic)==="no"?'<button class="main" data-do="develop">${app?"Add a photo":"Paint it"}</button>':""}<button data-do="did">Take it down</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:it?`<p>${plain(it.t)}</p><button class="main" data-do="did">I did it</button><button data-do="act">Hand it to the Universe</button><button class="shut" data-do="esc" aria-label="Close">✕</button>`:"";
+  if(!on){if(sheet.open&&!["script","settings"].includes(s.phase))sheet.close();return;}
   const mine=by=>by==="me"?[...open.map((m,k)=>({...m,k:k+1})),...crossed(s)]:given(s);
   const side=(by,title,none)=>{const all=mine(by),few=all.slice(0,6);return`<section aria-label="${title}" data-all="${all.length}"><h2><button data-do="list">${title}</button></h2>${few.map(m=>!m.k?`<button class="note${m.by==="me"?" done":""}" data-do="list" data-at="${m.i}"><span>${plain(m.t)}</span></button>`:`<button class="note" data-do="spot" data-k="${m.k}" data-at="${m.i}" aria-pressed="${s.spot===m.k}"><span>${plain(m.t)}</span></button>`).join("")||`<span class="none">${none}</span>`}<button class="more" data-do="list" hidden></button></section>`;};
   box.innerHTML=side("me","Me, today","Keep this side short")+side("universe","The Universe","Everything you type goes here");
@@ -1014,22 +1021,25 @@ function notes(s){
   sheet.setAttribute("aria-label","Your placemat");sheet.innerHTML=list("universe","The Universe")+list("me","Me, today")+`<button class="shut" data-do="unlist" aria-label="Close">✕</button>`;
 }
 /* the vision board. A picture is painted by the game's own server and kept there, the save only knows its number. pics says which one is being painted ("busy") or has none ("no"). Every tile is made once, so a picture never flickers */
-const pics=new Map(),tiles=new Map(),NOPIC={you:"That's your 20 pictures for today. The wish hangs there, paint it tomorrow",all:"All of today's free pictures are used up. The wish hangs there, paint it tomorrow",out:"You're signed out. Reload the page to sign in, nothing is lost",words:"The painter can't paint those words. Try others",off:"Pictures only work in the online game. Your wish hangs there anyway",failed:"The picture didn't work. Pick it and try again"};
+const pics=new Map(),tiles=new Map(),NOPIC={you:"That's your 20 pictures for today. The wish hangs there, paint it tomorrow",all:"All of today's free pictures are used up. The wish hangs there, paint it tomorrow",out:"You're signed out. Reload the page to sign in, nothing is lost",words:"The painter can't paint those words. Try others",off:"Pictures only work in the online game. Your wish hangs there anyway",failed:app?"That photo didn't work. Try another one":"The picture didn't work. Pick it and try again",none:"Your wish hangs there. Tap it to add a photo"};
+const picture=id=>app?app.photo(id):`/api/picture/${id}`;
 function wall(s){
   const box=$("board"),list=onBoard(s),newest=box.firstElementChild;box.hidden=s.phase!=="board"||phone.matches&&!list.length;if(box.hidden)return;
   const all=list.map((p,i)=>{
     let el=tiles.get(p.pic);if(!el){el=document.createElement("button");el.innerHTML="<i></i><span></span>";el.lastChild.textContent=p.t;el.dataset.do="spot";tiles.set(p.pic,el);}
     const is=pics.get(p.pic)??"",frame=el.firstChild;el.dataset.k=i+1;el.setAttribute("aria-pressed",s.spot===i+1);el.className=`${!phone.matches&&i===Math.max(0,s.spot-1)?"big ":""}${is}`;
-    if(is)frame.textContent=is==="busy"?"Painting...":"No picture yet";
-    else if(!frame.querySelector("img")){const img=new Image();img.loading="lazy";img.alt="";img.onerror=()=>{if(pics.has(p.pic))return;pics.set(p.pic,"no");if(S.phase==="board")paint();};img.src=`/api/picture/${p.pic}`;frame.replaceChildren(img);}
+    if(is)frame.textContent=is==="busy"?app?"Your photo...":"Painting...":"No picture yet";
+    else if(!frame.querySelector("img")){const img=new Image();img.loading="lazy";img.alt="";img.onerror=()=>{if(pics.has(p.pic))return;pics.set(p.pic,"no");if(S.phase==="board")paint();};img.src=picture(p.pic);frame.replaceChildren(img);}
     return el;});
-  if(!all.length)box.innerHTML='<p class="none">Your board is empty. Say what you\'d love, and an online painter makes a picture of it</p>';
+  if(!all.length)box.innerHTML=`<p class="none">Your board is empty. Say what you'd love, ${app?"and choose a photo of it":"and an online painter makes a picture of it"}</p>`;
   else if(all.length!==box.children.length||all.some((el,i)=>el!==box.children[i]))box.replaceChildren(...all);
   if(s.spot)all[s.spot-1]?.scrollIntoView({block:"nearest",inline:"nearest"});else if(box.firstElementChild!==newest)box.scrollTo(0,0);
 }
 async function develop(p){
   if(!p||pics.get(p.pic)==="busy")return;pics.set(p.pic,"busy");paint();let why="failed";
-  try{const r=await fetch(`/api/picture/${p.pic}`,{method:"PUT",body:JSON.stringify({words:p.t}),redirect:"manual",signal:AbortSignal.timeout(45e3),headers:{"content-type":"application/json","x-game":"2","x-requested-with":"XMLHttpRequest"}});
+  /* his phone only opens the photos right after his tap, so nothing may be waited for before this */
+  if(app)why=await app.shoot(p.pic).catch(()=>"failed");
+  else try{const r=await fetch(`/api/picture/${p.pic}`,{method:"PUT",body:JSON.stringify({words:p.t}),redirect:"manual",signal:AbortSignal.timeout(45e3),headers:{"content-type":"application/json","x-game":"2","x-requested-with":"XMLHttpRequest"}});
     why=r.status===200?"":r.type==="opaqueredirect"||r.status===401?"out":r.status===429?(await r.json()).error:r.status===422?"words":[204,404,405,501].includes(r.status)?"off":"failed";
   }catch{}
   if(why)pics.set(p.pic,"no");else pics.delete(p.pic);
@@ -1154,7 +1164,7 @@ function paint(){
   desked="";tools();trip(s);said(s);layout(true);focus();
 }
 /* an empty box offers the microphone, a filled one what to do with it */
-let hint="";const hears=!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
+let hint="";const hears=app?app.hears:!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
 function tools(){
   const box=$("thought"),full=!!box.value.trim(),b=$("mic");
   const price=S.phase==="price";$("me").hidden=!!mic||(price?full:!full||S.phase!=="mat");$("me").textContent=price?`All ${money(wallet(S))}`:"I'll do it";b.hidden=!hears||price||full&&!mic;b.disabled=!!mic?.writing;b.setAttribute("aria-pressed",!!mic&&!mic.writing);b.setAttribute("aria-label",mic?"Stop and write it down":"Dictate");
@@ -1189,7 +1199,7 @@ const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`
 function readPage(){deaf();const box=$("sheet");box.setAttribute("aria-label","My dream life");box.innerHTML=`<h2>My dream life</h2>${paged(S).today.map(p=>`<p>${plain(p.t)}</p>`).join("")}<button class="shut" data-do="unlist" aria-label="Close">✕</button>`;$("long").blur();box.showModal();}
 /* what he hasn't added yet is kept too, also when the page is closed */
 /* the morning page only waits in this tab until he lets it go, so a reload doesn't cost him a page. It never goes into a save */
-const DRAFT={long:[()=>localStorage,"climb-page"],free:[()=>sessionStorage,"climb-free"]},jotDown=box=>{const[store,key]=DRAFT[box.id];try{if(box.value)store().setItem(key,box.value);else store().removeItem(key);}catch{}};
+const DRAFT={long:[()=>localStorage,"climb-page"],free:[()=>sessionStorage,"climb-free"]},jotDown=box=>{const[store,key]=DRAFT[box.id];try{if(box.value)store().setItem(key,box.value);else store().removeItem(key);}catch{}app?.keep();};
 for(const id in DRAFT){const box=$(id),[store,key]=DRAFT[id];try{box.value=store().getItem(key)??"";}catch{}box.addEventListener("input",()=>{V.tap=1;jotDown(box);tools();});}
 let shown="",draft="";
 function focus(){const same=shown===S.phase;shown=S.phase;if(phone.matches&&(same||!writes(S)||paging(S)))return;const t=writes(S)?pen():list;if(document.activeElement!==t)t.focus({preventScroll:true});}
@@ -1404,8 +1414,9 @@ addEventListener("keyup",e=>{if(e.key==="Enter")swear(false);});
 addEventListener("contextmenu",e=>{if(e.target.closest("[data-do=vow]"))e.preventDefault();});
 /* ---------- dictation: he taps, speaks and taps again. The game's own server has the words written down, and he still sends them himself ---------- */
 const LONGEST=30e3,UNHEARD="I didn't hear anything. Tap the microphone and try again",MUTE="Dictation isn't working right now. Please type it";
-function deaf(){const m=mic;if(!m)return;if(m.long)return hush();mic=null;clearTimeout(m.timer);m.gone.abort();if(m.rec?.state==="recording")m.rec.stop();m.stream?.getTracks().forEach(t=>t.stop());steady();tools();}
+function deaf(){const m=mic;if(!m)return;if(app){rest(m);return app.hush();}if(m.long)return hush();mic=null;clearTimeout(m.timer);m.gone.abort();if(m.rec?.state==="recording")m.rec.stop();m.stream?.getTracks().forEach(t=>t.stop());steady();tools();}
 async function dictate(){
+  if(app)return listen();
   if(paging(S))return tell();
   if(mic){if(mic.rec?.state==="recording")mic.rec.stop();else if(!mic.rec)deaf();return;}
   const m=mic={phase:S.phase,gone:new AbortController()},fail=t=>{if(mic===m){deaf();toast(t,5000);}};steady();tools();
@@ -1417,11 +1428,27 @@ async function dictate(){
     await over;if(mic!==m)return;
     clearTimeout(m.timer);stream.getTracks().forEach(t=>t.stop());m.writing=true;m.timer=setTimeout(()=>m.gone.abort(),35e3);tools();
     const said=(await heard(new Blob(parts,{type:rec.mimeType}),m.gone.signal)).replace(/([^.])\.$/,"$1");if(mic!==m)return;if(!said)return fail(UNHEARD);
-    deaf();const box=$("thought"),all=`${box.value.trim()} ${said}`.trim(),most=box.maxLength;
-    box.value=all.length>most?all.slice(0,most+1).replace(/\s+\S*$/,"").slice(0,most):all;if(all.length>most)toast("That was long, so I kept the first part",5000);V.tap=1;tools();
+    deaf();putDown(said);
   }catch(e){
     if(mic!==m)return;console.info(`dictation: ${e.name}, ${e.message}`);if(e.name==="SignedOut"){deaf();return toast("You're signed out. Reload the page to sign in, nothing is lost",9000,true);}
     fail(e.name==="Busy"?"Too many at once. Wait a moment and try again":e.name==="NotAllowedError"?"Allow the microphone for this page, then tap it again":e.name==="NotFoundError"?"I can't find a microphone":navigator.onLine?MUTE:"Dictation needs the internet");}
+}
+function putDown(said){
+  const box=$("thought"),all=`${box.value.trim()} ${said}`.trim(),most=box.maxLength;
+  box.value=all.length>most?all.slice(0,most+1).replace(/\s+\S*$/,"").slice(0,most):all;if(all.length>most)toast("That was long, so I kept the first part",5000);V.tap=1;tools();
+}
+function putOn(box,text){spoke=true;box.value=`${box.value.trimEnd()} ${text}`.trim();box.scrollTop=box.scrollHeight;jotDown(box);V.tap=1;}
+/* in the app the phone itself writes down what he says, one part after every breath. A short line ends with the first one. What he said for a page still lands there after he left it */
+const HARK={Denied:"Allow the microphone and speech recognition for this app in your phone's settings",Language:"Your phone is still getting ready to write down your language. Try again in a few minutes"};
+function rest(m){if(mic!==m)return;mic=null;clearInterval(m.timer);m.lock?.release();steady();tools();}
+async function listen(){
+  if(mic){if(!mic.rec)return deaf();mic.writing=!mic.long;app.hush();return tools();}
+  const box=pen(),m=mic={phase:S.phase,long:paging(S)};let why="";spoke=false;steady();tools();
+  const ready=()=>{if(mic!==m)return app.hush();m.rec={};m.since=performance.now();if(m.long)m.timer=setInterval(()=>performance.now()-m.since>TALK?app.hush():tools(),250);tools();};
+  const say=text=>{if(m.long)putOn(box,text);else if(mic===m){spoke=true;putDown(text.replace(/([^.])\.$/,"$1"));}};
+  if(m.long)navigator.wakeLock?.request("screen").then(l=>{if(mic===m)m.lock=l;else l.release();},()=>{});
+  try{await app.hear({long:m.long,ready,say});}catch(e){why=e.message;console.info(`dictation: ${why}`);}
+  if(mic!==m)return;rest(m);wake();if(why||!spoke)toast(why?HARK[why]??MUTE:UNHEARD,5000);
 }
 /* one recording to the game's server and its words back */
 const refused=name=>Object.assign(new Error(name),{name});
@@ -1469,7 +1496,7 @@ async function write(p){
 function pour(box){
   /* only a part that failed again although the way was free is given up */
   const gone=p=>p.text===undefined&&!p.busy&&p.again&&p.why!=="SignedOut"&&navigator.onLine,its=()=>tape.filter(p=>p.box===box),lost=its().some(gone);if(lost)tape=tape.filter(p=>p.box!==box||!gone(p));
-  for(let p;(p=its()[0])&&p.text!==undefined;){const{text}=p;tape=tape.filter(o=>o!==p);if(!text)continue;spoke=true;box.value=`${box.value.trimEnd()} ${text}`.trim();box.scrollTop=box.scrollHeight;jotDown(box);V.tap=1;}
+  for(let p;(p=its()[0])&&p.text!==undefined;){const{text}=p;tape=tape.filter(o=>o!==p);if(!text)continue;putOn(box,text);}
   if(!mic&&!its().some(p=>p.busy)){
     const why=its().find(p=>p.why)?.why;
     if(lost)toast("One part got lost. Please say it again",6000,true);
@@ -1535,6 +1562,9 @@ addEventListener("keydown",e=>{
 });
 $("thought").addEventListener("input",()=>{V.tap=1;tools();});
 const watch=new ResizeObserver(()=>layout());for(const id of ["stage","dock","log"])watch.observe($(id));
+/* Android's back button. Says whether there was a step back in the game */
+app?.back(()=>{const over=document.querySelector("dialog[open]");if(over)over.close();else if(opened())turn(false);else if(S.phase==="home")return false;else send({type:"esc"});return true;});
+app?.sweep(onBoard(S).map(p=>p.pic));
 addEventListener("focus",focus);addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME"){window.focus();focus();}},150));addEventListener("pointerup",()=>setTimeout(focus));addEventListener("resize",()=>{trip(S);fit();});
 
 /* ---------- motion: one leap per statement ---------- */

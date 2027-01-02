@@ -1,0 +1,26 @@
+{
+  "name": "gratitude-streak-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1",
+    "@capacitor/preferences": "9.0.3",
+    "own-speech": "file:./speech"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@fontsource/averia-sans-libre": "6.0.0",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

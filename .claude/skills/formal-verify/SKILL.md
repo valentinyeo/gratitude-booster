@@ -38,6 +38,8 @@ It then breaks the rules in many ways on purpose (the `breaks` list) and confirm
 
 It does not cover drawing, timing or saved progress. The verify skill covers those.
 
+The phone app (`app/`) is built from the same page, so it plays by the same rules. What `window.App` does there (the copy of the save, listening, photos, music, the reminder) is outside the rules and is checked by `app/check.mjs`.
+
 1. Change the rules in `site/index.html`.
 2. Update the assertions if the intended rules changed.
 3. Push. The nineteen `rules` jobs in `.github/workflows/play.yml` run the check, 0/18 with the real rules and the others each with an eighteenth of the deliberate breaks. All nineteen must be green. A new break is often caught by a check that runs earlier than the one it was written for (`seenIn` in `explore` shows the order). That is fine: name that message in the break too.

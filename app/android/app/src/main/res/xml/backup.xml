@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android up to 11: the save and the photos, not the web view's own files -->
+<full-backup-content>
+    <include domain="sharedpref" path="CapacitorStorage.xml" />
+    <include domain="file" path="photos/" />
+</full-backup-content>
