@@ -7,8 +7,8 @@
 **Category**: Health & Fitness, second Lifestyle
 **Price**: free, no purchases, no ads
 **Privacy answers**: no data collected (both stores)
-**Age**: everyone. No chat, no links out, no web
-**Support and privacy address**: the public page in `store/web`
+**Age**: everyone. No chat, no web inside the app. One link, to the privacy page
+**Support and privacy address**: https://gratitude-streak.pages.dev (made from `store/web`)
 
 ## Long text
 

@@ -25,7 +25,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         var all: String { [before, text].filter { !$0.isEmpty }.joined(separator: " ") }
     }
 
-    private let breath = 1.8, patience = 9.0, goodbye = 3.0, silentParts = 7
+    private let breath = 1.8, patience = 9.0, goodbye = 3.0, minute = 60.0
     private let gate = NSLock()
     private var feed: SFSpeechAudioBufferRecognitionRequest?
     private var recognizer: SFSpeechRecognizer?
@@ -36,7 +36,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     private var starting = false
     private var cancelled = false
     private var misses = 0
-    private var silent = 0
+    private var spoke = Date()
     private var quiet: Timer?
 
     private func own() -> SFSpeechRecognizer? {
@@ -94,7 +94,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         self.recognizer = recognizer
         self.long = long
         misses = 0
-        silent = 0
+        spoke = Date()
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
         try session.setActive(true, options: .notifyOthersOnDeactivation)
@@ -131,7 +131,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
                 if text.count < part.text.count / 2, text.split(separator: " ").first != part.text.split(separator: " ").first {
                     part.before = part.all
                 }
-                if !text.isEmpty { part.text = text }
+                if !text.isEmpty { part.text = text; self.spoke = Date() }
                 if result.isFinal { return self.complete(part) }
                 if !part.ended { self.wait(part, self.breath) }
             } else if error != nil {
@@ -141,13 +141,14 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         wait(part, patience)
     }
 
+    private var goesOn: Bool { long && Date().timeIntervalSince(spoke) < minute }
+
     /// Nothing new for a while: this part is over. In a long talk the next one is already listening, until he says nothing for about a minute.
     private func wait(_ part: Part, _ time: TimeInterval) {
         quiet?.invalidate()
         quiet = Timer.scheduledTimer(withTimeInterval: time, repeats: false) { [weak self] _ in
             guard let self, self.listening, !part.ended else { return }
-            self.silent = part.all.isEmpty ? self.silent + 1 : 0
-            if self.long, self.silent < self.silentParts { self.end(part); self.begin() } else { self.finish() }
+            if self.goesOn { self.end(part); self.begin() } else { self.finish() }
         }
     }
 
@@ -171,7 +172,7 @@ public class OwnSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         if listening, cut {
             if misses > 2 { return fail() }
-            if long { return begin() }
+            if goesOn { return begin() }
             finish()
         }
         over()

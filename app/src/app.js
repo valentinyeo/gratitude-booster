@@ -14,15 +14,16 @@ const Speech = registerPlugin("OwnSpeech");
    The game keeps its save in the web view, which the phone may empty when it runs out of room, and which can lose the last moments when the app is closed hard. So a copy goes into the app's own store. Both carry the time of the copy, and the newer one wins at the start */
 const COPY = "game", STAMP = "climb-kept", PAGE = "climb-free";
 const mine = (k) => k.startsWith("climb-") && k !== STAMP;
-let timer = 0;
+let timer = 0, copied = 0;
 async function copy() {
-  clearTimeout(timer); timer = 0;
+  clearTimeout(timer); timer = 0; copied = Date.now();
   const at = Math.max(Date.now(), +(localStorage.getItem(STAMP) ?? 0) + 1);
   const local = Object.fromEntries(Object.keys(localStorage).filter(mine).map((k) => [k, localStorage.getItem(k)]));
   localStorage.setItem(STAMP, at);
   await Preferences.set({ key: COPY, value: JSON.stringify({ at, local, page: sessionStorage.getItem(PAGE) ?? "" }) });
 }
-const keep = () => { timer ||= setTimeout(() => copy().catch(console.info), 400); };
+/* right away, and while he types at most every 400 ms */
+const keep = () => { timer ||= setTimeout(() => copy().catch(console.info), Math.max(0, Math.min(400, copied + 400 - Date.now()))); };
 async function restore() {
   const { value } = await Preferences.get({ key: COPY });
   if (!value) return;
@@ -36,8 +37,8 @@ async function restore() {
   if (page && sessionStorage.getItem(PAGE) === null) sessionStorage.setItem(PAGE, page);
 }
 await restore().catch(console.info);
-/* after the game's own listener, which may still save */
-document.addEventListener("visibilitychange", () => { if (document.hidden) setTimeout(() => copy().catch(console.info)); });
+/* on the window, so it comes after the game's own listener, which may still save, and without waiting for a timer the phone may no longer run */
+addEventListener("visibilitychange", () => { if (document.hidden) copy().catch(console.info); });
 
 const flag = (key) => ({ get on() { return localStorage.getItem(key) !== "0"; }, flip() { localStorage.setItem(key, this.on ? "0" : "1"); keep(); } });
 
@@ -111,14 +112,16 @@ async function remind() {
 /* a new phone gets the save back from a backup, but neither the reminder nor the permission for it. It only says it is on when it will really come */
 if (hour()) {
   const { display } = await LocalNotifications.checkPermissions().catch(() => ({}));
-  if (display === "granted") plan().catch(console.info); else { localStorage.setItem(WHEN, 0); keep(); }
+  if (display !== "granted") { localStorage.setItem(WHEN, 0); keep(); }
+  plan().catch(console.info);
 }
 
 /* ---------- vibrations ---------- */
 const shaking = flag("climb-shake"), buzz = () => { if (shaking.on) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); };
 
 window.App = {
-  keep, hears, hear, hush, shoot, sweep, privacy, player, remind, buzz,
+  keep, hears, hear, hush, shoot, sweep, privacy, remind, buzz,
+  player: (ear) => player(ear, keep),
   photo: (id) => `${folder}/${id}.jpg`,
   reminder: () => HOURS[hour()] ?? "Off",
   shakes: () => shaking.on,

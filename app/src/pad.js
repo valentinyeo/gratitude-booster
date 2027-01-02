@@ -6,7 +6,7 @@ const PIECES = [
   { root: 123.47, chords: [[0, 7, 11, 16], [-7, 5, 12, 16], [0, 7, 14, 19], [-5, 2, 11, 14]] },
 ];
 const BAR = 9, BELLS = [12, 14, 16, 19, 21, 24], LOUD = .16;
-export function player(ear) {
+export function player(ear, keep) {
   const out = ear.createGain(), warm = ear.createBiquadFilter(), echo = ear.createDelay(2), again = ear.createGain();
   out.gain.value = 0; warm.type = "lowpass"; warm.frequency.value = 1100; echo.delayTime.value = .74; again.gain.value = .42;
   warm.connect(out); warm.connect(echo); echo.connect(again); again.connect(echo); again.connect(out); out.connect(ear.destination);
@@ -29,7 +29,7 @@ export function player(ear) {
   return {
     playVideo() { if (timer) return; ahead(); timer = setInterval(ahead, 1000); fade(LOUD, .9); },
     pauseVideo() { clearInterval(timer); timer = 0; fade(0, .12); },
-    nextVideo() { piece = (piece + 1) % PIECES.length; bar = 0; next = 0; try { localStorage.setItem("climb-song", piece); } catch {} if (timer) ahead(); else this.playVideo(); },
+    nextVideo() { piece = (piece + 1) % PIECES.length; bar = 0; next = 0; try { localStorage.setItem("climb-song", piece); } catch {} keep(); if (timer) ahead(); else this.playVideo(); },
     getPlayerState: () => timer ? 1 : 2,
     getPlaylist: () => PIECES,
   };

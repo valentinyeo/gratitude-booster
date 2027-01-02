@@ -74,7 +74,8 @@ jobs:
           profile: pixel_7
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # the other kind of software graphics, swiftshader_indirect, crashes the emulator when a 3D world is drawn
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: app
           script: sh phone.sh android
       - uses: actions/upload-artifact@v4

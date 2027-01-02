@@ -32,7 +32,7 @@ const phone = () => {
     Haptics: { impact: () => { asked.push(["buzz"]); } },
     LocalNotifications: {
       requestPermissions: () => ({ display: window.silent ? "denied" : "granted" }), checkPermissions: () => ({ display: localStorage.getItem("test-new-phone") ? "prompt" : "granted" }),
-      cancel: () => {}, schedule: (o) => { asked.push(["remind", o.notifications[0].schedule.on.hour]); },
+      cancel: () => { asked.push(["cancel"]); }, schedule: (o) => { asked.push(["remind", o.notifications[0].schedule.on.hour]); },
     },
   };
   window.Capacitor = {
@@ -139,6 +139,7 @@ const scenes = {
     await g.reload();
     await menu();
     assert.equal(await row(1), "Daily reminder: off", "a new phone never allowed it, so it doesn't say it is on");
+    assert.deepEqual([(await g.asked("cancel")).length, (await g.asked("remind")).length], [1, 0], "and one that was set before is taken back");
     await g.page.evaluate(() => { window.silent = true; });
     await g.tap("#switches [data-n='1']");
     assert.match(await g.text("#toast"), /Allow notifications/);

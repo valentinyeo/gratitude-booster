@@ -5,9 +5,9 @@ set -eu
 mkdir -p shots
 app=net.yeoux.gratitudestreak
 if [ "$1" = android ]; then
-  # A machine without a graphics card freezes on a big screen, so it gets the same one with a quarter of the dots
   adb() { timeout -k 5 90 "$ANDROID_HOME/platform-tools/adb" "$@"; }
-  adb shell wm size 540x1200; adb shell wm density 210; sleep 5
+  # A note that the phone's own home screen is slow would catch the taps
+  adb shell settings put global hide_error_dialogs 1
   # Android counts in pixels, this script in points
   size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
   dense=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
@@ -16,7 +16,8 @@ if [ "$1" = android ]; then
   begin() { adb shell am start -W -n $app/.MainActivity; }
   stop() { adb shell am force-stop $app; }
   tap() { adb shell input tap $(($1 * dense / 160)) $(($2 * dense / 160)); }
-  say() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; }
+  # Word by word: this slow machine drops the end of a whole sentence
+  say() { for word in $1; do adb shell input text "$word"; sleep 2; adb shell input keyevent 62; sleep 1; done; }
   enter() { adb shell input keyevent 66; }
   look() { adb exec-out screencap -p > "shots/$1.png"; }
   alive() { adb shell pidof $app > /dev/null; }
@@ -39,14 +40,14 @@ fi
 # The simulator has no graphics card here, so some taps take minutes
 step() { sleep "$2"; look "$1"; alive || { echo "the app is gone at $1"; exit 1; }; echo "$1"; }
 
-begin; step 1-home 25
-tap 100 280; step 2-feeling 6
+begin; step 1-home 40
+tap 100 280; step 2-feeling 20
 # The first arrow only shows where he is, the next ones move
 keys=$((high - foot - 33))
-tap 51 $keys; sleep 1; tap 51 $keys; sleep 1; tap 51 $keys; step 3-picked 3
-tap $((wide * 7 / 10)) $keys; step 4-climb 5
-tap 120 $((high - foot - 22)); step 5-keyboard 4
-say "warm tea in the morning"; step 6-typed 2
+tap 51 $keys; sleep 3; tap 51 $keys; sleep 3; tap 51 $keys; step 3-picked 8
+tap $((wide * 7 / 10)) $keys; step 4-climb 12
+tap 120 $((high - foot - 22)); step 5-keyboard 8
+say "warm tea in the morning"; step 6-typed 6
 enter; step 7-leapt 8
 stop; sleep 2
 begin; step 8-again 20
