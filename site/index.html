@@ -401,7 +401,7 @@ const depth=s=>s.felt.some(f=>f.g)&&s.level<=EDGE?EDGE+1-s.level:0,inside=s=>dep
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const before=day=>new Date(Date.parse(day+"T12:00Z")-864e5).toISOString().slice(0,10),gift=days=>DUST*(15+5*Math.min(days,7));
 const streak=s=>s.played===s.day||s.played===before(s.day)?s.days:0;
-/* focus wheel: s.w is the wheel he is on, s.wheels the finished tower. The next question always follows from what the wheel still lacks */
+/* focus wheel: s.w is the wheel he is on, s.wheels every wheel he ever finished. The game only shows today's, a new tower every day, and the card of the game counts them all. The next question always follows from what the wheel still lacks */
 const SPOKES=12,wheelsToday=s=>s.wheels.filter(w=>w.day===s.day).length;
 /* a wheel gets its own random number with its worry, so two devices never take one wheel for another. Wheels from before that have none and count as 0 */
 const blank={no:"",from:0,want:"",spokes:[],peak:0},number=()=>1+Math.floor(Math.random()*2**52);
@@ -895,7 +895,7 @@ const times=(n,one,many)=>`${n} ${n===1?one:many}`;
 const PREFS=[["Music",()=>songs?"On":"Off",()=>music()],["Your own music",()=>!mine?"Paste a YouTube link":mine[0]==="v"?"Your video":"Your playlist",()=>tunes()],["When you leave this tab",()=>roam?"Music keeps playing":"Music pauses",()=>roaming()],["Sound effects",()=>quiet?"Off":"On",()=>effects(true)],["Brighter words (AI)",()=>COACH[coach]??coach,()=>coaching()]];
 /* the ten games, each with how far he is */
 const cards=s=>[["Gratitude streak",s.chain.length?`Carry on: ${times(s.chain.length,"statement","statements")} so far`:s.best?`Climb to the vortex. Longest chain ${s.best}`:"Climb to the vortex, one good thing at a time"],
-  ["Focus wheel",s.w?.no?`Carry on: ${s.w.spokes.length} of ${SPOKES} on the wheel`:s.wheels.length?`${times(s.wheels.length,"wheel","wheels")} in your tower`:"Turn one worry around, and stack the wheels"],
+  ["Focus wheel",s.w?.no?`Carry on: ${s.w.spokes.length} of ${SPOKES} on the wheel`:wheelsToday(s)?`${times(wheelsToday(s),"wheel","wheels")} today, ${s.wheels.length} in all`:s.wheels.length?`No wheel yet today, ${s.wheels.length} in all`:"Turn one worry around, and stack the wheels"],
   ["Placemat",handed(s)?`${times(handed(s),"thing","things")} handed over today`:"A new one every day. Hand it all over"],
   ["Prosperity game",!wallet(s)?`All spent. ${money(cash(s)+CASH)} tomorrow`:bag(s).length?`${money(wallet(s))} left to spend today`:`${money(cash(s))} to spend today. Buy what you love`],
   ...Object.keys(GOAL).map(g=>{const{all,size}=jots(s,g);return[LINED[g].name,LINED[g].card(size,all.length)];})];
@@ -903,7 +903,7 @@ const MADE={nice:["wish","wishes"],better:["better thought","better thoughts"],b
 /* everything he ever made in a game, in one line */
 function record(s,g){
   if(g==="climb"){const n=spoken(s).filter(p=>!p.g&&p.want===undefined).length;return`${times(n,"statement","statements")} in all${s.chain.length?`, longest chain ${s.best}`:""}`;}
-  if(g==="wheel"){const up=Math.max(0,...s.wheels.map(w=>w.from-w.to));return[s.w?.no&&`${times(s.wheels.length,"wheel","wheels")} finished`,up&&`Best lift: up ${up}`].filter(Boolean).join(". ");}
+  if(g==="wheel"){const up=Math.max(0,...s.wheels.map(w=>w.from-w.to));return[s.w?.no&&`${times(s.wheels.length,"wheel","wheels")} in all`,up&&`Best lift: up ${up}`].filter(Boolean).join(". ");}
   if(g==="mat")return`${s.mat.filter(m=>m.on).length} handed over, ${didIt(s)} done yourself`;
   if(g==="rich")return`${money(s.buys.reduce((n,b)=>n+b.cost,0))} spent on ${times(s.buys.length,"thing","things")}`;
   return`${times(amount(s.past.filter(p=>p.g===g),g),...MADE[g])} in all`;
@@ -1023,7 +1023,7 @@ const WHEEL_ASK={
   want:s=>["So what do you want instead? It goes in the middle",`Not this: ${s.w.no}`],
   spoke:s=>[SAY,phone.matches?`In the middle: ${s.w.want}`:"",[["↓"],s.w.spokes.length?"that one didn't stick":"change the middle"]],
   after:(s,full)=>{const up=s.w.from-s.sel;if(unpicked(s))return[`The wheel is full. How does it feel now? ${PICK()}`,`You started at ${name(s.w.from)}.`,[["↑","↓"],"pick a feeling"]];return[`The wheel is full. How does it feel now? ${full}`,up>0?`Up ${up} from ${name(s.w.from)}.`:up?"Lower is fine too. The wheel still counts.":"Same place is fine. The wheel still counts.",[["↑","↓"],"choose"],[["Enter"],"stack it"]];},
-  stacked:s=>{const w=s.wheels.at(-1),up=w.from-w.to;return[`${name(w.from)} to ${name(w.to)}${up>0?`, up ${up}`:""}. ${times(s.wheels.length,"wheel","wheels")} in your tower`,w.want,[["Enter"],"another wheel"]];},
+  stacked:s=>{const w=s.wheels.at(-1),up=w.from-w.to;return[`${name(w.from)} to ${name(w.to)}${up>0?`, up ${up}`:""}. ${times(wheelsToday(s),"wheel","wheels")} today`,w.want,[["Enter"],"another wheel"]];},
 };
 const DO={"↑":["Up","up"],"↓":["Down","down"],"←":["Back one","left"],"→":["Next one","right"],Enter:["","enter"],Esc:["","esc"],"Ctrl Enter":["","keep"],N:["","over"],R:["","read"]};
 /* keys to press on a computer, buttons to tap on a phone */
@@ -1071,7 +1071,7 @@ function paint(){
   const deep=depth(s),climbPay=deep?`Next pays ${deep}`:"Next pays 1";
   $("gate").textContent=deep?`In the vortex. ${deep} dust each`:s.level<=EDGE&&ph(s)!=="title"?"Check in to enter the vortex":"The vortex starts at Contentment";
   const done=n&&["checkin","finish"].includes(s.phase)&&n%CHECK===0?CHECK:n%CHECK,count=lined(s)?jots(s,lined(s)).n:0;
-  $("pips").innerHTML=s.phase==="check"?"":s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${coins(s.gold)} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s)+(covers(s)&&!phone.matches?`<b class="dusty">${coins(s.gold)} gold dust</b>`:""):s.phase==="mat"?`<span style="margin:0">${phone.matches?"":`${handed(s)} handed over today. `}${reach(s,HANDS-handed(s)%HANDS)}</span>`:lined(s)?`<span style="margin:0">${phone.matches?"":`${count} today. `}${reach(s,GOAL[lined(s)]-count%GOAL[lined(s)])}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. ${depth(s)?reach(s):phone.matches?"":"Spend it all, then check in"}`:`You spent ${money(bag(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}. ${spun(s)<s.w.peak?"This spot was already paid":reach(s,SPOKES-spun(s))}`:`<span style="margin:0">`}${s.phase==="stacked"?`Wheel ${wheelsToday(s)} today. The next one pays ${coins(WHEEL_PAY)}`:s.phase==="spoke"?"":`A full wheel pays ${coins(WHEEL_PAY)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>${climbPay}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?s.played===s.day?`. Come back tomorrow for ${coins(gift(s.days+1))} dust`:". Today's mission is still open":""}${typing?`, check-in in ${CHECK-done}. ${climbPay}`:""}</span>`);
+  $("pips").innerHTML=s.phase==="check"?"":s.phase==="shop"?`Wardrobe, ${s.pick+1} of ${WARDROBE.length}. You have ${coins(s.gold)} gold dust`:s.phase==="title"||ph(s)==="home"&&s.phase!=="shop"?week(s)+(covers(s)&&!phone.matches?`<b class="dusty">${coins(s.gold)} gold dust</b>`:""):s.phase==="mat"?`<span style="margin:0">${phone.matches?"":`${handed(s)} handed over today. `}${reach(s,HANDS-handed(s)%HANDS)}</span>`:lined(s)?`<span style="margin:0">${phone.matches?"":`${count} today. `}${reach(s,GOAL[lined(s)]-count%GOAL[lined(s)])}</span>`:buying(s)?`<span style="margin:0">${wallet(s)?`${money(wallet(s))} of ${money(cash(s))} left. ${depth(s)?reach(s):phone.matches?"":"Spend it all, then check in"}`:`You spent ${money(bag(s).reduce((n,b)=>n+b.cost,0))} today. More money comes tomorrow`}</span>`:turn?`${s.phase==="spoke"?(phone.matches?"":Array.from({length:SPOKES},(_,i)=>`<i class="${i<spun(s)?"on":i===spun(s)?"now":""}"></i>`).join(""))+`<span>${spun(s)} of ${SPOKES}. ${spun(s)<s.w.peak?"This spot was already paid":reach(s,SPOKES-spun(s))}`:`<span style="margin:0">`}${s.phase==="stacked"?`The next one pays ${coins(WHEEL_PAY)}`:s.phase==="spoke"?"":`A full wheel pays ${coins(WHEEL_PAY)}`}</span>`:Array.from({length:CHECK},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")+(typing&&phone.matches?`<span>${climbPay}</span>`:`<span>${n} ${n===1?"statement":"statements"}${s.phase==="finish"?s.played===s.day?`. Come back tomorrow for ${coins(gift(s.days+1))} dust`:". Today's mission is still open":""}${typing?`, check-in in ${CHECK-done}. ${climbPay}`:""}</span>`);
   $("say").hidden=!typing;$("thought").hidden=s.phase==="script";$("long").hidden=!$("thought").hidden;scripted(s);wall(s);if(typing&&draft!==s.phase){if(draft)$("thought").value="";draft=s.phase;}$("games").hidden=!["home","settings"].includes(s.phase);$("thought").inputMode=s.phase==="price"?"decimal":"text";$("leap").textContent=LINE[s.phase]?LINE[s.phase].go??"":s.phase==="mat"?"Hand over":s.phase==="price"?"Buy it":s.phase==="buy"?"Next":!turn?"Leap":s.phase==="spoke"?"Stick it on":"Next";
   const full=SCALE[(choosing?s.sel:s.level)-1][1];
   if(s.phase==="shop"){
@@ -1250,8 +1250,8 @@ function turned(was){
   const n=spun(S),had=spun(was),pay=gain(was),R=V.wheel;
   if(ph(was)==="stacked"&&ph(S)!=="stacked"){R.done=0;R.sink=1;}
   if(S.wheels.length>was.wheels.length){
-    R.done=0;tune([0,4,7,12,16,19,24,28],.07,.2,2);bell(-24,1.65,.6,1.6);bell(-17,1.67,.35,1.2);const k=S.wheels.length;
-    setTimeout(()=>{payout(pay);V.gust=2;world?.pop(0,200);toast(`Wheel ${k} is on your tower. ${coins(pay)} dust`,5000);},1700);return;
+    R.done=0;tune([0,4,7,12,16,19,24,28],.07,.2,2);bell(-24,1.65,.6,1.6);bell(-17,1.67,.35,1.2);const k=wheelsToday(S);
+    setTimeout(()=>{payout(pay);V.gust=2;world?.pop(0,200);toast(`Wheel ${k} is on today's tower. ${coins(pay)} dust`,5000);},1700);return;
   }
   if(was.w?.no&&S.w&&!S.w.no){R.fall=0;V.quiet=0;tune([7,4,0,7],.09,.2,1.2);return;}
   if(was.phase==="spoke"&&n!==had){
@@ -1851,10 +1851,10 @@ function sky(){
     if(R.game==="mat"){sky2(q,stars,put(S));return;}
     if(R.game==="nice"){sky2(q,lamps,jots(S,"nice").today.length);return;}
     if(SHOW[R.game]){layers.forEach(l=>l.g.visible=false);SHOW[R.game](q);return;}
-    const k=tip(),lying=ph(S)==="stacked",count=S.wheels.length-(lying?1:0),drop=R.sink*LAY;
+    const k=tip(),lying=ph(S)==="stacked",today=S.wheels.filter(w=>w.day===S.day),count=Math.max(0,today.length-(lying?1:0)),drop=R.sink*LAY;
     wheel.position.set(0,MID+(LAY/2-MID)*k,0);wheel.rotation.x=-Math.PI/2*k;disc.rotation.z=R.rot+(lying?smooth(R.done/1.1)*Math.PI*4:0);
     const n=spun(S);pods.forEach((p,i)=>{const full=i<n,next=i===n&&S.phase==="spoke";p.material.color.set(full?"#ffd35e":"#ffffff");p.material.emissiveIntensity=full?.4:0;p.material.opacity=full?1:next?.95:.5;p.scale.setScalar(full?1.12+(i===n-1?.5*Math.exp(-R.ride*3):0):next?.85+Math.sin(V.t*5)*.14:.6);});
-    layers.forEach((l,i)=>{l.g.visible=i<count;l.g.scale.setScalar(1);if(i<count){l.g.position.y=-(i+.5)*LAY+drop;const c=tone(prog(S.wheels[count-1-i].to));l.m.color.setRGB(c[0]/255,c[1]/255,c[2]/255,T.SRGBColorSpace);}});
+    layers.forEach((l,i)=>{l.g.visible=i<count;l.g.scale.setScalar(1);if(i<count){l.g.position.y=-(i+.5)*LAY+drop;const c=tone(prog(today[count-1-i].to));l.m.color.setRGB(c[0]/255,c[1]/255,c[2]/255,T.SRGBColorSpace);}});
     ground.position.y=-Math.min(count,16)*LAY-.3+drop;
     const f=R.fall<1.7?R.fall/1.7:0,topY=(MID+RIM+.13)*(1-k)+(LAY+.02)*k,side=f?Math.sin(f*Math.PI)*2.7:0,dip=f?Math.sin(Math.min(1,f*1.15)*Math.PI)*3.2-Math.sin(f*Math.PI)*.4:0;
     h.g.position.set(side,topY+q.lift-dip+Math.sin(V.t*2)*.02,.05);h.g.rotation.y=Math.sin(V.t*.7)*.12;

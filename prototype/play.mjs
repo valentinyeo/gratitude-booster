@@ -1227,7 +1227,7 @@ const scenes = {
     await g.seed(old);
     const climb = await text("#games [data-n='0']");
     for (const want of [/Longest chain 23.*45 statements in all/, /9 plays/, /135 dust earned/, /3 days in a row/, /6 longest row/]) assert.match(climb, want, "a save from before shows what it knows");
-    assert.match(await text("#games [data-n='1']"), /1 wheel in your tower.*Best lift: up 10.*1 play.*17 dust earned.*0 days in a row.*1 longest row/);
+    assert.match(await text("#games [data-n='1']"), /No wheel yet today, 1 in all.*Best lift: up 10.*1 play.*17 dust earned.*0 days in a row.*1 longest row/);
     assert.match(await text("#games [data-n='3']"), /\$900 spent on 1 thing/);
     assert.match(await text("#pips"), /533 gold dust/);
     for (const [width, height] of [[1920, 1032], [1440, 900], [1280, 720], [1024, 700]]) {
@@ -2074,8 +2074,19 @@ const scenes = {
     await over.click();
     assert.equal((await g.d()).phase, "want", "even switching the music");
     const s = await saved();
-    await g.seed({ ...s, phase: "stacked", w: null, wheels: Array.from({ length: 9 }, (_, i) => ({ no: "a", want: "to enjoy my work", from: 14, to: 1 + i * 2, day: "2026-01-01" })) });
+    await g.seed({ ...s, phase: "stacked", w: null, wheels: Array.from({ length: 9 }, (_, i) => ({ no: "a", want: "to enjoy my work", from: 14, to: 1 + i * 2, day: i < 6 ? "2026-01-01" : s.day })) });
     await g.shot("wheel-tower");
+    assert.match(await g.page.locator("#ask").textContent(), /\. 3 wheels today$/, "the game only counts today's wheels");
+    await g.press("Escape");
+    assert.match(await g.page.locator("#games [data-n='1']").textContent(), /3 wheels today, 9 in all/, "his card counts them all");
+    const yesterday = await g.page.evaluate(() => new Date(Date.now() - 864e5).toLocaleDateString("sv"));
+    await g.seed({ ...(await saved()), day: yesterday, wheels: Array.from({ length: 9 }, () => ({ no: "a", want: "b", from: 14, to: 5, day: yesterday })) });
+    assert.match(await g.page.locator("#games [data-n='1']").textContent(), /No wheel yet today, 9 in all/, "a new day starts a new tower and forgets none");
+    await g.choose(1);
+    await g.press("Enter");
+    await g.start();
+    await g.page.waitForTimeout(1500);
+    await g.shot("wheel-new-day");
   },
   async wheelphone() {
     const g = await open({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
