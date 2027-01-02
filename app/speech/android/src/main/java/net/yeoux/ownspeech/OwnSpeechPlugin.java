@@ -31,11 +31,11 @@ public class OwnSpeechPlugin extends Plugin {
     private static final long GOODBYE = 3000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable giveUp = () -> part(latest);
     private SpeechRecognizer recognizer;
     private boolean isLong;
     private boolean stopping;
     private String latest = "";
+    private final Runnable giveUp = () -> part(latest);
     private int silent;
 
     private boolean able() {

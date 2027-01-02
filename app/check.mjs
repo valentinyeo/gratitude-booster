@@ -21,20 +21,25 @@ const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=sw
 // The phone's parts that a browser doesn't have. Everything they are asked is written down in window.asked
 const phone = () => {
   const asked = window.asked = [], on = window.on = {};
-  const listen = (name, f) => { on[name] = f; return Promise.resolve({ remove() {} }); };
-  window.CapacitorCustomPlatform = { name: "test", plugins: {
+  // The page talks to these exactly as it does on a phone: by name, through the bridge
+  const phone = {
     OwnSpeech: {
-      able: async () => ({ hears: true }), addListener: listen,
-      start: async (o) => { asked.push(["start", o.long]); if (window.refuse) throw Object.assign(new Error("no"), { code: window.refuse }); },
-      stop: async () => { asked.push(["stop"]); if (window.lastWords) { on.heard({ text: window.lastWords }); window.lastWords = ""; } setTimeout(() => on.over({}), 50); },
+      able: () => ({ hears: true }),
+      start: (o) => { asked.push(["start", o.long]); if (window.refuse) throw Object.assign(new Error("no"), { code: window.refuse }); },
+      stop: () => { asked.push(["stop"]); if (window.lastWords) { on.heard({ text: window.lastWords }); window.lastWords = ""; } setTimeout(() => on.over({}), 50); },
     },
-    App: { addListener: listen, minimizeApp: async () => { asked.push(["minimize"]); } },
-    Haptics: { impact: async () => { asked.push(["buzz"]); } },
+    App: { minimizeApp: () => { asked.push(["minimize"]); } },
+    Haptics: { impact: () => { asked.push(["buzz"]); } },
     LocalNotifications: {
-      requestPermissions: async () => ({ display: window.silent ? "denied" : "granted" }), checkPermissions: async () => ({ display: "granted" }),
-      cancel: async () => {}, schedule: async (o) => { asked.push(["remind", o.notifications[0].schedule.on.hour]); },
+      requestPermissions: () => ({ display: window.silent ? "denied" : "granted" }), checkPermissions: () => ({ display: "granted" }),
+      cancel: () => {}, schedule: (o) => { asked.push(["remind", o.notifications[0].schedule.on.hour]); },
     },
-  } };
+  };
+  window.Capacitor = {
+    PluginHeaders: Object.entries(phone).map(([name, all]) => ({ name, methods: [...Object.keys(all).map((n) => ({ name: n, rtype: "promise" })), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "callback" }] })),
+    nativePromise: async (name, method, o) => phone[name][method](o),
+    nativeCallback: async (name, method, o, f) => { if (method === "addListener") on[o.eventName] = f; return "1"; },
+  };
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (to, ...rest) {
     if (to === this.context.destination) { const a = this.context.createAnalyser(); a.fftSize = 32768; (window.ears ??= []).push(a); connect.call(this, a); }
@@ -117,30 +122,32 @@ const scenes = {
     await g.end();
   },
   async settings() {
-    const g = await open();
-    await g.tap("#games [data-n='14']");
+    const g = await open(), row = async (n) => (await g.page.locator(`#switches [data-n='${n}']`).textContent()).trim(), menu = async () => { await g.tap("#bar [data-do=panel]"); await g.tap("#tabs [data-side=more]"); };
+    await menu();
     await g.shot("settings");
-    const row = async (n) => (await g.page.locator("#games button").allInnerTexts())[n].replace(/\s+/g, " ").trim();
-    for (const [n, name] of ["Music", "Daily reminder", "Vibrations", "Sound effects", "Privacy"].entries()) assert.ok((await row(n)).startsWith(name), `${name} is row ${n}`);
-    assert.match(await row(1), /Off$/);
-    for (const [hour, says] of [[8, /morning at 8/], [13, /day at 1/], [20, /evening at 8/]]) {
-      await g.tap("#games [data-n='1']");
-      assert.match(await row(1), says);
+    assert.equal(await row(1), "Daily reminder: off");
+    for (const [hour, says] of [[8, "every morning at 8"], [13, "every day at 1"], [20, "every evening at 8"]]) {
+      await g.tap("#switches [data-n='1']");
+      assert.equal(await row(1), `Daily reminder: ${says}`);
       assert.equal((await g.asked("remind")).at(-1)[1], hour);
     }
-    await g.tap("#games [data-n='1']");
-    assert.match(await row(1), /Off$/);
+    await g.tap("#switches [data-n='1']");
+    assert.equal(await row(1), "Daily reminder: off");
     await g.page.evaluate(() => { window.silent = true; });
-    await g.tap("#games [data-n='1']");
-    assert.match(await row(1), /Off$/);
+    await g.tap("#switches [data-n='1']");
     assert.match(await g.text("#toast"), /Allow notifications/);
-    await g.tap("#games [data-n='2']");
-    assert.match(await row(2), /Off$/);
-    await g.tap("#games [data-n='4']");
+    assert.equal(await g.page.evaluate(() => document.body.classList.contains("open")), false, "the menu makes room for the words");
+    await menu();
+    assert.equal(await row(1), "Daily reminder: off");
+    await g.tap("#switches [data-n='2']");
+    assert.equal(await row(2), "Vibrations: off");
+    await g.tap("#switches [data-n='4']");
     assert.match(await g.text("#sheet"), /never connects to the internet/);
     await g.shot("privacy");
     await g.back();
-    assert.deepEqual([await g.page.locator("#sheet").evaluate((s) => s.open), await g.phase()], [false, "settings"], "back closes it first");
+    assert.deepEqual(await g.page.evaluate(() => [document.getElementById("sheet").open, document.body.classList.contains("open")]), [false, true], "back closes one thing at a time");
+    await g.back();
+    assert.deepEqual([await g.page.evaluate(() => document.body.classList.contains("open")), await g.phase()], [false, "home"]);
     await g.end();
   },
   async music() {
@@ -151,8 +158,9 @@ const scenes = {
     console.log(`music at ${plays.toFixed(3)}`);
     assert.ok(plays > .01 && plays < .7, `the music plays at ${plays}`);
     await g.home();
-    await g.tap("#games [data-n='14']");
-    await g.tap("#games [data-n='0']");
+    await g.tap("#bar [data-do=panel]");
+    await g.tap("#tabs [data-side=more]");
+    await g.tap("#switches [data-do=music]");
     await g.wait(3500);
     assert.ok(await loud() < .004, "and stops");
     await g.end();

@@ -80,6 +80,7 @@ jobs:
         if: always()
         with:
           name: android-shots
+          include-hidden-files: true
           path: app/shots
   iphone:
     runs-on: macos-26
@@ -107,4 +108,5 @@ jobs:
         if: always()
         with:
           name: iphone-shots
+          include-hidden-files: true
           path: app/shots

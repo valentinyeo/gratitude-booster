@@ -4,10 +4,10 @@ appId: net.yeoux.gratitudestreak
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: ".*Gratitude streak.*"
+    visible: ".*Climb to the vortex.*"
     timeout: 90000
 - takeScreenshot: 1-home
-- tapOn: ".*Gratitude streak.*"
+- tapOn: ".*Climb to the vortex.*"
 - extendedWaitUntil:
     visible: ".*Contentment.*"
     timeout: 20000
